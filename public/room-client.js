@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11g';
+  const BUILD = '2026-12-11h';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -329,6 +329,7 @@
     'جرنال': 'M4 5h12v14H4zM16 8h4v9a2 2 0 0 1-2 2h-2M7 9h6M7 13h6M7 17h4',
     'بطاقة صعود': 'M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM8 8v10',
     'لبان': 'M8 8h8v8H8zM9 12h.01M12 12h.01M15 12h.01',
+    'قميص نضيف': 'M8 4l4 2 4-2 3 3-2 2v9H7v-9L5 7z',
   };
   function itemIcon(name) {
     const d = ICON_PATHS[name] || 'M4 8l8-4 8 4v10l-8 4-8-4z';
@@ -873,6 +874,16 @@
     document.body.append(actBtn);
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
+      if (f.kind === 'wash') {
+        const elW = els.get('me');
+        bubble(elW, 'حطيت الهدوم في الغسالة، استنى شوية.', 3400);
+        setTimeout(() => {
+          INV['قميص نضيف'] = (INV['قميص نضيف'] || 0) + 1;
+          saveInv(); drawBag();
+          bubble(els.get('me'), 'الغسيل خلص. خد قميص نضيف.', 4200);
+        }, 6500);
+        return;
+      }
       if (f.kind === 'enter') { openInterior(f.id); return; }
       if (f.kind === 'board') {
         TR.on = true;
@@ -1164,6 +1175,11 @@
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+      }
+      for (let mi = 0; mi < 3; mi++) {
+        const mx = -900, my = 820 + mi * 100;
+        const dm = Math.hypot(mx - pos.x, my - pos.y);
+        if (dm < 92 && dm < bd) { bd = dm; best = { id: 'wash' + mi, kind: 'wash', label: 'اغسل' }; }
       }
       for (const d of (window.ART_DOORS || [])) {
         const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
