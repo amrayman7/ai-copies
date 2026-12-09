@@ -402,10 +402,6 @@ function drawScene(cv, sheet) {
   R(1650, 672, 140, 16, C.out2); R(1656, 676, 128, 8, '#a98763');
   R(2120, 672, 140, 16, C.out2); R(2126, 676, 128, 8, '#a98763');
 
-  // ---------- service door at the back ----------
-  R(1082, -36, 136, 42, '#6b4a33'); R(1090, -30, 120, 34, '#7c5a43');
-  R(1090, -30, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
-
   // ---------- light, grain, contact shadows, clutter ----------
   const grain = (x, y, w, h, n, a) => {
     const x0 = ax(x), y0 = ay(y), x1 = ax(x + w), y1 = ay(y + h);
@@ -507,6 +503,10 @@ function drawScene(cv, sheet) {
   R(150, BUILD.h - 6, 150, 8, '#7a5c43');
   // entrance sign over the door
   R(158, BUILD.h - 34, 134, 22, C.out); R(164, BUILD.h - 28, 122, 10, '#3d3935'); R(176, BUILD.h - 25, 98, 4, C.yellow);
+  // service door at the back, cut through the frame into the yard
+  R(1082, -F, 136, F + 8, '#6b4a33'); R(1090, -F + 6, 120, F - 4, '#7c5a43');
+  R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
+  R(1082, -F, 136, 4, '#8f6a4f');
 
   // rug helper must be defined before use at the top; declared below as a function for clarity
   function rug(x, y, w, h, a, b, c) {
