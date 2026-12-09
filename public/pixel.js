@@ -19,14 +19,25 @@ const SEATS = [];               // every chair the scene draws becomes a seat th
 const LIVE = [];                // things that should keep moving: screens, water, washing drums
 let _img = null;
 const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const i = new Image(); i.onload = () => { _img = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/urban-tilemap-packed.png'; });
+let _img2 = null;
+const loadIndoors = () => new Promise((res) => { if (_img2) return res(_img2); const i = new Image(); i.onload = () => { _img2 = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/roguelike-indoors.png'; });
+// one room at a time: flip this off to fall straight back to the hand-drawn furniture
+const KENNEY_FURNITURE = true;
 
-function drawScene(cv, sheet) {
+function drawScene(cv, sheet, sheet2) {
   LIVE.length = 0;
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const OX = Math.round(EXT.x / PX), OY = Math.round(EXT.y / PX);
   const ax = (x) => Math.round(x / PX) - OX, ay = (y) => Math.round(y / PX) - OY;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; const X = ax(x), Y = ay(y); ctx.fillRect(X, Y, Math.max(1, ax(x + w) - X), Math.max(1, ay(y + h) - Y)); };
   const spr = (sx, sy, sw, sh, wx, wy) => { if (sheet) ctx.drawImage(sheet, sx, sy, sw, sh, ax(wx), ay(wy), sw, sh); };
+  // a tile out of the Kenney indoor pack, drawn centred on wx with its base at wy
+  const ind = (sx, sy, sw, sh, wx, wy, wide) => {
+    if (!sheet2 || !KENNEY_FURNITURE) return false;
+    const W = Math.round((wide || 96) / PX), H = Math.round(W * sh / sw);
+    ctx.drawImage(sheet2, sx, sy, sw, sh, ax(wx) - Math.round(W / 2), ay(wy) - H, W, H);
+    return true;
+  };
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
   const fillPat = (x, y, w, h, a, b, step, kind) => {
     R(x, y, w, h, a);
@@ -555,8 +566,8 @@ function drawScene(cv, sheet) {
   // reception counter and the waiting row
   box(2820, -700, 320, 56, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
   R(2860, -742, 120, 40, '#3d4548'); R(2866, -736, 108, 26, '#9fd0e0');
-  for (let i = 0; i < 5; i++) chair(2840 + i * 70, -540);
-  for (let i = 0; i < 5; i++) chair(2840 + i * 70, -620);
+  for (let i = 0; i < 5; i++) { chair(2840 + i * 70, -540); ind(68, 34, 16, 16, 2840 + i * 70, -516, 48); }
+  for (let i = 0; i < 5; i++) { chair(2840 + i * 70, -620); ind(85, 34, 16, 16, 2840 + i * 70, -596, 48); }
   // treatment room behind a partition
   R(3200, -880, 12, 300, C.capD); R(3200, -520, 12, 88, C.capD);
   R(3320, -820, 240, 120, C.out); R(3328, -812, 224, 104, '#dfe7e8'); R(3336, -804, 208, 88, '#f7fbfb');
@@ -779,7 +790,7 @@ function makePlan() {
   const cv = document.createElement('canvas');
   cv.width = Math.round(EXT.w / PX); cv.height = Math.round(EXT.h / PX); cv.className = 'plan';
   cv.style.cssText = `position:absolute;left:${EXT.x}px;top:${EXT.y}px;width:${cv.width * PX}px;height:${cv.height * PX}px;image-rendering:pixelated`;
-  drawScene(cv, null);
-  loadSheet().then((s) => { if (s) drawScene(cv, s); });
+  drawScene(cv, null, null);
+  Promise.all([loadSheet(), loadIndoors()]).then(([s, s2]) => drawScene(cv, s, s2));
   return cv;
 }
