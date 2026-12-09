@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10l';
+  const BUILD = '2026-12-10m';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -175,7 +175,7 @@
     const d = document.createElement('div');
     d.className = 'rcar';
     d.innerHTML = '<i class="cb"></i><i class="cw f"></i><i class="cw r"></i><i class="ch"></i><i class="cl l"></i><i class="cl r"></i>';
-    document.body.append(d);
+    (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
     CAR.el = d;
     return d;
   }
