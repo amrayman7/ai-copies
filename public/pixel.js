@@ -671,6 +671,22 @@ function drawScene(cv, sheet) {
   R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
   R(1082, -F, 136, 4, '#8f6a4f');
 
+  // ---------- a second street: north from the main road, between the line and the university ----------
+  const RX0 = 2540, RW = 172, RY0 = 214, RY1 = 1194;
+  R(RX0 - 14, RY0, 14, RY1 - RY0, C.walk); R(RX0 + RW, RY0, 14, RY1 - RY0, C.walk);
+  R(RX0, RY0, RW, RY1 - RY0, C.road);
+  R(RX0 - 14, RY0, 14, RY1 - RY0, C.walkD); R(RX0 + RW, RY0, 14, RY1 - RY0, C.walkD);
+  for (let y = RY0 + 26; y < RY1 - 20; y += 64) R(RX0 + RW / 2 - 5, y, 10, 32, C.line);
+  R(RX0, RY0, RW, 8, '#9aa0a6'); R(RX0, RY1 - 8, RW, 8, '#9aa0a6');
+  // a zebra at each end, and the corner where it meets the main road
+  for (let i = 0; i < 5; i++) R(RX0 + 14 + i * 32, RY0 + 14, 18, 52, 'rgba(248,244,232,.9)');
+  for (let i = 0; i < 5; i++) R(RX0 + 14 + i * 32, RY1 - 74, 18, 52, 'rgba(248,244,232,.9)');
+  // two cars parked along it, and a bin on each kerb
+  spr(red[0], red[1], red[2], red[3], RX0 + 30, RY0 + 150);
+  spr(taxi[0], taxi[1], taxi[2], taxi[3], RX0 + 30, RY0 + 430);
+  R(RX0 + RW + 18, RY0 + 240, 26, 40, '#9aa3a2'); R(RX0 + RW + 22, RY0 + 246, 18, 26, '#b9c2c0');
+  R(RX0 - 40, RY0 + 620, 26, 40, '#9aa3a2'); R(RX0 - 36, RY0 + 626, 18, 26, '#b9c2c0');
+
   // ---------- the airport, on the far side of the street east of the shop ----------
   const APX = 3300, APY = 1620, APW = 1080, APH = 310;
   // apron with a plane standing on it, west of the terminal
@@ -736,11 +752,11 @@ function drawScene(cv, sheet) {
   // three stations on the line: a platform beside the deck and a name board
   const STN = [{ id: 'st-hosp', name: 'محطة المستشفى', y: -600 }, { id: 'st-uni', name: 'محطة الجامعة', y: 400 }, { id: 'st-street', name: 'محطة الشارع', y: 1100 }];
   STN.forEach((st) => {
-    R(VX + VW, st.y - 92, 88, 184, C.walk); fillPat(VX + VW, st.y - 92, 88, 184, C.walk, C.walkD, 8, 'grid');
-    R(VX + VW, st.y - 92, 88, 6, C.walkD); R(VX + VW, st.y + 86, 88, 6, C.walkD);
-    R(VX + VW + 4, st.y - 70, 64, 26, C.out); R(VX + VW + 8, st.y - 66, 56, 18, '#3d3935');
-    R(VX + VW + 12, st.y - 62, 48, 4, '#f2e7cf'); R(VX + VW + 12, st.y - 54, 30, 3, '#e0b64a');
-    R(VX + VW + 20, st.y + 40, 30, 6, '#9aa3a2');
+    R(VX - 92, st.y - 92, 88, 184, C.walk); fillPat(VX - 92, st.y - 92, 88, 184, C.walk, C.walkD, 8, 'grid');
+    R(VX - 92, st.y - 92, 88, 6, C.walkD); R(VX - 92, st.y + 86, 88, 6, C.walkD);
+    R(VX - 88, st.y - 70, 64, 26, C.out); R(VX - 84, st.y - 66, 56, 18, '#3d3935');
+    R(VX - 80, st.y - 62, 48, 4, '#f2e7cf'); R(VX - 80, st.y - 54, 30, 3, '#e0b64a');
+    R(VX - 72, st.y + 40, 30, 6, '#9aa3a2');
   });
   window.ART_STATIONS = STN;
 
