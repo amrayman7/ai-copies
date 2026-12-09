@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11v';
+  const BUILD = '2026-12-11w';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -652,6 +652,12 @@
     return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
   }
 
+  // the animated city layer, the train and the cars belong to the street: they go quiet indoors
+  function hideCityBits(hide) {
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar');
+    for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
+  }
+
   function pushRoom(bid, rid, from) {
     const sc = buildRoom(bid, rid);
     if (!sc) return;
@@ -661,6 +667,7 @@
     if (world) { world.append(sc.canvas); world.append(sc.sign); }
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = 'hidden';
+    hideCityBits(true);
     const mapEl2 = document.querySelector('.map');
     if (mapEl2) mapEl2.classList.add('inroom');
     window.clampCam = function () {};
@@ -687,6 +694,7 @@
     if (prev.kind === 'city') {
       const city = document.querySelector('.plan:not(.rplan)');
       if (city) city.style.visibility = '';
+      hideCityBits(false);
       const mapEl3 = document.querySelector('.map');
       if (mapEl3) mapEl3.classList.remove('inroom');
       window.clampCam = cityClamp;
