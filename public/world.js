@@ -53,6 +53,11 @@ node('bs0', 1170, 800); node('bs1', 1250, 800); chain('c1215', 'bs0'); link('bs0
 node('l1', 1460, 700); node('lS0', 1450, 866); node('lS1', 1540, 866); chain('c1425', 'l1', 'lS0'); link('lS0', 'lS1');
 node('ct0', 1800, 470); node('ct1', 1800, 150); chain('c1850', 'ct0', 'ct1');
 node('c2170', 2170, WALKY); link('c1945', 'c2170');
+// university: a lobby, the lecture hall, the classroom
+node('uIn', 2740, 630); node('uLob', 2860, 630); node('uHall', 3150, 660); node('uRow1', 3350, 400);
+node('uRow2', 3350, 640); node('uTeach', 3300, 880); node('uClass', 3900, 620); node('uCorr', 3450, 620);
+chain('uIn', 'uLob', 'uHall', 'uCorr', 'uClass');
+link('uHall', 'uRow1'); link('uHall', 'uRow2'); link('uCorr', 'uRow2'); link('uTeach', 'uRow2'); link('uTeach', 'uCorr');
 node('d1', 2170, 600); node('d2', 2170, 720); node('d3', 2170, 1040); node('dS0', 2250, 878); node('dS1', 2200, 1030);
 chain('c2170', 'd1', 'd2', 'd3', 'dS1'); link('d3', 'dS0');
 node('aq0', 1630, 196); node('aq1', 1770, 196); node('aq2', 2100, 196); node('aq3', 2300, 196);
@@ -79,6 +84,9 @@ const STAFF = [
   { id: 'sf-eat1', name: 'هالة', tag: 'موظفة', ch: 5, node: 'aq0', route: ['aq0', 'ca', 'c1850', 'c1425', 'tS1', 't4', 'tL', 't3', 't2', 'c1425', 'c1850', 'ca', 'aq0'] },
   { id: 'sf-eat2', name: 'منى', tag: 'موظفة', ch: 0, node: 'aq1', pose: 'eat' },
   { id: 'sf-eat3', name: 'سامي', tag: 'موظف', ch: 2, node: 'aq2', route: ['aq2', 'ca', 'c1850', 'c1700', 'c1425', 'c1075', 'c850', 'wc', 'c850', 'c1075', 'c1425', 'c1700', 'c1850', 'ca', 'aq2'] },
+  { id: 'sf-teach', name: 'د. ليلى', tag: 'أستاذة', ch: 7, node: 'uTeach', pose: 'stand', route: ['uTeach', 'uRow2', 'uRow1', 'uHall', 'uRow2', 'uTeach'] },
+  { id: 'sf-stud1', name: 'يوسف', tag: 'طالب', ch: 8, node: 'uRow1', route: ['uRow1', 'uHall', 'uCorr', 'uClass', 'uCorr', 'uHall', 'uLob', 'uHall', 'uRow1'] },
+  { id: 'sf-stud2', name: 'نور', tag: 'طالبة', ch: 9, node: 'uClass', route: ['uClass', 'uCorr', 'uHall', 'uRow2', 'uHall', 'uCorr', 'uClass'] },
   { id: 'sf-clean', name: 'عم صابر', tag: 'نظافة', ch: 3, pose: 'mop', route: ['c220', 'c430', 'c640', 'c850', 'c1075', 'c1425', 'c1700', 'c1945', 'c2170', 'c1945', 'c1700', 'c1425', 'c1075', 'c850', 'c640', 'c430'], mopAt: ['c850', 'c1700'] },
 ];
 node('gd', 330, 1000);
