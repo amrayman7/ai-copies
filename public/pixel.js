@@ -786,6 +786,60 @@ function drawScene(cv, sheet, sheet2) {
   }
 }
 
+// ---------- real interior scenes: a room the player walks around inside, drawn in the same engine ----------
+// A room is data: its rect, its walls, its door, and the furniture in it. One renderer draws all of them.
+function makeRoomScene(spec) {
+  const PAD = 40;
+  const x0 = spec.x - PAD, y0 = spec.y - PAD, W = spec.w + PAD * 2, H = spec.h + PAD * 2;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W / PX); cv.height = Math.round(H / PX); cv.className = 'plan rplan';
+  cv.style.cssText = `position:absolute;left:${x0}px;top:${y0}px;width:${cv.width * PX}px;height:${cv.height * PX}px;image-rendering:pixelated`;
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const AX = (x) => Math.round((x - x0) / PX), AY = (y) => Math.round((y - y0) / PX);
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; const X = AX(x), Y = AY(y); ctx.fillRect(X, Y, Math.max(1, AX(x + w) - X), Math.max(1, AY(y + h) - Y)); };
+  const T = 40;
+  R(x0, y0, W, H, C.walkD);
+  for (let yy = 0; yy < spec.h; yy += T) for (let xx = 0; xx < spec.w; xx += T) {
+    const on = ((xx / T) + (yy / T)) % 2 === 0;
+    R(spec.x + xx, spec.y + yy, Math.min(T, spec.w - xx), Math.min(T, spec.h - yy), on ? (spec.floor || C.tile) : (spec.floor2 || C.tileD));
+  }
+  const wl = spec.wall || 26;
+  const door = spec.door || { x: spec.x + spec.w / 2 - 70, w: 140 };
+  const block = (x, y, w, h) => { R(x, y, w, h, C.out); R(x + 3, y + 3, w - 6, h - 6, spec.wallC || C.cap); R(x + 3, y + 3, w - 6, 7, spec.wallL || C.capL); };
+  block(spec.x - wl, spec.y - wl, spec.w + wl * 2, wl);
+  block(spec.x - wl, spec.y, wl, spec.h);
+  block(spec.x + spec.w, spec.y, wl, spec.h);
+  block(spec.x - wl, spec.y + spec.h, door.x - (spec.x - wl), wl);
+  block(door.x + door.w, spec.y + spec.h, spec.x + spec.w + wl - (door.x + door.w), wl);
+  R(door.x, spec.y + spec.h, door.w, wl, spec.floor || C.tile);
+  R(door.x + 8, spec.y + spec.h + wl - 13, door.w - 16, 9, C.out2);
+  if (spec.sign) {
+    const X = AX(spec.x + spec.w / 2), Y = AY(spec.y - wl / 2) + 1;
+    ctx.fillStyle = '#2f4a3a'; ctx.fillRect(X - 92, Y - 9, 184, 18);
+    ctx.fillStyle = '#f2e7cf'; ctx.font = 'bold 12px Tahoma, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(spec.sign, X, Y);
+  }
+  const box3 = (x, y, w, h, base, top, edge) => { R(x, y, w, h, edge); R(x + 2, y + 2, w - 4, h - 4, base); R(x + 2, y + 2, w - 4, Math.max(3, h * 0.22), top); };
+  for (const f of (spec.furn || [])) {
+    const k = f.kind;
+    if (k === 'rug') { R(f.x, f.y, f.w, f.h, '#d8c9ae'); R(f.x + 6, f.y + 6, f.w - 12, f.h - 12, '#e6d9c0'); }
+    else if (k === 'counter') { box3(f.x, f.y, f.w, f.h, C.deskD, C.deskT, C.out); R(f.x + 8, f.y + f.h * 0.5, f.w - 16, 3, C.deskW); R(f.x + 10, f.y + 8, 26, 14, C.metal); }
+    else if (k === 'shelf') {
+      box3(f.x, f.y, f.w, f.h, C.wood, C.woodL, C.out);
+      for (let i = 1; i <= 3; i++) { const yy = f.y + (f.h / 4) * i; R(f.x + 4, yy, f.w - 8, 3, C.out2); }
+      for (let i = 0; i < 6; i++) { const cx = f.x + 8 + (i % 3) * ((f.w - 16) / 3), cy = f.y + 6 + Math.floor(i / 3) * (f.h / 2); R(cx, cy + 6, (f.w - 24) / 3, 12, ['#c0503f', '#6f8fa6', '#8b9a6b', '#e0b64a', '#bf7a58', '#9aa3a2'][i]); }
+    }
+    else if (k === 'table') { R(f.x + 4, f.y + f.h - 8, 8, 8, C.out); R(f.x + f.w - 12, f.y + f.h - 8, 8, 8, C.out); box3(f.x, f.y, f.w, Math.max(14, f.h * 0.6), C.deskW, C.deskT, C.out); }
+    else if (k === 'chair') { R(f.x, f.y, f.w, f.h, C.out); R(f.x + 2, f.y + 2, f.w - 4, f.h - 4, '#c9b48c'); R(f.x + 2, f.y + 2, f.w - 4, 6, '#8b9a6b'); }
+    else if (k === 'plant') { R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 26, C.pot); R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 5, C.potD); ctx.fillStyle = C.plant; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2), AY(f.y + f.h - 34), 11, 0, 7); ctx.fill(); ctx.fillStyle = C.plantD; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2) - 5, AY(f.y + f.h - 30), 7, 0, 7); ctx.fill(); }
+    else if (k === 'fridge') { box3(f.x, f.y, f.w, f.h, C.metalL, C.metal, C.out); R(f.x + f.w - 10, f.y + 14, 4, f.h * 0.35, C.metalD); R(f.x + 8, f.y + f.h * 0.45, f.w - 16, 3, C.metalD); }
+    else if (k === 'crate') { box3(f.x, f.y, f.w, f.h, '#c99a63', '#dcb27e', C.out); R(f.x + 6, f.y + 6, f.w - 12, 3, C.out2); }
+    else if (k === 'desk') { box3(f.x, f.y, f.w, f.h, C.deskW, C.deskT, C.out); R(f.x + 12, f.y + 10, 34, 22, C.darkL); R(f.x + 14, f.y + 12, 30, 18, C.screen); }
+  }
+  return cv;
+}
+window.makeRoomScene = makeRoomScene;
+
 function makePlan() {
   const cv = document.createElement('canvas');
   cv.width = Math.round(EXT.w / PX); cv.height = Math.round(EXT.h / PX); cv.className = 'plan';
