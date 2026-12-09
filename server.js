@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
+const { Room, memoryStore } = require('./room');
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -11,6 +12,8 @@ const PUB = fs.existsSync(path.join(__dirname, 'public'))
   ? path.join(__dirname, 'public')
   : path.join(__dirname, '..', 'public');
 const GEMINI = providers.get('gemini');
+let _room = null;
+const roomStore = () => (_room = _room || new Room(memoryStore()));
 
 // ---------- owner password ----------
 const OPEN_ACCESS = ['true','1','yes','on'].includes(String(process.env.OPEN_ACCESS || '').toLowerCase());
@@ -140,6 +143,20 @@ async function api(req, res, url) {
     return json(res, 200, { role: sess.role, copyId: sess.copyId }, { 'set-cookie': `sid=${tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
   }
   if (parts[0] === 'logout' && m === 'POST') { sessions.delete(cookieOf(req)); return json(res, 200, { ok: true }, { 'set-cookie': 'sid=; Path=/; Max-Age=0' }); }
+
+  // ---- shared office room: public, join by link, no login ----
+  if (parts[0] === 'room') {
+    const R = roomStore();
+    const sub = parts[1] || '';
+    try {
+      if (sub === 'state' && m === 'GET') return json(res, 200, await R.state(url.searchParams.get('id')));
+      if (sub === 'join' && m === 'POST') return json(res, 200, await R.join(body));
+      if (sub === 'move' && m === 'POST') return json(res, 200, await R.move(body));
+      if (sub === 'say' && m === 'POST') return json(res, 200, await R.say(body));
+      if (sub === 'ping' && m === 'POST') return json(res, 200, await R.ping(body));
+      return json(res, 404, { error: 'غير موجود' });
+    } catch (e) { return json(res, 500, { error: 'تعذّر تحديث المكتب' }); }
+  }
   if (!s) return json(res, 401, { error: 'غير مسجّل الدخول' });
   if (parts[0] === 'me') return json(res, 200, { role: s.role, copyId: s.copyId });
 
