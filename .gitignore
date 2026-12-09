@@ -1,0 +1,8 @@
+# never commit the site's private data: the Gemini key, the owner password,
+# the encryption secret and the SQLite database live here
+data/
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.env

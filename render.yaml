@@ -1,0 +1,15 @@
+# Render blueprint: free Node web service. Set the two secrets in the dashboard.
+services:
+  - type: web
+    name: nusakh
+    runtime: node
+    plan: free
+    buildCommand: "echo no build step"
+    startCommand: "node server.js"
+    envVars:
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
