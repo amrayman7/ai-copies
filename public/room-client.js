@@ -30,6 +30,48 @@
   let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
   let joy = { x: 0, y: 0 }, lastGreet = new Map(), pollN = 0;
 
+  // ---------- realtime: movement rides a websocket so other people walk, not teleport ----------
+  const RT_KEY = 'sb_publishable_kKF9r9_hQNo-59U-bMeoZw_4bBVv8AW';
+  const RT_URL = 'wss://quxxuywhlmsrxjyurfuv.supabase.co/realtime/v1/websocket?apikey=' + encodeURIComponent(RT_KEY) + '&vsn=1.0.0';
+  const RT = { ws: null, ref: 1, ready: false, seq: 0, lastSend: 0, remote: new Map(), retry: 0 };
+
+  function rtSend(o) { try { if (RT.ws && RT.ws.readyState === 1) RT.ws.send(JSON.stringify(o)); } catch (e) {} }
+  function rtPub(event, payload) {
+    rtSend({ topic: 'realtime:room', event: 'broadcast', payload: { type: 'broadcast', event, payload }, ref: String(RT.ref++) });
+  }
+  function rtConnect() {
+    if (!me) return;
+    if (RT.ws && (RT.ws.readyState === 0 || RT.ws.readyState === 1)) return;
+    try { RT.ws = new WebSocket(RT_URL); } catch (e) { return; }
+    RT.ws.onopen = () => {
+      RT.retry = 0;
+      rtSend({ topic: 'realtime:room', event: 'phx_join', payload: { config: { broadcast: { self: false }, presence: { key: me.id } }, access_token: RT_KEY }, ref: String(RT.ref++) });
+      RT.ready = true;
+      rtPub('pos', { id: me.id, name: me.name, job: me.job, x: Math.round(pos.x), y: Math.round(pos.y), s: ++RT.seq });
+    };
+    RT.ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.event === 'broadcast' && m.payload) rtOn(m.payload.event, m.payload.payload || {});
+    };
+    RT.ws.onclose = () => { RT.ready = false; RT.retry = Math.min(RT.retry + 1, 6); setTimeout(rtConnect, 400 * RT.retry); };
+    RT.ws.onerror = () => { RT.ready = false; };
+  }
+  function rtOn(event, p) {
+    if (!me || !p || p.id === me.id) return;
+    if (event === 'pos') {
+      let el = els.get(p.id);
+      if (!el) { el = actorEl({ id: p.id, name: p.name || 'زائر', job: p.job || '' }, false); els.set(p.id, el); place(el, p.x, p.y); }
+      const r = RT.remote.get(p.id) || { x: p.x, y: p.y };
+      r.tx = p.x; r.ty = p.y; r.t = Date.now();
+      RT.remote.set(p.id, r);
+    } else if (event === 'say') {
+      const el = els.get(p.id);
+      if (el) bubble(el, p.text, 6000);
+    } else if (event === 'bye') {
+      const el = els.get(p.id); if (el) { el.remove(); els.delete(p.id); } RT.remote.delete(p.id);
+    }
+  }
+
   const hashOf = (s) => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
   const sprIdx = (s) => hashOf(s) % 6;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -117,7 +159,11 @@
     try { follow = 'me'; userMoved = true; } catch (e) {}
     bindMap(); buildControls();
     setTimeout(() => { try { cam.k = Math.max(1.15, fitK() * 0.95); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
-    setInterval(poll, 800);
+    rtConnect();
+    setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
+    setInterval(rtConnect, 4000);
+    addEventListener('pagehide', () => { try { rtPub('bye', { id: me.id }); } catch (e) {} });
+    setInterval(poll, 1500);
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}), 5000);
     requestAnimationFrame(loop);
     setInterval(greetTick, 1300);
@@ -241,6 +287,7 @@
         if (d && d.gone) { errEl.textContent = 'اتفصلت من المكتب، بترجع تاني…'; setTimeout(() => location.reload(), 1200); return; }
         if (!r.ok || !d.ok) { errEl.textContent = 'الرسالة دي مش مناسبة، جرّب كلام تاني'; return; }
         const el = els.get('me'); if (el) bubble(el, d.text || t, 6000);
+        rtPub('say', { id: me.id, text: d.text || t });
         closeComp();
       } catch (e) { errEl.textContent = 'النت قطع، جرّب تاني'; }
     };
@@ -318,6 +365,20 @@
       }
       place(el, pos.x, pos.y);
     }
+    // tell the room where we are, ~12 times a second
+    const now2 = performance.now();
+    if (RT.ready && now2 - RT.lastSend > (mag > 0.14 ? 80 : 400)) {
+      RT.lastSend = now2;
+      rtPub('pos', { id: me.id, name: me.name, job: me.job, x: Math.round(pos.x), y: Math.round(pos.y), s: ++RT.seq });
+    }
+    // glide everyone else toward the newest position we heard
+    for (const [id, r] of RT.remote) {
+      const rel = els.get(id); if (!rel) continue;
+      if (Math.abs(r.tx - r.x) < 0.4 && Math.abs(r.ty - r.y) < 0.4) { r.x = r.tx; r.y = r.ty; continue; }
+      r.x += (r.tx - r.x) * 0.25; r.y += (r.ty - r.y) * 0.25;
+      place(rel, r.x, r.y);
+    }
+
     const [w, h] = view$();
     const tx = w / 2 - pos.x * cam.k, ty = h / 2 - (pos.y - 60) * cam.k;
     if (Math.abs(tx - cam.x) > 0.4 || Math.abs(ty - cam.y) > 0.4) {
@@ -334,13 +395,14 @@
       for (const p of d.players || []) {
         seen.add(p.id);
         let el = els.get(p.id);
-        if (!el) { el = actorEl(p, false); els.set(p.id, el); }
-        place(el, p.x, p.y);
+        if (!el) { el = actorEl(p, false); els.set(p.id, el); place(el, p.x, p.y); }
+        const rt = RT.remote.get(p.id);
+        if (!rt || Date.now() - rt.t > 2000) { RT.remote.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, t: Date.now() }); place(el, p.x, p.y); }
         bubble(el, p.text);
         el.querySelector('.nmx').textContent = p.name;
         el.querySelector('.tag').textContent = p.job || '';
       }
-      for (const [id, el] of [...els]) if (id !== 'me' && !seen.has(id)) { el.remove(); els.delete(id); }
+      for (const [id, el] of [...els]) if (id !== 'me' && !seen.has(id)) { el.remove(); els.delete(id); RT.remote.delete(id); }
       cleanHeader(seen.size + 1);
       pollN++;
       if (pollN % 4 === 0) { const panel = document.querySelector('.rppl'); if (panel && !panel.hidden) paintPeople(panel); }
