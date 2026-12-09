@@ -177,8 +177,15 @@
       const jb = el.querySelector('.tag')?.textContent || '';
       rows.push({ id: 'staff:' + el.dataset.staff, nm, jb, x: p?.x, y: p?.y, kind: 'شخصية' });
     }
-    panel.innerHTML = `<h3>اللي في المكتب</h3>` + rows.map((r) => `<button data-id="${esc(r.id)}" data-x="${Math.round(r.x || 0)}" data-y="${Math.round(r.y || 0)}"><b>${esc(r.nm)}</b><span>${esc(r.jb)}</span><i>${r.kind}</i></button>`).join('') + (rows.length ? '' : '<p>لسه مفيش حد.</p>');
-    panel.querySelectorAll('button').forEach((b) => {
+    panel.innerHTML = `<h3>اللي في المكتب</h3><div class="rview"><button data-act="all">عرض الكل</button><button data-act="in">تكبير +</button><button data-act="out">تصغير −</button></div>` + rows.map((r) => `<button data-id="${esc(r.id)}" data-x="${Math.round(r.x || 0)}" data-y="${Math.round(r.y || 0)}"><b>${esc(r.nm)}</b><span>${esc(r.jb)}</span><i>${r.kind}</i></button>`).join('') + (rows.length ? '' : '<p>لسه مفيش حد.</p>');
+    panel.querySelectorAll('.rview button').forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.act === 'all') { goFit(); return; }
+        const v = view$();
+        zoomAt(b.dataset.act === 'in' ? 1.25 : 0.8, v[0] / 2, v[1] / 2);
+      };
+    });
+    panel.querySelectorAll('button[data-id]').forEach((b) => {
       b.onclick = () => {
         const x = +b.dataset.x, y = +b.dataset.y;
         tweenCam(camFor(x, y, Math.max(cam.k, 1.1), view$()[0] / 2, view$()[1] / 2), 500);
@@ -261,6 +268,22 @@
     bubble(el, lines[Math.floor(Math.random() * lines.length)], 5000);
   });
 
+  // landscape-first: rotate prompt in portrait, real fullscreen on the first tap
+  function orientationBits() {
+    if (document.querySelector('.rrot')) return;
+    const o = document.createElement('div');
+    o.className = 'rrot';
+    o.innerHTML = `<div class="rrcard"><h2>لف الموبايل</h2><p>المكتب مصمم بالعرض. لف التليفون عشان تشوف المكان كله.</p><button id="rskip">أكمل بالطول</button></div>`;
+    document.body.append(o);
+    o.querySelector('#rskip').onclick = () => { sessionStorage.setItem('room-portrait-ok', '1'); o.remove(); };
+    if (sessionStorage.getItem('room-portrait-ok')) o.remove();
+    const once = () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+      removeEventListener('pointerdown', once);
+    };
+    addEventListener('pointerdown', once, { once: true });
+  }
+
   function boot() {
     if (!document.querySelector('.office-page')) return;
     cleanHeader(document.querySelectorAll('.wlk.amb.room').length);
@@ -275,6 +298,7 @@
     if (id) begin(id, sessionStorage.getItem('room-name') || 'زائر', sessionStorage.getItem('room-job') || JOBS[1]);
     else if (!document.querySelector('.rjoin')) joinModal();
   }
+  orientationBits();
   new MutationObserver(boot).observe(document.getElementById('app'), { childList: true, subtree: false });
   addEventListener('load', boot);
   setInterval(boot, 1200);

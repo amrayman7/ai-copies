@@ -66,3 +66,13 @@ moderation to run server-side in a Postgres trigger instead of trusting the clie
 2. Supabase: sign up via GitHub on config-h (dashboard errored on config-c), password straight to the
    vault, one table + Postgres trigger repeating the moderation, then swap room.js's memory store.
 3. Push to main (Git-linked, no Vercel code needed), verify with two real browsers, send the link.
+
+## Landscape work in progress (9:08pm ask)
+Done: full-screen wrap (100dvh, no page margins), thin header in landscape, page title folded away,
+joystick bottom-left and الناس bottom-right with safe-area insets, rotate prompt in portrait with
+"أكمل بالطول", fullscreen requested on first pointerdown, app's own map buttons hidden.
+Still wrong in the landscape screenshot at 640x360: a dark band above the map (the app's own header
+wrapper keeps a fixed height/padding), the header text is not visible, and the camera frames the
+players at the very bottom edge. Fix by measuring .top and .wrap computed heights at runtime and
+setting the map height to the leftover, then re-framing the camera with goFit() after the first
+layout in landscape.

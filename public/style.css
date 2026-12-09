@@ -330,3 +330,44 @@ body.lock .maphint{opacity:0}
 .rppl button b { font-size: 14px; color: #2a211c; }
 .rppl button span { font-size: 12px; color: #7d6c58; }
 .rppl button i { margin-inline-start: auto; font-size: 11px; color: #9a8b76; font-style: normal; }
+
+/* ---------- phone layout: joystick alone in the corner, actions on the right ---------- */
+.cbtn, .credit { display: none !important; }
+.rpad { left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 96px; height: 96px; }
+.rpplbtn { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-width: 84px; min-height: 48px; }
+.rppl { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: min(300px, 84vw); max-height: 52vh; }
+.rppl .rview { display: flex; gap: 8px; margin-bottom: 10px; }
+.rppl .rview button { flex: 1; justify-content: center; border: 2px solid #e6dbc9; border-radius: 12px; padding: 10px 6px; font-size: 13px; color: #3f6b58; font-weight: 700; }
+@media (max-height: 700px) {
+  .rpad { width: 84px; height: 84px; }
+  .rpplbtn { min-width: 76px; min-height: 44px; font-size: 13px; }
+  .rppl { max-height: 44vh; }
+}
+
+/* ---------- landscape-first, full screen, no white frame ---------- */
+html, body { height: 100%; overflow: hidden; background: #2b2116; }
+#app, .wrap { height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; margin: 0; padding: 0; }
+.wrap { width: 100%; }
+.map { flex: 1 1 auto; min-height: 0; border-radius: 0 !important; margin: 0 !important; }
+.top { flex: 0 0 auto; }
+@media (orientation: landscape) {
+  .top { height: 34px; padding: 0 10px; font-size: 13px; }
+  .top .brand { font-size: 15px; }
+  .rpad { left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+  .rpplbtn { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .rppl { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); max-height: 62vh; }
+}
+.rrot { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; background: #2b2116; color: #f7f2e8; text-align: center; padding: 24px; font-family: system-ui, Tahoma, sans-serif; }
+.rrot .rrcard { max-width: 320px; }
+.rrot h2 { margin: 0 0 10px; font-size: 19px; }
+.rrot p { margin: 0 0 18px; font-size: 13px; color: #c9bda9; line-height: 1.7; }
+.rrot button { padding: 12px 18px; border: none; border-radius: 12px; background: #3f6b58; color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+@media (orientation: landscape) { .rrot { display: none; } }
+
+/* landscape: one thin header, page title folded into it, no gaps */
+.top { background: #f7f2e8 !important; margin: 0 !important; border-bottom: 1px solid #e2d8c7; color: #2a211c; }
+@media (orientation: landscape) {
+  .wrap h1, .wrap .sub, .wrap .title-row { display: none !important; }
+  .wrap > * { margin-top: 0 !important; }
+  .map { border-top-left-radius: 0; border-top-right-radius: 0; }
+}
