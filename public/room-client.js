@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11e';
+  const BUILD = '2026-12-11f';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -169,14 +169,16 @@
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   // one car you can actually drive, parked on the road outside the office
-  const CAR = { x: 930, y: 1364, on: false, el: null };
-  function carEl() {
-    if (CAR.el) return CAR.el;
+  // cars you can drive, parked where they belong: one outside the office, one up at the university
+  const CARS = [{ x: 930, y: 1364, el: null }, { x: 2640, y: 300, el: null }];
+  let carI = -1;
+  function carEl(i) {
+    if (CARS[i].el) return CARS[i].el;
     const d = document.createElement('div');
     d.className = 'rcar';
     d.innerHTML = '<i class="cb"></i><i class="cw f"></i><i class="cw r"></i><i class="ch"></i><i class="cl l"></i><i class="cl r"></i>';
     (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
-    CAR.el = d;
+    CARS[i].el = d;
     return d;
   }
   const TR = { el: null, on: false, sched: null };
@@ -278,8 +280,8 @@
     d.style.transform = 'translate3d(2462px,' + Math.round(st.y - 96) + 'px,0)';
     d.style.zIndex = '2';
   }
-  function placeCar(x, y) {
-    const d = carEl();
+  function placeCar(i, x, y) {
+    const d = carEl(i);
     d.style.transform = 'translate3d(' + Math.round(x - 48) + 'px,' + Math.round(y - 47) + 'px,0)';
     d.style.zIndex = Math.max(1, Math.round(y));
   }
@@ -883,12 +885,14 @@
         return;
       }
       if (f.kind === 'car') {
-        CAR.on = true; pos.x = CAR.x; pos.y = CAR.y; placeCar(pos.x, pos.y);
+        carI = f.i; pos.x = CARS[carI].x; pos.y = CARS[carI].y; placeCar(carI, pos.x, pos.y);
         const e0 = els.get('me'); if (e0) e0.style.opacity = '0';
         return;
       }
       if (f.kind === 'carout') {
-        CAR.on = false; CAR.x = pos.x; CAR.y = pos.y; placeCar(CAR.x, CAR.y);
+        const c = CARS[carI];
+        c.x = pos.x; c.y = pos.y; placeCar(carI, c.x, c.y);
+        carI = -1;
         const e1 = els.get('me'); if (e1) e1.style.opacity = '';
         stepTo(pos.x + 46, pos.y + 34);
         const e2 = els.get('me'); if (e2) place(e2, pos.x, pos.y);
@@ -1123,10 +1127,11 @@
         fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
       }
     }
-    if (CAR.on) placeCar(pos.x, pos.y);
+    CARS.forEach((c, i) => { if (i !== carI) placeCar(i, c.x, c.y); });
+    if (carI >= 0) placeCar(carI, pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
-      const sp = SPEED * (CAR.on ? 2.3 : 1) * Math.min(1, mag) * dt;
+      const sp = SPEED * (carI >= 0 ? 2.3 : 1) * Math.min(1, mag) * dt;
       stepTo(pos.x + joy.x * sp, pos.y + joy.y * sp);
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
@@ -1166,10 +1171,12 @@
       } else if (tst.dwell && tst.station && Math.abs(pos.y - (tst.station.y + 60)) < 120 && pos.x > 2380 && pos.x < 2740) {
         best = { id: 'train', kind: 'board', label: 'اركب', sy: tst.station.y, name: tst.station.name };
       }
-      if (CAR.on) best = { id: 'car', kind: 'carout', label: 'انزل' };
+      if (carI >= 0) best = { id: 'car', kind: 'carout', label: 'انزل' };
       else {
-        const dc = Math.hypot(CAR.x - pos.x, CAR.y - pos.y);
-        if (dc < 130 && dc < bd) { bd = dc; best = { id: 'car', kind: 'car', label: 'اسوق' }; }
+        for (let i = 0; i < CARS.length; i++) {
+          const dc = Math.hypot(CARS[i].x - pos.x, CARS[i].y - pos.y);
+          if (dc < 130 && dc < bd) { bd = dc; best = { id: 'car', kind: 'car', label: 'اسوق', i }; }
+        }
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
