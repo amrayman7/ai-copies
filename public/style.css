@@ -377,7 +377,7 @@ html, body { height: 100%; overflow: hidden; background: #2b2116; }
 .rpad { left: calc(20px + env(safe-area-inset-left, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; background: rgba(38,28,18,.20); border: 2px solid rgba(255,255,255,.35); }
 .rpad .rknob { width: 60px; height: 60px; background: rgba(255,255,255,.85); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .rpplbtn { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); min-width: 96px; min-height: 52px; font-size: 15px; }
-.rfull { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); min-width: 88px; min-height: 46px; border: none; border-radius: 999px; background: #2f4b40; color: #fff; font: 700 14px system-ui, Tahoma, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.rfull { position: fixed; z-index: 8000; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); min-width: 88px; min-height: 46px; border: none; border-radius: 999px; background: #2f4b40; color: #fff; font: 700 14px system-ui, Tahoma, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 
 .rmsgbtn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 8100;
   min-height: 56px; padding: 0 26px; border: none; border-radius: 999px; background: #7a4a24; color: #fff;
@@ -404,3 +404,5 @@ body.typing .rbub { opacity: 1; }
 .rcomp[hidden] { display: none !important; }
 /* no leftovers from the copy panel's chrome */
 .map .tip, .map .maphint, .legend, .ctrls, .cbtn, .credit, .panel, .side, .copies { display: none !important; }
+
+.rtopline { color: #f4ead6; font: 700 13px system-ui, Tahoma, sans-serif; padding-inline-start: 10px; }

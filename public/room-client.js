@@ -61,6 +61,13 @@
       const t = (el.textContent || '').trim();
       if (/^\d+\s*نسخ في المكتب$/.test(t) && el.children.length === 0) el.textContent = n ? n + ' متصل' : '';
     }
+    // in landscape the strip is empty: one short line so the room always shows who is online
+    const top = document.querySelector('.top');
+    if (top) {
+      let line = top.querySelector('.rtopline');
+      if (!line) { line = document.createElement('span'); line.className = 'rtopline'; top.append(line); }
+      line.textContent = 'المكتب · ' + (n || 1) + ' متصل';
+    }
   }
 
   // ---------- join ----------
