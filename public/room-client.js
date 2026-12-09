@@ -284,9 +284,21 @@
     addEventListener('pointerdown', once, { once: true });
   }
 
+  // make the room fill the screen: header keeps its own height, the map takes the rest
+  function fitLayout() {
+    const top = document.querySelector('.top'), map = document.querySelector('.map'), wrap = document.querySelector('.wrap');
+    if (!top || !map || !wrap) return;
+    Object.assign(wrap.style, { padding: '0', margin: '0', height: '100dvh', maxHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#2b2116' });
+    Object.assign(map.style, { margin: '0', borderRadius: '0', flex: '1 1 auto', height: 'auto', minHeight: '0' });
+    const th = Math.round(top.getBoundingClientRect().height) || 34;
+    map.style.height = Math.max(180, window.innerHeight - th) + 'px';
+    if (window.innerWidth > window.innerHeight) requestAnimationFrame(() => { try { goFit(); } catch (e) {} });
+  }
+
   function boot() {
     if (!document.querySelector('.office-page')) return;
     cleanHeader(document.querySelectorAll('.wlk.amb.room').length);
+    fitLayout();
     if (joined) return;
     const q = new URLSearchParams(location.search);
     if (q.get('rname') && !sessionStorage.getItem('room-id')) {
@@ -299,6 +311,8 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   orientationBits();
+  addEventListener('resize', fitLayout);
+  addEventListener('orientationchange', () => setTimeout(fitLayout, 200));
   new MutationObserver(boot).observe(document.getElementById('app'), { childList: true, subtree: false });
   addEventListener('load', boot);
   setInterval(boot, 1200);
