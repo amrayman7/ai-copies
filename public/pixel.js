@@ -22,7 +22,7 @@ const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const
 let _img2 = null;
 const loadIndoors = () => new Promise((res) => { if (_img2) return res(_img2); const i = new Image(); i.onload = () => { _img2 = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/roguelike-indoors.png'; });
 // one room at a time: flip this off to fall straight back to the hand-drawn furniture
-const KENNEY_FURNITURE = true;
+const KENNEY_FURNITURE = false;   // looked at on screen: the flat tiles read plainer than the hand-drawn chairs
 
 function drawScene(cv, sheet, sheet2) {
   LIVE.length = 0;
