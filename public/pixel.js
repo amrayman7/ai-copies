@@ -124,6 +124,10 @@ function drawScene(cv, sheet) {
   R(kx, ky, 100, 100, C.out); R(kx + 6, ky + 6, 88, 88, '#e8e3d6');
   R(kx + 6, ky + 6, 88, 26, '#3d4548'); R(kx + 12, ky + 12, 76, 14, '#e0b64a');
   R(kx + 12, ky + 40, 76, 34, '#7f8b8e'); R(kx + 16, ky + 44, 68, 26, 'rgba(200,224,228,.5)');
+  // the kiosk is closed too: a hatch, a sign and a door you knock on
+  R(kx + 28, ky - 2, 44, 12, C.out); R(kx + 32, ky + 2, 36, 8, '#7c5a43');
+  R(kx + 4, ky - 34, 92, 24, C.out); R(kx + 8, ky - 30, 84, 16, '#3d4548'); R(kx + 14, ky - 27, 72, 5, '#e0b64a');
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 12 });
   for (let i = 0; i < 4; i++) R(kx + 18 + i * 18, ky + 48, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
   R(kx + 12, ky + 80, 76, 10, '#b9b2a5');
   R(kx + 104, ky + 60, 16, 30, '#5b5f5e'); R(kx + 100, ky + 88, 24, 6, '#5b5f5e');
