@@ -58,7 +58,7 @@ async function chatOnce({ apiKey, model, system, messages }) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(18000),
     });
   } catch (e) {
     throw new GeminiError(e.name === 'TimeoutError' ? 'انتهت مهلة الاتصال' : 'تعذّر الوصول إلى Gemini', { reason: 'NETWORK', model });
@@ -80,7 +80,7 @@ async function listModels({ apiKey }) {
   try {
     res = await fetch(`${base()}/v1beta/models?pageSize=200`, {
       headers: { 'x-goog-api-key': apiKey },
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(15000),
     });
   } catch { return []; }
   if (!res.ok) return [];
@@ -104,7 +104,7 @@ async function testOnce({ apiKey, model }) {
         contents: [{ role: 'user', parts: [{ text: 'اكتب كلمة واحدة فقط: تم' }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 512 },
       }),
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(18000),
     });
   } catch (e) {
     throw new GeminiError(e.name === 'TimeoutError' ? 'انتهت مهلة الاتصال' : 'تعذّر الوصول إلى Gemini', { reason: 'NETWORK', model });
