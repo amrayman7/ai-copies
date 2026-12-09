@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10j';
+  const BUILD = '2026-12-10k';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -665,6 +665,7 @@
         rtPub('act', { id: me.id, kind: 'prop', prop, ms: 6000 });
         return;
       }
+      if (f.kind === 'quest') { offerQuest(f.from); return; }
       if (f.kind === 'drawer') { openContainer(f); return; }
       if (f.kind === 'cupboard') {
         POSE.cupboard = !POSE.cupboard;
@@ -747,6 +748,7 @@
 
   const ICON_DRAWER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 11h16M9 8.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const ACT_ICON = {
+    'مهمة': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 7h12v14H6zM9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     'افتح الدرج': ICON_DRAWER,
     'افتح الدولاب': ICON_DRAWER,
     'اقعد': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M5 11h14v6H5zM6 17v3M18 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -886,6 +888,15 @@
         if (d >= 95 || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
+      }
+      // a person with something for you is offered like anything else in the world
+      for (const q of QUESTS) {
+        if (QS[q.id]) continue;
+        const pel = document.querySelector('[data-staff="' + q.from + '"]');
+        const pp = pel && readXY(pel);
+        if (!pp) continue;
+        const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
+        if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
