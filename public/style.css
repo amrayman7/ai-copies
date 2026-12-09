@@ -433,3 +433,18 @@ body.typing .ract { opacity: 0; pointer-events: none; }
   .rfull { min-height: 42px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
   .ract { min-height: 44px; bottom: calc(178px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ---- chat log on the left ---- */
+.rlogbtn { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); top: 42%; z-index: 8200;
+  width: 46px; height: 46px; border: none; border-radius: 14px; background: rgba(38,28,18,.55); color: #fff; font-size: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+.rlog { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: 10%; z-index: 8600;
+  width: min(260px, 64vw); max-height: 52vh; display: flex; flex-direction: column;
+  background: #fffdf5; border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.32); direction: rtl; overflow: hidden; }
+.rlog[hidden] { display: none !important; }
+.rlog h3 { margin: 0; padding: 8px 12px; font: 700 13px system-ui, Tahoma, sans-serif; color: #5c5040; background: #f1e8d6; }
+.rlogrows { overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.rrow { font: 400 13px/1.45 system-ui, Tahoma, sans-serif; color: #2b2116; background: #f7f1e4; border-radius: 9px; padding: 6px 8px; }
+.rrow b { display: block; font: 700 11px system-ui, Tahoma, sans-serif; color: #7a4a24; margin-bottom: 2px; }
+.rempty { margin: 0; font: 400 12px system-ui, Tahoma, sans-serif; color: #8b8071; }
+body.typing .rlogbtn { opacity: 0; pointer-events: none; }

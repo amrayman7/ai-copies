@@ -28,7 +28,7 @@
     'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.'],
   };
   let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
-  let joy = { x: 0, y: 0 }, lastGreet = new Map(), pollN = 0;
+  let joy = { x: 0, y: 0 }, lastGreet = new Map(), pollN = 0, lastText = new Map();
 
   // ---------- realtime: movement rides a websocket so other people walk, not teleport ----------
   const RT_KEY = 'sb_publishable_kKF9r9_hQNo-59U-bMeoZw_4bBVv8AW';
@@ -49,6 +49,22 @@
     { id: 'reception', kind: 'sit', x: 88, y: 962, label: 'اقعد' },
     { id: 'manager', kind: 'sit', x: 1075, y: 214, label: 'اقعد' },
   ];
+  const LOG = [];
+  function logLine(name, text) {
+    if (!text) return;
+    const last = LOG[LOG.length - 1];
+    if (last && last.text === text && last.name === name && Date.now() - last.ts < 5000) return;
+    LOG.push({ name, text, ts: Date.now() });
+    if (LOG.length > 80) LOG.shift();
+    renderLog();
+  }
+  function renderLog() {
+    const box = document.querySelector('.rlogrows');
+    if (!box) return;
+    box.innerHTML = LOG.map((l) => `<div class="rrow"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('') || '<p class="rempty">لسه مفيش كلام.</p>';
+    box.scrollTop = box.scrollHeight;
+  }
+
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   let actBtn = null, nearest = null, cupboardEl = null;
 
@@ -90,6 +106,7 @@
     } else if (event === 'say') {
       const el = els.get(p.id);
       if (el) bubble(el, p.text, 6000);
+      logLine(p.name || 'زائر', p.text);
     } else if (event === 'bye') {
       const el = els.get(p.id); if (el) { el.remove(); els.delete(p.id); } RT.remote.delete(p.id);
     }
@@ -310,7 +327,8 @@
         if (d && d.gone) { errEl.textContent = 'اتفصلت من المكتب، بترجع تاني…'; setTimeout(() => location.reload(), 1200); return; }
         if (!r.ok || !d.ok) { errEl.textContent = 'الرسالة دي مش مناسبة، جرّب كلام تاني'; return; }
         const el = els.get('me'); if (el) bubble(el, d.text || t, 6000);
-        rtPub('say', { id: me.id, text: d.text || t });
+        rtPub('say', { id: me.id, name: me.name, text: d.text || t });
+        logLine(me.name, d.text || t);
         closeComp();
       } catch (e) { errEl.textContent = 'النت قطع، جرّب تاني'; }
     };
@@ -320,6 +338,16 @@
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
     if (window.visualViewport) { visualViewport.addEventListener('resize', placeComposer); visualViewport.addEventListener('scroll', placeComposer); }
     addEventListener('orientationchange', () => setTimeout(placeComposer, 350));
+
+    // chat log: a small button on the left, a scrollable panel when opened
+    const logBtn = document.createElement('button');
+    logBtn.className = 'rlogbtn'; logBtn.type = 'button'; logBtn.textContent = '💬';
+    logBtn.setAttribute('aria-label', 'سجل الكلام');
+    const logPanel = document.createElement('div');
+    logPanel.className = 'rlog'; logPanel.hidden = true;
+    logPanel.innerHTML = '<h3>سجل الكلام</h3><div class="rlogrows"></div>';
+    document.body.append(logBtn, logPanel);
+    logBtn.onclick = () => { logPanel.hidden = !logPanel.hidden; if (!logPanel.hidden) renderLog(); };
 
     // the one contextual button
     actBtn = document.createElement('button');
@@ -488,6 +516,7 @@
         const rt = RT.remote.get(p.id);
         if (!rt || Date.now() - rt.t > 2000) { RT.remote.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, t: Date.now() }); place(el, p.x, p.y); }
         bubble(el, p.text);
+        if (p.text && lastText.get(p.id) !== p.text) { lastText.set(p.id, p.text); logLine(p.name, p.text); }
         el.querySelector('.nmx').textContent = p.name;
         el.querySelector('.tag').textContent = p.job || '';
       }
