@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11x';
+  const BUILD = '2026-12-11y';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -654,7 +654,7 @@
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar');
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign)');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
