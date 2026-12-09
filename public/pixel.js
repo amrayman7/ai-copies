@@ -2,7 +2,7 @@
 // 1 art pixel = PX world px, the same grid as the 16x16 Kenney characters. CC0 art: see ASSETS.md.
 const PX = 6;
 const U = PX;                       // one art pixel in world units
-const EXT = { x: -300, y: -216, w: 2820, h: 2210 };
+const EXT = { x: -300, y: -560, w: 2820, h: 2554 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -120,8 +120,26 @@ function drawScene(cv, sheet) {
   // parking bays on the far kerb, two cars already in them
   R(748, 1556, 380, 8, '#e8e3d6');
   for (let i = 0; i < 4; i++) R(748 + i * 96, 1556, 6, 52, '#e8e3d6');
-  spr(red[0], red[1], red[2], red[3], 762, 1560); spr(taxi[0], taxi[1], taxi[2], taxi[3], 940, 1560);
+  spr(red[0], red[1], red[2], red[3], 762, 1478); spr(taxi[0], taxi[1], taxi[2], taxi[3], 940, 1478);
   spr(257, 129, 14, 30, 390, 1556);
+
+  // ---------- the yard behind the building: a place, not a strip of grass ----------
+  const YX = 880, YW = 620;
+  R(YX - 30, -470, YW + 60, 496, '#b7b2a6'); fillPat(YX - 30, -470, YW + 60, 496, '#b7b2a6', '#a9a498', 8, 'grid');
+  R(YX - 30, -470, YW + 60, 6, '#9a958a'); R(YX - 30, -470, 6, 496, '#9a958a'); R(YX + YW + 24, -470, 6, 496, '#9a958a');
+  R(1082, -74, 136, 74, '#c8c2b4'); R(1082, -74, 136, 4, '#d6d0c2');
+  for (let x = YX - 24; x < YX + YW + 24; x += 46) R(x, -468, 8, 40, '#5b5f5e');
+  R(YX - 30, -450, YW + 60, 6, '#6f7574'); R(YX - 30, -432, YW + 60, 6, '#6f7574');
+  const wheelie = (x, y, c) => { R(x - 4, y - 4, 44, 62, C.shade); R(x, y, 36, 56, C.out); R(x + 4, y + 8, 28, 44, c); R(x + 2, y - 8, 32, 12, C.out); R(x + 6, y - 4, 24, 6, '#8f9694'); };
+  wheelie(940, -196, '#5f9a63'); wheelie(992, -196, '#6f8fa6'); wheelie(1044, -196, '#c0503f');
+  bench(1290, -186);
+  R(1364, -182, 16, 32, '#5b5f5e'); R(1360, -186, 24, 8, '#8f9694'); R(1366, -184, 12, 6, '#e0b64a');
+  const planter = (x, y) => { R(x - 26, y - 6, 52, 14, 'rgba(60,40,20,.18)'); R(x - 24, y - 34, 48, 34, C.out); R(x - 18, y - 28, 36, 24, C.pot); R(x - 22, y - 62, 44, 30, C.out2); R(x - 16, y - 56, 32, 20, C.plant); R(x - 10, y - 54, 14, 12, C.plantL); };
+  planter(1424, -170); planter(1424, -272);
+  for (let i = 0; i < 3; i++) { R(958 + i * 36, -356, 8, 28, '#6f7574'); R(958 + i * 36, -338, 28, 6, '#8f9694'); }
+  R(1500, -66, 64, 60, C.out); R(1506, -60, 52, 48, '#c79a66'); R(1506, -60, 52, 6, '#e0b982');
+  R(1506, -30, 52, 4, '#a67a4a');
+  spr(257, 129, 14, 30, 1580, -150);
 
   // ---------- floors ----------
   fillPat(16, 16, 884, 544, C.wood, C.woodL, 0, 'plank');
@@ -384,6 +402,10 @@ function drawScene(cv, sheet) {
   R(1650, 672, 140, 16, C.out2); R(1656, 676, 128, 8, '#a98763');
   R(2120, 672, 140, 16, C.out2); R(2126, 676, 128, 8, '#a98763');
 
+  // ---------- service door at the back ----------
+  R(1082, -F, 136, F + 6, '#6b4a33'); R(1090, -F + 6, 120, F - 2, '#7c5a43');
+  R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
+
   // ---------- light, grain, contact shadows, clutter ----------
   const grain = (x, y, w, h, n, a) => {
     const x0 = ax(x), y0 = ay(y), x1 = ax(x + w), y1 = ay(y + h);
@@ -457,7 +479,7 @@ function drawScene(cv, sheet) {
     v: [[1250, 16, 560], [460, 680, 1100], [1100, 680, 1100], [1330, 680, 1100],
         [1592, 16, 560], [1592, 680, 1100], [1830, 680, 1100], [2092, 680, 1100]],
     glass: [[893, 16, 544]],
-    frame: [[0, 0, 2420, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
+    frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
   window.ART_WALLS = AW;
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);
