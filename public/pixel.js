@@ -146,36 +146,6 @@ function drawScene(cv, sheet) {
   R(1506, -30, 52, 4, '#a67a4a');
   spr(257, 129, 14, 30, 1580, -150);
 
-  // ---------- the university, east of the office: a building you can walk into ----------
-  const UX = 2700, UY = 240, UW = 1480, UH = 760;
-  R(UX - 46, UY - 40, UW + 92, UH + 86, C.shade);
-  R(UX, UY, UW, UH, C.out); R(UX + 12, UY + 12, UW - 24, UH - 24, '#e6dcc6');
-  R(2420, 536, 300, 188, C.walk); fillPat(2420, 536, 300, 188, C.walk, C.walkD, 8, 'grid');
-  R(2420, 536, 300, 6, C.walkD); R(2420, 718, 300, 6, C.walkD);
-  fillPat(2712, 252, 340, 736, C.tile, C.tileD, 8, 'grid');
-  fillPat(3060, 252, 628, 736, '#e9e0cc', '#dbd0b8', 8, 'grid');
-  fillPat(3700, 252, 468, 736, C.check, C.checkD, 3, 'check');
-  // lobby: lockers, a bench, plants
-  for (let i = 0; i < 4; i++) { R(2732, 300 + i * 56, 58, 50, C.out); R(2738, 306 + i * 56, 46, 38, '#9aa3a2'); R(2738, 306 + i * 56, 46, 4, '#b9c2c0'); R(2778, 322 + i * 56, 6, 10, '#5b5f5e'); }
-  bench(2820, 800);
-  R(2760, 900, 44, 44, C.out); R(2766, 906, 32, 32, C.pot); R(2750, 866, 64, 34, C.out2); R(2756, 872, 52, 24, C.plant); R(2766, 874, 22, 16, C.plantL);
-  // the lecture hall: a board on the south wall, rows facing it
-  R(3140, 936, 460, 40, C.out); R(3148, 944, 444, 24, '#2f4a3a'); R(3156, 950, 120, 4, 'rgba(240,240,230,.35)');
-  for (let r = 0; r < 4; r++) {
-    const ry = 340 + r * 120;
-    box(3110, ry + 62, 540, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
-    for (let c = 0; c < 4; c++) chair(3160 + c * 140, ry);
-  }
-  // the classroom: two desks, four chairs, its own board and cupboard
-  R(3800, 300, 300, 26, C.out); R(3806, 306, 288, 14, '#3d5a46');
-  box(3780, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
-  box(3970, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
-  chair(3830, 590); chair(3890, 590); chair(4020, 590); chair(4080, 590);
-  R(4090, 700, 56, 150, C.out); R(4096, 706, 44, 138, '#a9b3ae'); R(4096, 760, 44, 6, '#8f9694'); R(4134, 762, 6, 14, '#5b5f5e');
-  // entrance: a mat, a sign and a step
-  R(2688, 556, 24, 148, C.out2); R(2692, 562, 16, 136, '#8a6b4f');
-  R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
-
   // ---------- floors ----------
   fillPat(16, 16, 884, 544, C.wood, C.woodL, 0, 'plank');
   fillPat(907, 16, 336, 544, '#dfd0b4', '#d2c2a3', 8, 'grid'); rug(940, 250, 270, 250, '#b86f57', '#8e4d3b', '#c98a72');
@@ -503,6 +473,36 @@ function drawScene(cv, sheet) {
     for (let x = x1 + 60; x < x2 - 30; x += 120) R(x, y + 4, 4, 16, 'rgba(0,0,0,.06)');
   };
   const V = (x, y1, y2) => { R(x - 9, y1, 18, y2 - y1, C.cap); R(x - 9, y1, 6, y2 - y1, C.capL); R(x + 9, y1, 8, y2 - y1, C.shade); R(x + 17, y1, 6, y2 - y1, 'rgba(60,40,20,.10)'); };
+  // ---------- the university, east of the office: a building you can walk into ----------
+  const UX = 2700, UY = 240, UW = 1480, UH = 760;
+  R(UX - 46, UY - 40, UW + 92, UH + 86, C.shade);
+  R(UX, UY, UW, UH, C.out); R(UX + 12, UY + 12, UW - 24, UH - 24, '#e6dcc6');
+  R(2420, 536, 300, 188, C.walk); fillPat(2420, 536, 300, 188, C.walk, C.walkD, 8, 'grid');
+  R(2420, 536, 300, 6, C.walkD); R(2420, 718, 300, 6, C.walkD);
+  fillPat(2712, 252, 340, 736, C.tile, C.tileD, 8, 'grid');
+  fillPat(3060, 252, 628, 736, '#e9e0cc', '#dbd0b8', 8, 'grid');
+  fillPat(3700, 252, 468, 736, C.check, C.checkD, 3, 'check');
+  // lobby: lockers, a bench, plants
+  for (let i = 0; i < 4; i++) { R(2732, 300 + i * 56, 58, 50, C.out); R(2738, 306 + i * 56, 46, 38, '#9aa3a2'); R(2738, 306 + i * 56, 46, 4, '#b9c2c0'); R(2778, 322 + i * 56, 6, 10, '#5b5f5e'); }
+  bench(2820, 800);
+  R(2760, 900, 44, 44, C.out); R(2766, 906, 32, 32, C.pot); R(2750, 866, 64, 34, C.out2); R(2756, 872, 52, 24, C.plant); R(2766, 874, 22, 16, C.plantL);
+  // the lecture hall: a board on the south wall, rows facing it
+  R(3140, 936, 460, 40, C.out); R(3148, 944, 444, 24, '#2f4a3a'); R(3156, 950, 120, 4, 'rgba(240,240,230,.35)');
+  for (let r = 0; r < 4; r++) {
+    const ry = 340 + r * 120;
+    box(3110, ry + 62, 540, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
+    for (let c = 0; c < 4; c++) chair(3160 + c * 140, ry);
+  }
+  // the classroom: two desks, four chairs, its own board and cupboard
+  R(3800, 300, 300, 26, C.out); R(3806, 306, 288, 14, '#3d5a46');
+  box(3780, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
+  box(3970, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
+  chair(3830, 590); chair(3890, 590); chair(4020, 590); chair(4080, 590);
+  R(4090, 700, 56, 150, C.out); R(4096, 706, 44, 138, '#a9b3ae'); R(4096, 760, 44, 6, '#8f9694'); R(4134, 762, 6, 14, '#5b5f5e');
+  // entrance: a mat, a sign and a step
+  R(2688, 556, 24, 148, C.out2); R(2692, 562, 16, 136, '#8a6b4f');
+  R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
+
   // one source of truth for walls: the art draws these and the room collision reads the same numbers
   const AW = {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],
