@@ -6,7 +6,7 @@
   const SPEED = 190, R = 15;
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   const WALLS = [
-    [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 1100], [893, 16, 14, 544],
+    [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 300], [1584, 384, 16, 716], [893, 16, 14, 544],
     [893, 553, 137, 14], [1120, 553, 260, 14], [1470, 553, 130, 14],
     [0, 673, 300, 14], [440, 673, 240, 14], [860, 673, 320, 14], [1250, 673, 150, 14], [1560, 673, 40, 14],
     [0, 1093, 150, 14], [300, 1093, 1300, 14],
@@ -40,6 +40,14 @@
     { id: 'cooler', kind: 'water', x: 1045, y: 856, label: 'اشرب مياه' },
     { id: 'printer', kind: 'print', x: 210, y: 806, label: 'اطبع ورقة' },
     { id: 'cupboard', kind: 'cupboard', x: 700, y: 300, label: 'افتح الدولاب' },
+    { id: 'meet1', kind: 'sit', x: 1330, y: 372, label: 'اقعد' },
+    { id: 'meet2', kind: 'sit', x: 1420, y: 372, label: 'اقعد' },
+    { id: 'meet3', kind: 'sit', x: 1512, y: 372, label: 'اقعد' },
+    { id: 'meet4', kind: 'sit', x: 1330, y: 226, label: 'اقعد' },
+    { id: 'meet5', kind: 'sit', x: 1420, y: 226, label: 'اقعد' },
+    { id: 'lounge', kind: 'sit', x: 1485, y: 852, label: 'اقعد' },
+    { id: 'reception', kind: 'sit', x: 88, y: 962, label: 'اقعد' },
+    { id: 'manager', kind: 'sit', x: 1075, y: 214, label: 'اقعد' },
   ];
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   let actBtn = null, nearest = null, cupboardEl = null;
