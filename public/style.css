@@ -317,3 +317,16 @@ body.lock .maphint{opacity:0}
 .rerr { min-height: 18px; margin-top: 10px; color: #b3452f; font-size: 12px; }
 .rcard #rgo { width: 100%; margin-top: 8px; padding: 13px; border: none; border-radius: 13px; background: #3f6b58; color: #fff; font: inherit; font-size: 16px; font-weight: 700; }
 .rnote { display: block; margin-top: 12px; font-size: 11px; color: #9a8b76; }
+
+/* ---------- room: joystick, people panel, labels ---------- */
+.wlk.room .wnm.amb { transform: translateY(calc(-6px - var(--loff, 0px))); }
+.wlk.room.hl .wfig { filter: drop-shadow(0 0 6px #ffd35c) drop-shadow(0 0 2px #ffd35c); }
+.rpad { position: fixed; left: 18px; bottom: 96px; width: 104px; height: 104px; border-radius: 50%; background: rgba(43,33,22,.22); border: 2px solid rgba(43,33,22,.28); touch-action: none; z-index: 8000; display: grid; place-items: center; }
+.rpad .rknob { width: 44px; height: 44px; border-radius: 50%; background: rgba(63,107,88,.9); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.rpplbtn { position: fixed; right: 18px; bottom: 96px; z-index: 8000; padding: 12px 16px; border-radius: 999px; border: none; background: #3f6b58; color: #fff; font: 700 14px system-ui, Tahoma, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.rppl { position: fixed; right: 14px; bottom: 150px; width: min(300px, 82vw); max-height: 46vh; overflow: auto; background: #fffdf9; border-radius: 16px; padding: 12px; z-index: 8001; box-shadow: 0 12px 30px rgba(0,0,0,.28); font-family: system-ui, Tahoma, sans-serif; }
+.rppl h3 { margin: 2px 4px 10px; font-size: 15px; color: #2a211c; }
+.rppl button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px; border: none; border-bottom: 1px solid #eee5d8; background: none; font: inherit; text-align: right; }
+.rppl button b { font-size: 14px; color: #2a211c; }
+.rppl button span { font-size: 12px; color: #7d6c58; }
+.rppl button i { margin-inline-start: auto; font-size: 11px; color: #9a8b76; font-style: normal; }
