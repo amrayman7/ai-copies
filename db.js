@@ -3,8 +3,17 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-fs.mkdirSync(DIR, { recursive: true });
+// Pick a writable data directory: DATA_DIR if set, else ./data when writable,
+// else the platform temp dir (serverless hosts mount /var/task read-only).
+function pickDir() {
+  const tries = [process.env.DATA_DIR, path.join(__dirname, 'data'), path.join(require('node:os').tmpdir(), 'nusakh-data')].filter(Boolean);
+  for (const d of tries) {
+    try { fs.mkdirSync(d, { recursive: true }); fs.accessSync(d, fs.constants.W_OK); return d; } catch (e) {}
+  }
+  throw new Error('no writable data directory');
+}
+const DIR = pickDir();
+process.env.DATA_DIR = DIR;
 const db = new DatabaseSync(path.join(DIR, 'copies.db'));
 db.exec(`
 PRAGMA journal_mode=WAL;
