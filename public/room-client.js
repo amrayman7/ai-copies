@@ -4,6 +4,8 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
+  const BUILD = '2026-12-09b';
+  const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   const WALLS = [
     [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 300], [1584, 384, 16, 716], [893, 16, 14, 544],
@@ -72,6 +74,16 @@
     'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.'],
   };
   let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
+  let lastSentX = null, lastSentY = null, lastSentT = 0;
+  // where we are goes out on a wall clock, so a tab that throttles frames still reports steadily
+  function sendPos() {
+    if (!me || !pos || !RT.ready) return;
+    const now = performance.now();
+    const moved = lastSentX === null || Math.abs(pos.x - lastSentX) > 0.4 || Math.abs(pos.y - lastSentY) > 0.4;
+    if (!moved && now - lastSentT < 600) return;
+    lastSentX = pos.x; lastSentY = pos.y; lastSentT = now;
+    rtPub('pos', { id: me.id, name: me.name, job: me.job, x: Math.round(pos.x), y: Math.round(pos.y), s: ++RT.seq });
+  }
   let joy = { x: 0, y: 0 }, lastGreet = new Map(), pollN = 0, lastText = new Map();
 
   // ---------- realtime: movement rides a websocket so other people walk, not teleport ----------
@@ -141,9 +153,20 @@
     if (event === 'pos') {
       let el = els.get(p.id);
       if (!el) { el = actorEl({ id: p.id, name: p.name || 'زائر', job: p.job || '' }, false); els.set(p.id, el); place(el, p.x, p.y); }
-      const r = RT.remote.get(p.id) || { x: p.x, y: p.y };
-      r.tx = p.x; r.ty = p.y; r.t = Date.now();
+      const now = performance.now();
+      const r = RT.remote.get(p.id) || { x: p.x, y: p.y, px: p.x, py: p.y, t: now, vx: 0, vy: 0, s: -1, seen: 0 };
+      // a late or reordered packet must never drag the character backwards
+      if (typeof p.s === 'number') { if (p.s <= r.s) return; r.s = p.s; }
+      const gap = Math.max(16, now - r.t);
+      if (r.seen) {
+        const ivx = (p.x - r.px) / gap * 1000, ivy = (p.y - r.py) / gap * 1000;
+        r.vx = r.vx * 0.6 + ivx * 0.4; r.vy = r.vy * 0.6 + ivy * 0.4;
+      }
+      r.px = p.x; r.py = p.y; r.tx = p.x; r.ty = p.y; r.t = now; r.seen = 1;
+      if (Math.hypot(r.x - p.x, r.y - p.y) > 300) { r.x = p.x; r.y = p.y; place(el, p.x, p.y); NET.lastSnap++; }
       RT.remote.set(p.id, r);
+      if (NET.last) { NET.gaps.push(now - NET.last); if (NET.gaps.length > 600) NET.gaps.shift(); }
+      NET.last = now; NET.n++;
     } else if (event === 'act') {
       let el = els.get(p.id);
       if (!el) { el = actorEl({ id: p.id, name: p.name || 'زائر', job: p.job || '' }, false); els.set(p.id, el); }
@@ -249,6 +272,8 @@
     setInterval(rtConnect, 4000);
     addEventListener('pagehide', () => { try { rtPub('bye', { id: me.id }); } catch (e) {} });
     setInterval(poll, 1500);
+    setInterval(sendPos, 80);
+    addEventListener('visibilitychange', sendPos);
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}), 5000);
     requestAnimationFrame(loop);
     setInterval(greetTick, 1300);
@@ -533,9 +558,12 @@
     requestAnimationFrame(loop);
     if (!me || !pos) return;
     const el = els.get('me'); if (!el) return;
+    const nowMs = performance.now();
+    let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
+    dt = Math.min(Math.max(dt, 0.001), 0.05);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
-      const sp = SPEED * Math.min(1, mag) / 60;
+      const sp = SPEED * Math.min(1, mag) * dt;
       stepTo(pos.x + joy.x * sp, pos.y + joy.y * sp);
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
@@ -562,17 +590,15 @@
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
     edgeTick(el);
 
-    // tell the room where we are, ~12 times a second
-    const now2 = performance.now();
-    if (RT.ready && now2 - RT.lastSend > (mag > 0.14 ? 80 : 400)) {
-      RT.lastSend = now2;
-      rtPub('pos', { id: me.id, name: me.name, job: me.job, x: Math.round(pos.x), y: Math.round(pos.y), s: ++RT.seq });
-    }
-    // glide everyone else toward the newest position we heard
+    // glide everyone else: advance by real elapsed time, keep walking briefly on the last heading
     for (const [id, r] of RT.remote) {
       const rel = els.get(id); if (!rel) continue;
-      if (Math.abs(r.tx - r.x) < 0.4 && Math.abs(r.ty - r.y) < 0.4) { r.x = r.tx; r.y = r.ty; continue; }
-      r.x += (r.tx - r.x) * 0.25; r.y += (r.ty - r.y) * 0.25;
+      const nowG = performance.now();
+      const age = Math.min((nowG - r.t) / 1000, 0.2);
+      const gx = r.tx + (r.vx || 0) * age, gy = r.ty + (r.vy || 0) * age;
+      const k = 1 - Math.exp(-dt * 14);
+      r.x += (gx - r.x) * k; r.y += (gy - r.y) * k;
+      if (Math.abs(gx - r.x) < 0.3 && Math.abs(gy - r.y) < 0.3) { r.x = gx; r.y = gy; }
       place(rel, r.x, r.y);
     }
 
@@ -588,13 +614,19 @@
     try {
       const r = await fetch('/api/room/state?id=' + encodeURIComponent(me.id));
       const d = await r.json();
+      // a tab left open across a deploy runs old code and always looks choppy: pull it forward once
+      if (d.v && d.v !== BUILD) {
+        const last = +(sessionStorage.getItem('room-build-reload') || 0);
+        if (Date.now() - last > 60000) { sessionStorage.setItem('room-build-reload', String(Date.now())); location.reload(); }
+        return;
+      }
       const seen = new Set();
       for (const p of d.players || []) {
         seen.add(p.id);
         let el = els.get(p.id);
         if (!el) { el = actorEl(p, false); els.set(p.id, el); place(el, p.x, p.y); }
         const rt = RT.remote.get(p.id);
-        if (!rt || Date.now() - rt.t > 2000) { RT.remote.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, t: Date.now() }); place(el, p.x, p.y); }
+        if (!rt || performance.now() - rt.t > 2000) { RT.remote.set(p.id, { x: p.x, y: p.y, px: p.x, py: p.y, tx: p.x, ty: p.y, t: performance.now(), vx: 0, vy: 0, s: -1, seen: 0 }); place(el, p.x, p.y); }
         bubble(el, p.text);
         if (p.text && lastText.get(p.id) !== p.text) { lastText.set(p.id, p.text); logLine(p.name, p.text); }
         el.querySelector('.nmx').textContent = p.name;
@@ -689,7 +721,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+  window.__room = { build: BUILD, net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {

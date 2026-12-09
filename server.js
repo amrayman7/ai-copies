@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
+const BUILD = '2026-12-09b';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -149,7 +150,7 @@ async function api(req, res, url) {
     const R = roomStore();
     const sub = parts[1] || '';
     try {
-      if (sub === 'state' && m === 'GET') return json(res, 200, await R.state(url.searchParams.get('id')));
+      if (sub === 'state' && m === 'GET') return json(res, 200, { ...(await R.state(url.searchParams.get('id'))), v: BUILD });
       if (sub === 'join' && m === 'POST') return json(res, 200, await R.join(body));
       if (sub === 'move' && m === 'POST') return json(res, 200, await R.move(body));
       if (sub === 'say' && m === 'POST') return json(res, 200, await R.say(body));
