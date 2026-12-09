@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-09u';
+const BUILD = '2026-12-09v';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -174,7 +174,7 @@ function aiLine(body) {
   if (hit && now - hit.at < 3600000) return { line: hit.line, cached: 1 };
   AI_LINES.last = now; AI_LINES.calls++; AI_LINES.seen.set(sid, n + 1);
   const system = 'أنت ' + who + '، ' + job + ' في مكتب صغير في مصر. الجملة اللي هتقولها قصيرة جدا (٦ إلى ١٢ كلمة)، بالعامية المصرية، طبيعية، عن ' + place +
-    '. بدون علامات اقتباس وبدون إيموجي، ومن غير ما تشرح إنك ذكاء اصطناعي.';
+    '. بالعربي فقط، من غير أي كود أو كلمة إنجليزية، وبدون علامات اقتباس وبدون إيموجي، ومن غير ما تشرح إنك ذكاء اصطناعي.';
   const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: 'قول جملة واحدة.' }] });
   const ceiling = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), AI_TIMEOUT));
   return Promise.race([call, ceiling]).then((txt) => {

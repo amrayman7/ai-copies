@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09u';
+  const BUILD = '2026-12-09v';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -781,7 +781,9 @@
     if (now - (aiLast.get(id) || 0) < 30000) return;
     aiLast.set(id, now);
     const nm = el.querySelector('.nmx'), tg = el.querySelector('.tag');
-    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: el.dataset.stop || 'المكتب' };
+    const PLACE_AR = { gd: 'الاستقبال', smoke: 'مكان التدخين', aq0: 'الكافيتريا', aq1: 'الكافيتريا', aq2: 'الكافيتريا', ca: 'الكافيتريا', wc: 'دورة المياه' };
+    const place = PLACE_AR[el.dataset.stop] || 'المكتب';
+    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: place };
     fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json())
       .then((d) => {
