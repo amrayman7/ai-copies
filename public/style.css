@@ -516,3 +516,15 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 .rq b { display: block; font: 700 11px/1.4 system-ui; color: #d9a24a; letter-spacing: .02em; }
 .rq span { display: block; font: 600 12px/1.5 system-ui; }
 .rq i { display: block; font: 500 11px/1.4 system-ui; opacity: .7; font-style: normal; }
+
+/* the car you can drive */
+.rcar{position:absolute;left:0;top:0;width:96px;height:96px;pointer-events:none;will-change:transform}
+.rcar i{position:absolute;display:block}
+.rcar .cb{left:12px;top:30px;width:72px;height:34px;background:#c0392b;border:2px solid #7d2118;border-radius:6px;box-shadow:0 6px 10px rgba(0,0,0,.28)}
+.rcar .cw{height:12px;background:#a8d8ea;border:2px solid #6d94a3;border-radius:2px;top:34px}
+.rcar .cw.f{left:20px;width:16px}
+.rcar .cw.r{left:60px;width:16px}
+.rcar .ch{left:44px;top:40px;width:10px;height:16px;background:#f0d9a8;border:2px solid #b99a63;border-radius:4px}
+.rcar .cl{top:26px;width:10px;height:6px;background:#3a3f46;border-radius:2px}
+.rcar .cl.l{left:18px}
+.rcar .cl.r{left:68px}
