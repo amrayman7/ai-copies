@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11r';
+  const BUILD = '2026-12-11s';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -547,6 +547,12 @@
       [spec.x - wl, spec.y + spec.h, door.x - (spec.x - wl), wl],
       [door.x + door.w, spec.y + spec.h, spec.x + spec.w + wl - (door.x + door.w), wl],
     ];
+    // furniture you cannot walk through: shelves, counters, tables, the fridge, crates
+    const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1 };
+    for (const f of spec.furn) {
+      if (!SOLID[f.kind]) continue;
+      walls.push([f.x + 3, f.y + f.h * 0.22, f.w - 6, f.h * 0.78]);
+    }
     const targets = [];
     for (const f of spec.furn) {
       if (f.box) {
@@ -564,7 +570,12 @@
       targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: px, y: py + 40 });
     }
     targets.push({ id: 'rm-exit', kind: 'leave', label: 'اطلع للمدينة', x: door.x + door.w / 2, y: spec.y + spec.h + 30 });
-    ROOM = { id: id, spec: spec, walls: walls, furn: targets, canvas: roomEl };
+    const signEl = document.createElement('span');
+    signEl.className = 'rlabel rsign';
+    signEl.textContent = ROOMS[id].name;
+    signEl.style.cssText = 'left:' + (spec.x + spec.w / 2 - 60) + 'px;top:' + (spec.y - 54) + 'px;z-index:4000';
+    if (world) world.append(signEl);
+    ROOM = { id: id, spec: spec, walls: walls, furn: targets, canvas: roomEl, sign: signEl };
     WALLS = walls;
     pos.x = door.x + door.w / 2; pos.y = spec.y + spec.h - 46;
     POSE.sit = null;
@@ -581,6 +592,7 @@
     for (const el of roomPeople) el.remove();
     roomPeople = [];
     if (roomEl) { roomEl.remove(); roomEl = null; }
+    if (ROOM.sign) { ROOM.sign.remove(); }
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = '';
     const mapEl3 = document.querySelector('.map');

@@ -813,12 +813,6 @@ function makeRoomScene(spec) {
   block(door.x + door.w, spec.y + spec.h, spec.x + spec.w + wl - (door.x + door.w), wl);
   R(door.x, spec.y + spec.h, door.w, wl, spec.floor || C.tile);
   R(door.x + 8, spec.y + spec.h + wl - 13, door.w - 16, 9, C.out2);
-  if (spec.sign) {
-    const X = AX(spec.x + spec.w / 2), Y = AY(spec.y - wl / 2) + 1;
-    ctx.fillStyle = '#2f4a3a'; ctx.fillRect(X - 92, Y - 9, 184, 18);
-    ctx.fillStyle = '#f2e7cf'; ctx.font = 'bold 12px Tahoma, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(spec.sign, X, Y);
-  }
   const box3 = (x, y, w, h, base, top, edge) => { R(x, y, w, h, edge); R(x + 2, y + 2, w - 4, h - 4, base); R(x + 2, y + 2, w - 4, Math.max(3, h * 0.22), top); };
   for (const f of (spec.furn || [])) {
     const k = f.kind;
