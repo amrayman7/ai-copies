@@ -68,10 +68,16 @@ Live counts at 2026-12-10x: 162 seats, 99 wall segments, 11 animated live items.
 ## Picking sprites out of a Kenney pack
 
 `python3 tools/kenney-crops.py public/assets/kenney/roguelike-indoors.png` numbers every tile in the
-sheet in reading order and writes a labelled contact sheet to /tmp/comps.png. From the first pass on
-roguelike-indoors.png: single chairs around 26-30 and 89-91, tables 0-11, lamps 17-18 and 43-44,
-shelves 66-69, plants 112-114, counters and beds from 15 up. Coordinates are 1:1 with the sheet, so
-drawImage(sheet, x, y, w, h, ...) uses them directly.
+sheet in reading order and writes a labelled contact sheet to /tmp/comps.png. Confirmed by cropping and looking: chairs are components 39-50 (side chairs 10x13 at x 3,20,37,54 y 37;
+armchairs 16x16 at x 68,85,102 y 34) and the second row 61-72 (y 51-55). Table tops are 0-11. Components
+26-30 are wall lamps, 27-28 and 31-42 are door frames, 89-91 are counters, 112-114 are ornate plants.
+Coordinates are 1:1 with the sheet, so drawImage(sheet, x, y, w, h, ...) uses them directly.
+
+Scale note for the swap: one Kenney tile is 16 px and the map grid is PX=6 world px per art pixel, so a
+16 px tile is 96 world px. Our hand-drawn chairs are about 48 world px, so tiles have to be drawn at half
+size (8 canvas px) to match. That is exactly a 2:1 nearest downscale, still sharp. The indoor sheet is not
+loaded yet: loadSheet() only loads urban-tilemap-packed.png, so the swap needs a second image and a second
+argument through drawScene()/makePlan().
 
 ## Two kinds of building (Amr, 00:43)
 
