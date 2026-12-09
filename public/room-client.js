@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11u';
+  const BUILD = '2026-12-11v';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -93,7 +93,9 @@
       if (!hits(pos.x, ty)) pos.y = ty;
     }
     const p = resolve(pos.x, pos.y);
-    pos.x = Math.min(B.x1, Math.max(B.x0, p.x)); pos.y = Math.min(B.y1, Math.max(B.y0, p.y));
+    const sc0 = activeScene();
+    const bx = sc0.kind === 'city' ? B : { x0: 6, y0: 6, x1: sc0.w - 6, y1: sc0.h - 6 };
+    pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
@@ -1185,7 +1187,7 @@
         return;
       }
       if (f.kind === 'enter') { enterBuilding(f.id); return; }
-      if (f.kind === 'door') { const sc0 = activeScene(); pushRoom(sc0.bid, f.to); return; }
+      if (f.kind === 'door') { const sc0 = activeScene(); pushRoom(sc0.bid, f.to, { x: f.x, y: f.y }); return; }
       if (f.kind === 'leave') { popScene(); return; }
       if (f.kind === 'take') { takeItem(f); return; }
 
@@ -1545,6 +1547,8 @@
         return;
       }
       const seen = new Set();
+      // a room has its own coordinates, so street players are not placed while we are inside one
+      if (!inCity()) return;
       for (const p of d.players || []) {
         seen.add(p.id);
         let el = els.get(p.id);
