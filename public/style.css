@@ -545,3 +545,25 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 .rcnt .ritem .rico svg { width: 26px; height: 26px; display: block; }
 .rcnt .ritem .rnm { font-size: 11px; line-height: 1.2; text-align: center; }
 .rcnt .ritem .rc { position: absolute; top: 4px; inset-inline-end: 5px; font: 700 10px system-ui; color: #8a7659; }
+
+/* a closed building: the inside is a screen over the city */
+.rint{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:14px;direction:rtl;
+  background:rgba(20,16,12,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  font-family:system-ui,Tahoma,sans-serif}
+.rintb{width:min(560px,94vw);max-height:88vh;overflow:auto;background:#f7f2e8;border-radius:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.4);padding:14px}
+.rintb header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rintb h3{margin:0;font-size:17px;color:#2a211c}
+.rintb .rintx{margin-inline-start:auto;border:0;background:#2c241c;color:#f7f1e6;border-radius:11px;
+  padding:9px 12px;font:700 13px system-ui,Tahoma,sans-serif}
+.rintb nav{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.rintb nav button{border:1.5px solid #e6dbc9;background:#fffdf7;color:#6b5c4a;border-radius:11px;
+  padding:7px 12px;font:700 12px system-ui,Tahoma,sans-serif}
+.rintb nav button.on{background:#3f6b58;color:#fff;border-color:#3f6b58}
+.rintl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rintl button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #e6dbc9;
+  background:#fffdf7;border-radius:14px;padding:11px;text-align:right}
+.rintl button:active{background:#f1e9da}
+.rintl b{font:700 13px system-ui,Tahoma,sans-serif;color:#2a211c}
+.rintl span{font:500 11px system-ui,Tahoma,sans-serif;color:#7d6c58}
+.rintline{margin:12px 2px 2px;font:600 13px/1.6 system-ui,Tahoma,sans-serif;color:#3f6b58;min-height:20px}

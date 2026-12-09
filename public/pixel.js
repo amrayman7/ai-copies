@@ -112,6 +112,12 @@ function drawScene(cv, sheet) {
   R(tx + 96, ty - 40, 120, 34, C.out); R(tx + 102, ty - 34, 108, 22, '#e8e3d6'); R(tx + 108, ty - 30, 96, 6, C.out2);
   R(tx + 60, ty - 26, 40, 26, '#9aa3a2'); R(tx + 66, ty - 20, 28, 18, '#b9c2c0');
   R(tx + 300, ty - 22, 34, 22, '#9aa3a2');
+  // the shop on the north face: a door you knock on, and a lit sign over it
+  R(tx + 176, ty - 2, 100, 14, C.out); R(tx + 182, ty + 2, 88, 10, '#7c5a43'); R(tx + 226, ty + 2, 4, 10, C.metalL);
+  R(tx + 146, ty - 38, 160, 32, C.out); R(tx + 152, ty - 32, 148, 20, '#2f4a3a');
+  R(tx + 164, ty - 28, 124, 5, '#f2e7cf'); R(tx + 164, ty - 19, 84, 4, '#e0b64a');
+  LIVE.push({ k: 'screen', x: tx + 152, y: ty - 32, w: 148, h: 20 });
+  window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10 }];
   // a kiosk beside the tower, open and lit
   const kx = 596, ky = 1690;
   R(kx - 8, ky - 8, 132, 116, C.shade);

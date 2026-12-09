@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10z';
+  const BUILD = '2026-12-11a';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -385,6 +385,60 @@
     document.body.append(cntEl);
     drawBag();
   }
+  // ---------- closed buildings: a door you knock on, and a screen that opens over the city ----------
+  // One screen for all of them: each building is a room description, not its own screen.
+  const INTERIORS = {
+    'shop-noor': {
+      name: 'سوق النور',
+      rooms: ['الصالة', 'المخزن'],
+      people: [
+        { name: 'عم صابر', job: 'صاحب السوق', room: 'الصالة', line: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+        { name: 'وليد', job: 'عامل المخزن', room: 'المخزن', line: 'الكرتونة اللي وصلت النهاردة لسه بتتفك، خد منها براحتك.' },
+      ],
+      shelves: [
+        { name: 'رف البسكوت والشاي', room: 'الصالة', items: ['بسكوتة', 'شاي'] },
+        { name: 'رف الأدوات', room: 'الصالة', items: ['قلم', 'ورقة'] },
+        { name: 'كرتونة المخزن', room: 'المخزن', items: ['ملف', 'ختم'] },
+      ],
+    },
+  };
+  let intEl = null, intRoom = 0;
+  function closeInterior() { if (intEl) { intEl.remove(); intEl = null; } }
+  function openInterior(id) {
+    const it = INTERIORS[id];
+    if (!it) return;
+    closeInterior();
+    intEl = document.createElement('div');
+    intEl.className = 'rint';
+    const rooms = it.rooms || ['الغرفة'];
+    const paint = () => {
+      const idx = ((intRoom % rooms.length) + rooms.length) % rooms.length;
+      const rm = rooms[idx];
+      const people = (it.people || []).filter((p) => !p.room || p.room === rm);
+      const shelves = (it.shelves || []).filter((x) => !x.room || x.room === rm);
+      intEl.innerHTML = '<div class="rintb"><header><h3>' + esc(it.name) + '</h3>'
+        + '<button class="rintx" type="button">اطلع للمدينة</button></header>'
+        + '<nav>' + rooms.map((r, i) => '<button type="button" class="' + (i === idx ? 'on' : '') + '" data-rm="' + i + '">' + esc(r) + '</button>').join('') + '</nav>'
+        + '<div class="rintl">'
+        + people.map((p, i) => '<button type="button" class="rp" data-p="' + i + '"><b>' + esc(p.name) + '</b><span>' + esc(p.job || '') + '</span></button>').join('')
+        + shelves.map((x, i) => '<button type="button" class="rs" data-s="' + i + '"><b>' + esc(x.name) + '</b><span>خد حاجة منه</span></button>').join('')
+        + '</div><p class="rintline"></p></div>';
+      const line = intEl.querySelector('.rintline');
+      intEl.querySelector('.rintx').onclick = closeInterior;
+      intEl.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { intRoom = Number(b.dataset.rm); paint(); }; });
+      intEl.querySelectorAll('.rp').forEach((b) => { b.onclick = () => { const p = people[Number(b.dataset.p)]; line.textContent = p.name + ': ' + p.line; }; });
+      intEl.querySelectorAll('.rs').forEach((b) => { b.onclick = () => {
+        const sh = shelves[Number(b.dataset.s)];
+        const thing = sh.items[0];
+        INV[thing] = (INV[thing] || 0) + 1;
+        saveInv(); drawBag();
+        line.textContent = 'خدت ' + thing + ' من ' + sh.name + '.';
+      }; });
+    };
+    paint();
+    document.body.append(intEl);
+  }
+
   // ---------- quests: a real thing to do, given by a person, finished in the world ----------
   const QUESTS = [
     { id: 'q1', from: 'sf-guard', title: 'وصّل الورقة لمكتب المدير', hint: 'مكتب المدير في آخر الممر الشمالي', tx: 1075, ty: 250, r: 80 },
@@ -786,6 +840,7 @@
     document.body.append(actBtn);
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
+      if (f.kind === 'enter') { openInterior(f.id); return; }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
@@ -1073,6 +1128,10 @@
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+      }
+      for (const d of (window.ART_DOORS || [])) {
+        const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
+        if (dd < 150 && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
       }
       const tst = trainState(nowMs);
       if (TR.on) {
