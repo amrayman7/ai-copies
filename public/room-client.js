@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11p';
+  const BUILD = '2026-12-11r';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -536,6 +536,8 @@
     if (world) world.append(roomEl);
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = 'hidden';
+    const mapEl2 = document.querySelector('.map');
+    if (mapEl2) mapEl2.classList.add('inroom');
     const wl = 26;
     const door = spec.door || { x: spec.x + spec.w / 2 - 70, w: 140 };
     const walls = [
@@ -581,6 +583,8 @@
     if (roomEl) { roomEl.remove(); roomEl = null; }
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = '';
+    const mapEl3 = document.querySelector('.map');
+    if (mapEl3) mapEl3.classList.remove('inroom');
     ROOM = null; WALLS = null;
     if (roomFrom) { pos.x = roomFrom.x; pos.y = roomFrom.y; cam.k = roomFrom.k; }
     roomFrom = null;

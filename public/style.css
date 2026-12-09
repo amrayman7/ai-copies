@@ -593,3 +593,6 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 .rfbar{height:8px;border-radius:6px;background:#e8dfd0;overflow:hidden;margin:0 6px}
 .rfbar i{display:block;height:100%;width:0;background:#3f6b58;transition:width .2s linear}
 .rfout{margin:14px auto 4px;border:0;background:#2c241c;color:#f7f1e6;border-radius:12px;padding:11px 18px;font:700 13px system-ui,Tahoma,sans-serif}
+
+/* inside a building: the city is hidden and the room sits in its own dark space */
+.map.inroom{background:#211c17}
