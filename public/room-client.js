@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09h';
+  const BUILD = '2026-12-09i';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -82,12 +82,29 @@
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
-    'sf-guard': ['أهلاً بيك، اتفضل.', 'البادج لو سمحت.', 'كل حاجة تمام النهاردة.'],
-    'sf-eat1': ['إيه الأخبار؟', 'لسه طالعة من الاجتماع.', 'القهوة هنا بتظبط اليوم.'],
-    'sf-eat2': ['التقرير خلص أخيرًا.', 'لو محتاج حاجة أنا هنا.', 'استنى، هجيب قهوة الأول.'],
-    'sf-eat3': ['شفت التقرير الجديد؟', 'الشغل واقف على المراجعة.', 'تعالى نخلص ده بدرى.'],
-    'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.'],
+    'sf-guard': ['أهلاً بيك، اتفضل.', 'البادج لو سمحت.', 'كل حاجة تمام النهاردة.', 'لو محتاج حاجة أنا هنا.', 'الجو هادي النهاردة، الحمد لله.', 'خد بالك من الدرج وأنت طالع.'],
+    'sf-eat1': ['صباح الفل، جاي معايا قهوة؟', 'أنا لسه طالعة من الاجتماع.', 'القهوة هنا بتظبط اليوم بجد.', 'لو شفت مدير القسم قوله إني جاهزة.', 'التقرير خلص أخيرًا، خلاص ارتحت.', 'تعالى نقعد شوية، الدنيا هادية.'],
+    'sf-eat2': ['إيه الأخبار؟', 'أنا ورايا شغل كتير النهاردة.', 'جربت القهوة الجديدة؟ حلوة بجد.', 'سيبك من التقرير، تعالى نتكلم شوية.', 'أنا زهقت من الإيميلات.', 'عندك فكرة عن الاجتماع بكرة؟'],
+    'sf-eat3': ['شفت التقرير الجديد؟', 'الشغل واقف على المراجعة.', 'تعالى نخلص ده بدري.', 'أنا محتاج قهوة تانية.', 'المدير طلب الاجتماع بعد شوية.', 'النت وقع تاني، مش عارف ليه.'],
+    'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.', 'لو في كوباية فاضية قولي.', 'أنا بقالي ساعتين بلم في الورق.', 'ربنا يعين، الشغل مبيخلصش.'],
   };
+  // each character works through their own lines in order, so tapping gives something new
+  const lineIdx = new Map();
+  function nextLine(id) {
+    const list = LINES[id] || ['أهلاً.'];
+    const n = (lineIdx.get(id) || 0) % list.length;
+    lineIdx.set(id, n + 1);
+    return list[n];
+  }
+  // turn on the spot to look at whoever is talking to them
+  function faceToward(el, p) {
+    const q = readXY(el); if (!q || !p) return;
+    const dx = p.x - q.x, dy = p.y - q.y;
+    if (Math.hypot(dx, dy) < 1) return;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    const spr = el.querySelector('.spr');
+    if (spr) spr.style.backgroundPosition = sprPos(+(el.dataset.ch || 0), dir, 0);
+  }
   let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
   let lastSentX = null, lastSentY = null, lastSentT = 0;
   // where we are goes out on a wall clock, so a tab that throttles frames still reports steadily
@@ -675,10 +692,10 @@
       const id = el.dataset.staff;
       if (Math.hypot(p.x - q.x, p.y - q.y) < 150) {
         const now = Date.now();
-        if (now - (lastGreet.get(id) || 0) > 20000) {
+        if (now - (lastGreet.get(id) || 0) > 18000) {
           lastGreet.set(id, now);
-          const lines = LINES[id] || ['أهلاً.'];
-          bubble(el, lines[Math.floor(Math.random() * lines.length)]);
+          faceToward(el, p);
+          bubble(el, nextLine(id), 5000);
         }
       }
     }
@@ -687,8 +704,9 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest?.('.wlk.amb[data-staff]');
     if (!el) return;
-    const lines = LINES[el.dataset.staff] || ['أهلاً.'];
-    bubble(el, lines[Math.floor(Math.random() * lines.length)], 5000);
+    const meEl = els.get('me');
+    if (meEl) faceToward(el, readXY(meEl));
+    bubble(el, nextLine(el.dataset.staff), 6000);
   });
 
   // landscape-first: rotate prompt in portrait, real fullscreen on the first tap

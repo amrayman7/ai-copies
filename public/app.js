@@ -384,7 +384,7 @@ async function staffLoop(s, el) {
 function initStaff() {
   if (staffEls.length) return;
   for (const s of STAFF) {
-    const el = h('div', { class: 'wlk amb', 'data-staff': s.id },
+    const el = h('div', { class: 'wlk amb', 'data-staff': s.id, 'data-ch': String(s.ch) },
       h('span', { class: 'wfig' }, h('span', { class: 'spr', style: `background-position:${sprPos(s.ch, 'down', 0)}` }), h('span', { class: 'hand' })),
       h('span', { class: 'wnm amb' }, h('span', { class: 'nmx' }, s.name), h('span', { class: 'tag' }, s.tag)));
     const [x, y] = NODES[s.node] || NODES[s.route ? s.route[0] : 'c370'];
