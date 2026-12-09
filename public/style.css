@@ -421,3 +421,15 @@ body.typing .rbub { opacity: 1; }
 .rcup { position: absolute; width: 48px; height: 58px; border-radius: 5px; background: #a98a63; border: 2px solid #8a6e4c; box-shadow: inset 0 0 0 2px #c6ab84; z-index: 5; }
 .rcup.open { background: #6f5738; box-shadow: inset 0 0 0 2px #8a6e4c, inset 14px 0 0 #cdb894, inset -14px 0 0 #cdb894; }
 body.typing .ract { opacity: 0; pointer-events: none; }
+
+/* ---- one control column on the right, thumb-reach, bottom-up ---- */
+.rpplbtn { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); left: auto; transform: none; }
+.rfull { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: auto; }
+.rmsgbtn { right: calc(18px + env(safe-area-inset-right, 0px)); left: auto; transform: none; bottom: calc(138px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 18px; font-size: 16px; }
+.ract { right: calc(18px + env(safe-area-inset-right, 0px)); left: auto; transform: none; bottom: calc(196px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 18px; }
+.rpplbtn, .rfull, .rmsgbtn, .ract { align-self: flex-end; }
+@media (max-height: 400px) {
+  .rmsgbtn { min-height: 44px; font-size: 15px; bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
+  .rfull { min-height: 42px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .ract { min-height: 44px; bottom: calc(178px + env(safe-area-inset-bottom, 0px)); }
+}
