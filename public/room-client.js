@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09e';
+  const BUILD = '2026-12-09f';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -353,7 +353,9 @@
 
     // fullscreen / expand
     const full = document.createElement('button');
-    full.className = 'rfull'; full.type = 'button'; full.textContent = 'تكبير';
+    full.className = 'rfull'; full.type = 'button';
+    full.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    full.setAttribute('aria-label', 'تكبير'); full.title = 'تكبير';
     document.body.append(full);
     full.onclick = async () => {
       try {
@@ -368,7 +370,8 @@
     // ---- messages: a button, a composer that rides above the keyboard, a send button ----
     const msgBtn = document.createElement('button');
     msgBtn.className = 'rmsgbtn'; msgBtn.type = 'button';
-    msgBtn.innerHTML = '<b>✍</b> اكتب رسالة';
+    msgBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 1 1-3.2-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 20l1.2-4.2A8 8 0 0 1 12 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="13" cy="12" r="1.3" fill="currentColor"/><circle cx="17" cy="12" r="1.3" fill="currentColor"/></svg>';
+    msgBtn.setAttribute('aria-label', 'اكتب رسالة'); msgBtn.title = 'اكتب رسالة';
     document.body.append(msgBtn);
 
     const comp = document.createElement('div');
@@ -466,7 +469,9 @@
 
     // people panel
     const btn = document.createElement('button');
-    btn.className = 'rpplbtn'; btn.type = 'button'; btn.textContent = 'الناس';
+    btn.className = 'rpplbtn'; btn.type = 'button';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="9.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.6 20c0-2.6 1.6-4.6 3.9-4.6 1.6 0 2.9 1 3.5 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    btn.setAttribute('aria-label', 'الناس'); btn.title = 'الناس';
     document.body.append(btn);
     const panel = document.createElement('div');
     panel.className = 'rppl'; panel.hidden = true;
@@ -534,6 +539,14 @@
     applyCam();
   }
 
+  const ACT_ICON = {
+    'اقعد': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M5 11h14v6H5zM6 17v3M18 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    'قوم': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'اشرب مياه': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l-1.2 14a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.6 10h8.8" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    'اطبع ورقة': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    'افتح الدولاب': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM12 3v18" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/></svg>',
+  };
+
   // ---------- edge arrow: which way is the way out ----------
   let edgeEl = null;
   function buildEdge() {
@@ -591,7 +604,7 @@
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
       const want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
-      if (want) { if (actBtn.hidden || actBtn.textContent !== want) { actBtn.hidden = false; actBtn.textContent = want; } }
+      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + ACT_ICON[want] + '</span><span>' + want + '</span>'; } }
       else if (!actBtn.hidden) actBtn.hidden = true;
     }
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
