@@ -2,7 +2,7 @@
 // 1 art pixel = PX world px, the same grid as the 16x16 Kenney characters. CC0 art: see ASSETS.md.
 const PX = 6;
 const U = PX;                       // one art pixel in world units
-const EXT = { x: -300, y: -560, w: 2820, h: 2554 };
+const EXT = { x: -300, y: -560, w: 4760, h: 2554 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -145,6 +145,36 @@ function drawScene(cv, sheet) {
   R(1500, -66, 64, 60, C.out); R(1506, -60, 52, 48, '#c79a66'); R(1506, -60, 52, 6, '#e0b982');
   R(1506, -30, 52, 4, '#a67a4a');
   spr(257, 129, 14, 30, 1580, -150);
+
+  // ---------- the university, east of the office: a building you can walk into ----------
+  const UX = 2700, UY = 240, UW = 1480, UH = 760;
+  R(UX - 46, UY - 40, UW + 92, UH + 86, C.shade);
+  R(UX, UY, UW, UH, C.out); R(UX + 12, UY + 12, UW - 24, UH - 24, '#e6dcc6');
+  R(2420, 536, 300, 188, C.walk); fillPat(2420, 536, 300, 188, C.walk, C.walkD, 8, 'grid');
+  R(2420, 536, 300, 6, C.walkD); R(2420, 718, 300, 6, C.walkD);
+  fillPat(2712, 252, 340, 736, C.tile, C.tileD, 8, 'grid');
+  fillPat(3060, 252, 628, 736, '#e9e0cc', '#dbd0b8', 8, 'grid');
+  fillPat(3700, 252, 468, 736, C.check, C.checkD, 3, 'check');
+  // lobby: lockers, a bench, plants
+  for (let i = 0; i < 4; i++) { R(2732, 300 + i * 56, 58, 50, C.out); R(2738, 306 + i * 56, 46, 38, '#9aa3a2'); R(2738, 306 + i * 56, 46, 4, '#b9c2c0'); R(2778, 322 + i * 56, 6, 10, '#5b5f5e'); }
+  bench(2820, 800);
+  R(2760, 900, 44, 44, C.out); R(2766, 906, 32, 32, C.pot); R(2750, 866, 64, 34, C.out2); R(2756, 872, 52, 24, C.plant); R(2766, 874, 22, 16, C.plantL);
+  // the lecture hall: a board on the south wall, rows facing it
+  R(3140, 936, 460, 40, C.out); R(3148, 944, 444, 24, '#2f4a3a'); R(3156, 950, 120, 4, 'rgba(240,240,230,.35)');
+  for (let r = 0; r < 4; r++) {
+    const ry = 340 + r * 120;
+    box(3110, ry + 62, 540, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
+    for (let c = 0; c < 4; c++) chair(3160 + c * 140, ry);
+  }
+  // the classroom: two desks, four chairs, its own board and cupboard
+  R(3800, 300, 300, 26, C.out); R(3806, 306, 288, 14, '#3d5a46');
+  box(3780, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
+  box(3970, 470, 170, 56, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
+  chair(3830, 590); chair(3890, 590); chair(4020, 590); chair(4080, 590);
+  R(4090, 700, 56, 150, C.out); R(4096, 706, 44, 138, '#a9b3ae'); R(4096, 760, 44, 6, '#8f9694'); R(4134, 762, 6, 14, '#5b5f5e');
+  // entrance: a mat, a sign and a step
+  R(2688, 556, 24, 148, C.out2); R(2692, 562, 16, 136, '#8a6b4f');
+  R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
 
   // ---------- floors ----------
   fillPat(16, 16, 884, 544, C.wood, C.woodL, 0, 'plank');
@@ -483,6 +513,13 @@ function drawScene(cv, sheet) {
     glass: [[893, 16, 544]],
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
+  const UNI = {
+    h: [[240, 2700, 4180], [1000, 2700, 4180]],
+    v: [[2700, 240, 556], [2700, 704, 1000], [4180, 240, 1000], [3060, 240, 520], [3060, 740, 1000], [3700, 240, 560], [3700, 780, 1000]],
+  };
+  AW.h.push(...UNI.h); AW.v.push(...UNI.v);
+  for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
+  for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
   window.ART_WALLS = AW;
   window.ART_SEATS = SEATS;
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);
