@@ -4,30 +4,30 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09d';
+  const BUILD = '2026-12-09e';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
-  const WALLS = [
-    [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 560], [1584, 673, 16, 427], [893, 16, 14, 544],
-    [893, 553, 112, 14], [1155, 553, 150, 14], [1455, 553, 145, 14],
-    [0, 673, 280, 14], [460, 673, 220, 14], [860, 673, 320, 14], [1310, 673, 90, 14], [1560, 673, 40, 14],
-    [0, 1093, 150, 14], [300, 1093, 1300, 14],
-    [1243, 0, 14, 560], [453, 680, 14, 420], [1093, 680, 14, 420], [1323, 680, 14, 420],
-    // the right wing of the office was never walled: give it its own shell and its two drawn doors
-    [1600, 0, 820, 16], [2404, 0, 16, 1100], [1600, 1093, 804, 14],
-    [1600, 673, 60, 14], [1800, 673, 310, 14], [2250, 673, 154, 14],
-    // plaza fountain, benches, cars, bus-stop shelter
+  // collision is built from the same numbers the art draws the walls with, so the two cannot drift
+  const AW = window.ART_WALLS || { h: [], v: [], glass: [], frame: [] };
+  const PROP_WALLS = [
+    // plaza: fountain, benches, lamps, trees
     [-198, 522, 76, 76],
     [-270, 390, 68, 22], [-270, 710, 68, 22], [-118, 390, 68, 22], [-118, 710, 68, 22],
-    [1660, 1214, 220, 14], [1786, 1224, 10, 84],
-    // tree trunks on the pavement and plaza, lamp posts
+    [-280, 324, 24, 24], [-280, 864, 24, 24], [-64, 324, 24, 24], [-64, 864, 24, 24],
+    [-222, 670, 48, 100], [-52, 790, 48, 100], [-222, 790, 48, 100], [-52, 670, 48, 100],
+    // trees and the bus shelter outside, cars out on the road
     [-102, 420, 48, 100], [-182, 870, 48, 100], [2308, 570, 48, 100], [2218, 1070, 48, 100],
     [2168, 1180, 48, 100], [-132, 1220, 48, 100],
-    [-222, 670, 48, 100], [-52, 790, 48, 100], [-222, 790, 48, 100], [-52, 670, 48, 100],
-    [-280, 324, 24, 24], [-280, 864, 24, 24], [-64, 324, 24, 24], [-64, 864, 24, 24],
-    // the cars out on the road are solid too, the tarmac itself is walkable
+    [1660, 1214, 220, 14], [1786, 1224, 10, 84],
     [1220, 1374, 120, 64], [1410, 1374, 120, 64], [1600, 1374, 120, 64], [1790, 1374, 120, 64], [1980, 1374, 120, 64],
     [90, 1512, 120, 64], [340, 1512, 120, 64], [1390, 1512, 120, 64], [2130, 1512, 120, 64],
+  ];
+  const WALLS = [
+    ...AW.h.map(([y, x1, x2]) => [x1, y - 12, x2 - x1, 38]),
+    ...AW.v.map(([x, y1, y2]) => [x - 9, y1, 26, y2 - y1]),
+    ...AW.glass.map(([x, y1, y2]) => [x - 7, y1, 14, y2 - y1]),
+    ...AW.frame,
+    ...PROP_WALLS,
   ];
   const B = { x0: -284, y0: -202, x1: 2492, y1: 1598 };
   function hits(x, y) {
