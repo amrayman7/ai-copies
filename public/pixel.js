@@ -15,6 +15,7 @@ const C = {
   metal: '#cfd4d3', metalL: '#e7ebe9', metalD: '#9aa3a2', dark: '#3b3f3e', darkL: '#55595a', screen: '#9fd0e0', glass: '#bcd9e4', white: '#f7f2e8',
   red: '#c0503f', yellow: '#e0b64a', amber: '#e0793f', cream: '#f2e7cf',
 };
+const SEATS = [];               // every chair the scene draws becomes a seat the room can offer
 let _img = null;
 const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const i = new Image(); i.onload = () => { _img = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/urban-tilemap-packed.png'; });
 
@@ -169,6 +170,7 @@ function drawScene(cv, sheet) {
     if (bot) R(x + U, y + h - 2 * U, w - 2 * U, U, bot);
   };
   const chair = (x, y, c = C.blue, d = C.blueD, l = C.blueL) => {
+    SEATS.push([x, y + 2]);
     contact(x - 24, y + 18, 48);
     R(x - 24, y - 30, 48, 12, C.out); R(x - 18, y - 24, 36, 8, d);
     R(x - 24, y - 18, 48, 40, C.out); R(x - 18, y - 12, 36, 30, c); R(x - 18, y - 12, 36, U, l);
@@ -482,6 +484,7 @@ function drawScene(cv, sheet) {
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
   window.ART_WALLS = AW;
+  window.ART_SEATS = SEATS;
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);
   for (const [x, y1, y2] of AW.v) V(x, y1, y2);
   // bathroom 1 doorway

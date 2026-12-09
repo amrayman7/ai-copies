@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09w';
+  const BUILD = '2026-12-09x';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -162,6 +162,23 @@
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   let actBtn = null, nearest = null, cupboardEl = null;
+  // every chair the art draws is a seat, so the list grows with the map instead of being hand kept
+  let seatsReady = false;
+  function seatTaken(f) {
+    for (const [, r] of RT.remote) if (Math.hypot(r.x - f.x, r.y - f.y) < 26) return true;
+    return false;
+  }
+  function mergeSeats() {
+    if (seatsReady || !window.ART_SEATS) return;
+    seatsReady = true;
+    const have = new Set(FURN.filter((f) => f.kind === 'sit').map((f) => Math.round(f.x) + ',' + Math.round(f.y)));
+    (window.ART_SEATS || []).forEach(([x, y], i) => {
+      const k = Math.round(x) + ',' + Math.round(y);
+      if (have.has(k)) return;
+      have.add(k);
+      FURN.push({ id: 'ch' + i, kind: 'sit', x: x, y: y, label: 'اقعد' });
+    });
+  }
 
   const RT = { ws: null, ref: 1, ready: false, seq: 0, lastSend: 0, remote: new Map(), retry: 0 };
 
@@ -480,6 +497,7 @@
       const f = nearest; if (!f || !me) return;
       if (f.kind === 'stand') { POSE.sit = null; applyPose(els.get('me'), 'stand'); rtPub('act', { id: me.id, kind: 'stand' }); return; }
       if (f.kind === 'sit') {
+        if (seatTaken(f)) { bubble(els.get('me'), 'الكرسي ده مشغول.', 3000); return; }
         pos.x = f.x; pos.y = f.y + 6; POSE.sit = f.id;
         place(els.get('me'), pos.x, pos.y);
         applyPose(els.get('me'), 'sit', { x: pos.x, y: pos.y });
@@ -703,9 +721,12 @@
     // one contextual button, for the nearest thing only
     if (actBtn) {
       let best = null, bd = 1e9;
+      mergeSeats();
       for (const f of FURN) {
         const d = Math.hypot(f.x - pos.x, f.y - pos.y);
-        if (d < 95 && d < bd) { bd = d; best = f; }
+        if (d >= 95 || d >= bd) continue;
+        if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
+        bd = d; best = f;
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
