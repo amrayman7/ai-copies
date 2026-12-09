@@ -2,6 +2,7 @@
 const WORLD = { W: 1600, H: 1160 };
 const DESK = { w: 150, h: 172 };
 const SLOTS = [[670, 84], [460, 84], [250, 84], [40, 84], [670, 362], [460, 362], [250, 362], [40, 362]];
+window.SLOTS = SLOTS;
 const WALKY = 620;
 const PLACES = {
   desk: 'مكتبها', meeting: 'غرفة الاجتماعات', screen: 'شاشة الاجتماعات', pantry: 'المطبخ', cafeteria: 'الكافتيريا', cooler: 'مبرّد المياه', manager: 'مكتب المدير', dept: 'مدير الإدارة', reception: 'الاستقبال', security: 'غرفة الأمن', lounge: 'ركن الاستراحة', bathroom: 'دورة المياه', printer: 'الطابعة', counter: 'كاونتر الكافتيريا',

@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09x';
+  const BUILD = '2026-12-09y';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -168,6 +168,79 @@
     for (const [, r] of RT.remote) if (Math.hypot(r.x - f.x, r.y - f.y) < 26) return true;
     return false;
   }
+  // ---------- drawers, cupboards and what you are carrying ----------
+  const BOX_DEF = {
+    desk: ['قلم', 'ورقة', 'مشبك ورق'],
+    pantry: ['بسكوتة', 'شاي', 'كوباية'],
+    cupboard: ['ملف', 'ختم', 'مفتاح'],
+    kitchen: ['سكينة', 'طبق', 'معلقة'],
+  };
+  const loadJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || d; } catch (e) { return d; } };
+  const INV = loadJSON('room-inv', {});
+  const BOXES = loadJSON('room-boxes', {});
+  const boxOf = (id, kind) => {
+    if (!BOXES[id]) BOXES[id] = (BOX_DEF[kind] || BOX_DEF.desk).slice();
+    return BOXES[id];
+  };
+  const saveInv = () => { try { localStorage.setItem('room-inv', JSON.stringify(INV)); localStorage.setItem('room-boxes', JSON.stringify(BOXES)); } catch (e) {} };
+  const invCount = () => Object.keys(INV).reduce((n, k) => n + INV[k], 0);
+
+  let cntEl = null, bagEl = null;
+  function closeContainer() { if (cntEl) { cntEl.remove(); cntEl = null; } }
+  function drawBag() {
+    if (!bagEl) {
+      bagEl = document.createElement('button');
+      bagEl.className = 'rbag'; bagEl.type = 'button';
+      bagEl.onclick = () => openBag();
+      document.body.append(bagEl);
+    }
+    bagEl.innerHTML = '<span class="rbagi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="rbagc">' + invCount() + '</span>';
+    bagEl.hidden = invCount() === 0 && !cntEl;
+  }
+  function openContainer(f) {
+    closeContainer();
+    const items = boxOf(f.id, f.kind2 || 'desk');
+    cntEl = document.createElement('div');
+    cntEl.className = 'rcnt';
+    cntEl.innerHTML = '<h4>' + esc(f.label2 || 'الدرج') + '</h4><div class="rcntl"></div><button class="rcntx" type="button">اقفل</button>';
+    const list = cntEl.querySelector('.rcntl');
+    const paint = () => {
+      list.innerHTML = items.length ? '' : '<p class="rempty">فاضي.</p>';
+      items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = it;
+        b.onclick = () => { items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag(); };
+        list.append(b);
+      });
+    };
+    paint();
+    cntEl.querySelector('.rcntx').onclick = closeContainer;
+    document.body.append(cntEl);
+  }
+  function openBag() {
+    closeContainer();
+    cntEl = document.createElement('div');
+    cntEl.className = 'rcnt';
+    const names = Object.keys(INV).filter((k) => INV[k] > 0);
+    cntEl.innerHTML = '<h4>اللي معاك</h4><div class="rcntl"></div><button class="rcntx" type="button">اقفل</button>';
+    const list = cntEl.querySelector('.rcntl');
+    if (!names.length) list.innerHTML = '<p class="rempty">مفيش حاجة. افتح درج وخد اللي فيه.</p>';
+    names.forEach((n) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.innerHTML = esc(n) + ' <i>×' + INV[n] + '</i>';
+      b.onclick = () => {
+        INV[n]--; if (INV[n] <= 0) delete INV[n];
+        saveInv();
+        const el = els.get('me');
+        bubble(el, n === 'بسكوتة' ? 'أكلت بسكوتة، حلوة.' : (n === 'شاي' ? 'عملت شاي ساقع.' : 'استخدمت ' + n + '.'), 3200);
+        openBag();
+      };
+      list.append(b);
+    });
+    cntEl.querySelector('.rcntx').onclick = closeContainer;
+    document.body.append(cntEl);
+    drawBag();
+  }
   function mergeSeats() {
     if (seatsReady || !window.ART_SEATS) return;
     seatsReady = true;
@@ -178,6 +251,14 @@
       have.add(k);
       FURN.push({ id: 'ch' + i, kind: 'sit', x: x, y: y, label: 'اقعد' });
     });
+    // a drawer in every desk, and the cupboards that already exist become real containers
+    if (Array.isArray(window.SLOTS)) {
+      window.SLOTS.forEach((sl, i) => FURN.push({ id: 'dr' + i, kind: 'drawer', kind2: 'desk', label: 'افتح الدرج', label2: 'درج المكتب', x: sl[0] + 30, y: sl[1] + 96 }));
+    }
+    FURN.push({ id: 'cup1', kind: 'drawer', kind2: 'cupboard', label: 'افتح الدولاب', label2: 'الدولاب', x: 700, y: 330 });
+    FURN.push({ id: 'kit1', kind: 'drawer', kind2: 'kitchen', label: 'افتح الدرج', label2: 'درج المطبخ', x: 800, y: 940 });
+    FURN.push({ id: 'pan1', kind: 'drawer', kind2: 'pantry', label: 'افتح الدولاب', label2: 'دولاب البانتري', x: 866, y: 300 });
+    drawBag();
   }
 
   const RT = { ws: null, ref: 1, ready: false, seq: 0, lastSend: 0, remote: new Map(), retry: 0 };
@@ -511,6 +592,7 @@
         rtPub('act', { id: me.id, kind: 'prop', prop, ms: 6000 });
         return;
       }
+      if (f.kind === 'drawer') { openContainer(f); return; }
       if (f.kind === 'cupboard') {
         POSE.cupboard = !POSE.cupboard;
         applyPose(null, 'cupboard', { open: POSE.cupboard });
