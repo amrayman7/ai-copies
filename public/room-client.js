@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10h';
+  const BUILD = '2026-12-10i';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -267,6 +267,7 @@
     qEl.hidden = act.length === 0;
     if (act.length) qEl.innerHTML = '<b>مهمة</b><span>' + esc(act[0].title) + '</span><i>' + esc(act[0].hint) + '</i>';
   }
+  const bubbleHold = new Map();
   function offerQuest(id) {
     const q = QUESTS.find((x) => x.from === id);
     if (!q || QS[q.id]) return false;
@@ -274,7 +275,7 @@
     saveQ();
     drawQuestChip();
     const el = document.querySelector('[data-staff="' + id + '"]');
-    if (el) bubble(el, 'خد المهمة: ' + q.title, 6000);
+    if (el) { bubbleHold.set(id, Date.now() + 6500); bubble(el, 'خد المهمة: ' + q.title, 6000); }
     return true;
   }
   function questTick() {
@@ -982,7 +983,7 @@
         if (now - (lastGreet.get(id) || 0) > 18000) {
           lastGreet.set(id, now);
           faceToward(el, p);
-          bubble(el, nextLine(id), 5000);
+          if (now > (bubbleHold.get(id) || 0)) bubble(el, nextLine(id), 5000);
           aiSay(el, id);
         }
       }
