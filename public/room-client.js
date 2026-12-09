@@ -7,7 +7,7 @@
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   const WALLS = [
     [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 300], [1584, 384, 16, 716], [893, 16, 14, 544],
-    [893, 553, 137, 14], [1120, 553, 260, 14], [1470, 553, 52, 14], [1572, 553, 28, 14],
+    [893, 553, 137, 14], [1120, 553, 260, 14], [1470, 553, 40, 14], [1580, 553, 20, 14],
     [0, 673, 300, 14], [440, 673, 240, 14], [860, 673, 320, 14], [1250, 673, 150, 14], [1560, 673, 40, 14],
     [0, 1093, 150, 14], [300, 1093, 1300, 14],
     [1243, 0, 14, 560], [453, 680, 14, 420], [1093, 680, 14, 420], [1323, 680, 14, 420],
@@ -18,6 +18,41 @@
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
     }
     return false;
+  }
+  // never leave the player inside a wall: push out of the nearest surface
+  function resolve(px, py) {
+    for (let i = 0; i < 4; i++) {
+      let moved = false;
+      for (const w of WALLS) {
+        const cx = Math.max(w[0], Math.min(px, w[0] + w[2])), cy = Math.max(w[1], Math.min(py, w[1] + w[3]));
+        const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
+        if (d >= R) continue;
+        moved = true;
+        if (d > 0.01) { const push = R - d + 0.5; px += (dx / d) * push; py += (dy / d) * push; }
+        else {
+          const left = px - w[0], right = w[0] + w[2] - px, up = py - w[1], down = w[1] + w[3] - py;
+          const m = Math.min(left, right, up, down);
+          if (m === left) px = w[0] - R - 0.5;
+          else if (m === right) px = w[0] + w[2] + R + 0.5;
+          else if (m === up) py = w[1] - R - 0.5;
+          else py = w[1] + w[3] + R + 0.5;
+        }
+      }
+      if (!moved) break;
+    }
+    return { x: px, y: py };
+  }
+  // move in small steps so a fast frame can never tunnel through a wall end
+  function stepTo(nx, ny) {
+    const d = Math.hypot(nx - pos.x, ny - pos.y);
+    const n = Math.max(1, Math.ceil(d / 6));
+    for (let i = 0; i < n; i++) {
+      const tx = pos.x + (nx - pos.x) / n, ty = pos.y + (ny - pos.y) / n;
+      if (!hits(tx, pos.y)) pos.x = tx;
+      if (!hits(pos.x, ty)) pos.y = ty;
+    }
+    const p = resolve(pos.x, pos.y);
+    pos.x = p.x; pos.y = p.y;
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
@@ -65,6 +100,7 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   let actBtn = null, nearest = null, cupboardEl = null;
 
@@ -198,7 +234,7 @@
     els.set('me', el); place(el, pos.x, pos.y);
     try { follow = 'me'; userMoved = true; } catch (e) {}
     bindMap(); buildControls(); drawCupboard();
-    setTimeout(() => { try { cam.k = Math.max(1.15, fitK() * 0.95); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
+    setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
     setInterval(rtConnect, 4000);
@@ -264,7 +300,7 @@
     map.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && pinch) {
         const f = dist(e.touches) / pinch.d;
-        const lo = Math.max(0.25, fitK() * 0.45), hi = 2.4;
+        const lo = Math.max(0.3, fitK() * 0.55), hi = 3.0;
         const k = Math.max(lo, Math.min(hi, pinch.k * f));
         const r = map.getBoundingClientRect();
         const sx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, sy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
@@ -333,6 +369,7 @@
       } catch (e) { errEl.textContent = 'النت قطع، جرّب تاني'; }
     };
     msgBtn.onclick = openComp;
+    UI.openComp = openComp; UI.closeComp = closeComp;
     comp.querySelector('.rsend').onclick = sendMsg;
     comp.querySelector('.rx').onclick = closeComp;
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
@@ -349,6 +386,8 @@
     document.body.append(logBtn, logPanel);
     const shut = () => { logPanel.hidden = true; };
     logBtn.onclick = (e) => { e.stopPropagation(); logPanel.hidden = !logPanel.hidden; if (!logPanel.hidden) renderLog(); };
+    UI.logToggle = () => { logPanel.hidden = !logPanel.hidden; if (!logPanel.hidden) renderLog(); };
+    UI.logShut = () => { logPanel.hidden = true; };
     logPanel.querySelector('.rlogx').onclick = (e) => { e.stopPropagation(); shut(); };
     document.addEventListener('click', (e) => {
       if (logPanel.hidden) return;
@@ -462,9 +501,7 @@
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
       const sp = SPEED * Math.min(1, mag) / 60;
-      const nx = pos.x + joy.x * sp, ny = pos.y + joy.y * sp;
-      if (!hits(nx, pos.y)) pos.x = nx;
-      if (!hits(pos.x, ny)) pos.y = ny;
+      stepTo(pos.x + joy.x * sp, pos.y + joy.y * sp);
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
       const now = performance.now();
@@ -612,6 +649,19 @@
   }
   // small read-only hook so the room can be inspected while testing
   window.__room = { tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+
+  // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
+  if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
+    document.addEventListener('keydown', (e) => {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = (e.key || '').toLowerCase();
+      if (k === 'l') { e.preventDefault(); UI.logToggle && UI.logToggle(); }
+      else if (k === 't' || k === '/') { e.preventDefault(); UI.openComp && UI.openComp(); }
+      else if (k === 'escape') { UI.closeComp && UI.closeComp(); UI.logShut && UI.logShut(); }
+    });
+  }
 
   orientationBits();
   addEventListener('resize', fitLayout);
