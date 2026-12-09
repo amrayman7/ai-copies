@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-09t';
+const BUILD = '2026-12-09u';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -145,6 +145,51 @@ async function api(req, res, url) {
   }
   if (parts[0] === 'logout' && m === 'POST') { sessions.delete(cookieOf(req)); return json(res, 200, { ok: true }, { 'set-cookie': 'sid=; Path=/; Max-Age=0' }); }
 
+// ---------- a few characters get their line from the model, most stay on script ----------
+// Free tier only, and it must never be able to bill: a hard global gap, a daily ceiling, a per-visitor
+// ceiling, a 1.2s ceiling on the call, and a breaker that leaves the room on scripted lines the moment
+// the model misbehaves. Every refusal is a plain "no line", so the caller falls back instantly.
+const AI_GAP = 8000, AI_DAY_MAX = 400, AI_VISITOR_MAX = 6, AI_TIMEOUT = 1200, AI_REST = 600000;
+const AI_LINES = { last: 0, day: '', calls: 0, fails: 0, downUntil: 0, cache: new Map(), seen: new Map() };
+function aiLine(body) {
+  const off = String(process.env.AI_LINES || '').toLowerCase();
+  if (off === 'off' || off === '0' || off === 'false') return { line: null, why: 'off' };
+  const key = globalKey();
+  if (!key) return { line: null, why: 'nokey' };
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (AI_LINES.day !== today) { AI_LINES.day = today; AI_LINES.calls = 0; AI_LINES.seen.clear(); AI_LINES.cache.clear(); }
+  if (now < AI_LINES.downUntil) return { line: null, why: 'resting' };
+  if (AI_LINES.calls >= AI_DAY_MAX) return { line: null, why: 'ceiling' };
+  if (now - AI_LINES.last < AI_GAP) return { line: null, why: 'gap' };
+  const staff = String(body.staff || '').slice(0, 40);
+  const place = String(body.place || '').slice(0, 40);
+  const who = String(body.name || '').slice(0, 40) || 'موظف';
+  const job = String(body.job || '').slice(0, 60) || 'موظف في المكتب';
+  const sid = String(body.sid || '').slice(0, 60);
+  const n = AI_LINES.seen.get(sid) || 0;
+  if (n >= AI_VISITOR_MAX) return { line: null, why: 'visitor' };
+  const ck = staff + '|' + place;
+  const hit = AI_LINES.cache.get(ck);
+  if (hit && now - hit.at < 3600000) return { line: hit.line, cached: 1 };
+  AI_LINES.last = now; AI_LINES.calls++; AI_LINES.seen.set(sid, n + 1);
+  const system = 'أنت ' + who + '، ' + job + ' في مكتب صغير في مصر. الجملة اللي هتقولها قصيرة جدا (٦ إلى ١٢ كلمة)، بالعامية المصرية، طبيعية، عن ' + place +
+    '. بدون علامات اقتباس وبدون إيموجي، ومن غير ما تشرح إنك ذكاء اصطناعي.';
+  const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: 'قول جملة واحدة.' }] });
+  const ceiling = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), AI_TIMEOUT));
+  return Promise.race([call, ceiling]).then((txt) => {
+    const line = String(txt || '').replace(/^[\s"'«»]+|[\s"'«»]+$/g, '').slice(0, 90);
+    if (!line) throw new Error('empty');
+    AI_LINES.fails = 0;
+    AI_LINES.cache.set(ck, { line, at: now });
+    return { line };
+  }).catch((e) => {
+    AI_LINES.fails++;
+    if (AI_LINES.fails >= 3) { AI_LINES.downUntil = Date.now() + AI_REST; AI_LINES.fails = 0; }
+    return { line: null, why: String((e && e.message) || 'error').slice(0, 60) };
+  });
+}
+
   // ---- shared office room: public, join by link, no login ----
   if (parts[0] === 'room') {
     const R = roomStore();
@@ -155,6 +200,7 @@ async function api(req, res, url) {
       if (sub === 'move' && m === 'POST') return json(res, 200, await R.move(body));
       if (sub === 'say' && m === 'POST') return json(res, 200, await R.say(body));
       if (sub === 'ping' && m === 'POST') return json(res, 200, await R.ping(body));
+      if (sub === 'ai-line' && m === 'POST') return json(res, 200, await aiLine(body));
       return json(res, 404, { error: 'غير موجود' });
     } catch (e) { return json(res, 500, { error: 'تعذّر تحديث المكتب' }); }
   }

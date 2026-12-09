@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09t';
+  const BUILD = '2026-12-09u';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -765,6 +765,32 @@
     } catch {}
   }
 
+  // two of the five get a line from the model; the rest stay on script so the room reads right
+  // with the model switched off. One failure and that character is on script for the rest of the visit.
+  const AI_STAFF = new Set(['sf-guard', 'sf-eat1']);
+  const aiState = new Map(), aiLast = new Map();
+  const AI_SID = (() => {
+    let v = sessionStorage.getItem('room-ai-sid');
+    if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('room-ai-sid', v); }
+    return v;
+  })();
+  const AI_SOFT = new Set(['gap', 'ceiling', 'visitor', 'resting', 'session']);
+  function aiSay(el, id) {
+    if (!AI_STAFF.has(id) || aiState.get(id) === 'dead') return;
+    const now = Date.now();
+    if (now - (aiLast.get(id) || 0) < 30000) return;
+    aiLast.set(id, now);
+    const nm = el.querySelector('.nmx'), tg = el.querySelector('.tag');
+    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: el.dataset.stop || 'المكتب' };
+    fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.line) { aiState.set(id, 'ok'); bubble(el, d.line, 6000); return; }
+        if (d && AI_SOFT.has(d.why)) return;
+        aiState.set(id, 'dead');
+      })
+      .catch(() => aiState.set(id, 'dead'));
+  }
   function greetTick() {
     const meEl = els.get('me'); if (!meEl) return;
     const p = readXY(meEl); if (!p) return;
@@ -777,6 +803,7 @@
           lastGreet.set(id, now);
           faceToward(el, p);
           bubble(el, nextLine(id), 5000);
+          aiSay(el, id);
         }
       }
     }
