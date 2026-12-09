@@ -409,3 +409,15 @@ body.typing .rbub { opacity: 1; }
 
 .desk.slot, .desk .deskbtn { cursor: default; }
 .desk.slot { display: none !important; }
+
+/* ---- furniture interaction ---- */
+.ract { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 8200;
+  min-height: 50px; padding: 0 24px; border: none; border-radius: 999px; background: #2f6b52; color: #fff;
+  font: 700 16px system-ui, Tahoma, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.ract[hidden] { display: none !important; }
+.room.sit .spr { transform: translateY(9px) scaleY(.86); }
+.room.sit .wfig { transform: none; }
+.rprop { position: absolute; right: 6px; top: 12px; font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.rcup { position: absolute; width: 48px; height: 58px; border-radius: 5px; background: #a98a63; border: 2px solid #8a6e4c; box-shadow: inset 0 0 0 2px #c6ab84; z-index: 5; }
+.rcup.open { background: #6f5738; box-shadow: inset 0 0 0 2px #8a6e4c, inset 14px 0 0 #cdb894, inset -14px 0 0 #cdb894; }
+body.typing .ract { opacity: 0; pointer-events: none; }

@@ -33,6 +33,17 @@
   // ---------- realtime: movement rides a websocket so other people walk, not teleport ----------
   const RT_KEY = 'sb_publishable_kKF9r9_hQNo-59U-bMeoZw_4bBVv8AW';
   const RT_URL = 'wss://quxxuywhlmsrxjyurfuv.supabase.co/realtime/v1/websocket?apikey=' + encodeURIComponent(RT_KEY) + '&vsn=1.0.0';
+  // ---------- furniture you can touch ----------
+  const FURN = [
+    { id: 'stool1', kind: 'sit', x: 590, y: 878, label: 'اقعد' },
+    { id: 'stool2', kind: 'sit', x: 548, y: 800, label: 'اقعد' },
+    { id: 'cooler', kind: 'water', x: 1045, y: 856, label: 'اشرب مياه' },
+    { id: 'printer', kind: 'print', x: 210, y: 806, label: 'اطبع ورقة' },
+    { id: 'cupboard', kind: 'cupboard', x: 700, y: 300, label: 'افتح الدولاب' },
+  ];
+  const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
+  let actBtn = null, nearest = null, cupboardEl = null;
+
   const RT = { ws: null, ref: 1, ready: false, seq: 0, lastSend: 0, remote: new Map(), retry: 0 };
 
   function rtSend(o) { try { if (RT.ws && RT.ws.readyState === 1) RT.ws.send(JSON.stringify(o)); } catch (e) {} }
@@ -64,6 +75,10 @@
       const r = RT.remote.get(p.id) || { x: p.x, y: p.y };
       r.tx = p.x; r.ty = p.y; r.t = Date.now();
       RT.remote.set(p.id, r);
+    } else if (event === 'act') {
+      let el = els.get(p.id);
+      if (!el) { el = actorEl({ id: p.id, name: p.name || 'زائر', job: p.job || '' }, false); els.set(p.id, el); }
+      applyPose(el, p.kind, p);
     } else if (event === 'say') {
       const el = els.get(p.id);
       if (el) bubble(el, p.text, 6000);
@@ -157,7 +172,7 @@
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
     try { follow = 'me'; userMoved = true; } catch (e) {}
-    bindMap(); buildControls();
+    bindMap(); buildControls(); drawCupboard();
     setTimeout(() => { try { cam.k = Math.max(1.15, fitK() * 0.95); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
@@ -298,6 +313,34 @@
     if (window.visualViewport) { visualViewport.addEventListener('resize', placeComposer); visualViewport.addEventListener('scroll', placeComposer); }
     addEventListener('orientationchange', () => setTimeout(placeComposer, 350));
 
+    // the one contextual button
+    actBtn = document.createElement('button');
+    actBtn.className = 'ract'; actBtn.type = 'button'; actBtn.hidden = true;
+    document.body.append(actBtn);
+    actBtn.onclick = () => {
+      const f = nearest; if (!f || !me) return;
+      if (f.kind === 'stand') { POSE.sit = null; applyPose(els.get('me'), 'stand'); rtPub('act', { id: me.id, kind: 'stand' }); return; }
+      if (f.kind === 'sit') {
+        pos.x = f.x; pos.y = f.y + 6; POSE.sit = f.id;
+        place(els.get('me'), pos.x, pos.y);
+        applyPose(els.get('me'), 'sit', { x: pos.x, y: pos.y });
+        rtPub('act', { id: me.id, kind: 'sit', x: pos.x, y: pos.y });
+        return;
+      }
+      if (f.kind === 'water' || f.kind === 'print') {
+        const prop = f.kind === 'water' ? 'cup' : 'paper';
+        POSE.prop = prop; POSE.propUntil = performance.now() + 6000;
+        applyPose(els.get('me'), 'prop', { prop, ms: 6000 });
+        rtPub('act', { id: me.id, kind: 'prop', prop, ms: 6000 });
+        return;
+      }
+      if (f.kind === 'cupboard') {
+        POSE.cupboard = !POSE.cupboard;
+        applyPose(null, 'cupboard', { open: POSE.cupboard });
+        rtPub('act', { id: me.id, kind: 'cupboard', open: POSE.cupboard });
+      }
+    };
+
     // people panel
     const btn = document.createElement('button');
     btn.className = 'rpplbtn'; btn.type = 'button'; btn.textContent = 'الناس';
@@ -339,6 +382,29 @@
     });
   }
 
+  function applyPose(el, kind, d) {
+    if (!el && kind !== 'cupboard') return;
+    if (kind === 'sit') { el.classList.add('sit'); place(el, d.x, d.y); }
+    else if (kind === 'stand') el.classList.remove('sit');
+    else if (kind === 'prop') {
+      let p = el.querySelector('.rprop');
+      if (!p) { p = document.createElement('span'); p.className = 'rprop'; el.append(p); }
+      p.textContent = d.prop === 'paper' ? '📄' : '☕';
+      clearTimeout(p._t);
+      p._t = setTimeout(() => p.remove(), d.ms || 6000);
+    } else if (kind === 'cupboard') {
+      if (cupboardEl) cupboardEl.classList.toggle('open', !!d.open);
+    }
+  }
+
+  function drawCupboard() {
+    if (cupboardEl || !document.querySelector('.world')) return;
+    cupboardEl = document.createElement('div');
+    cupboardEl.className = 'rcup';
+    cupboardEl.style.left = '676px'; cupboardEl.style.top = '268px';
+    document.querySelector('.world').append(cupboardEl);
+  }
+
   function centerCam(x, y) {
     const [w, h] = view$();
     cam.x = w / 2 - x * cam.k; cam.y = h / 2 - (y - 60) * cam.k;
@@ -350,7 +416,7 @@
     requestAnimationFrame(loop);
     if (!me || !pos) return;
     const el = els.get('me'); if (!el) return;
-    const mag = Math.hypot(joy.x, joy.y);
+    const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
       const sp = SPEED * Math.min(1, mag) / 60;
       const nx = pos.x + joy.x * sp, ny = pos.y + joy.y * sp;
@@ -365,6 +431,21 @@
       }
       place(el, pos.x, pos.y);
     }
+    // one contextual button, for the nearest thing only
+    if (actBtn) {
+      let best = null, bd = 1e9;
+      for (const f of FURN) {
+        const d = Math.hypot(f.x - pos.x, f.y - pos.y);
+        if (d < 95 && d < bd) { bd = d; best = f; }
+      }
+      if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
+      nearest = best;
+      const want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
+      if (want) { if (actBtn.hidden || actBtn.textContent !== want) { actBtn.hidden = false; actBtn.textContent = want; } }
+      else if (!actBtn.hidden) actBtn.hidden = true;
+    }
+    if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
+
     // tell the room where we are, ~12 times a second
     const now2 = performance.now();
     if (RT.ready && now2 - RT.lastSend > (mag > 0.14 ? 80 : 400)) {
@@ -486,7 +567,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+  window.__room = { tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
 
   orientationBits();
   addEventListener('resize', fitLayout);
