@@ -3,7 +3,22 @@
 // a people panel, and greetings for the virtual staff.
 (function () {
   const SPAWN = { x: 900, y: 640 };
-  const SPEED = 190;
+  const SPEED = 190, R = 15;
+  // wall boxes from the office plan (world.js); the gaps between them are the doors
+  const WALLS = [
+    [0, 0, 1600, 16], [0, 0, 16, 1100], [1584, 0, 16, 1100], [893, 16, 14, 544],
+    [893, 553, 137, 14], [1120, 553, 260, 14], [1470, 553, 130, 14],
+    [0, 673, 300, 14], [440, 673, 240, 14], [860, 673, 320, 14], [1250, 673, 150, 14], [1560, 673, 40, 14],
+    [0, 1093, 150, 14], [300, 1093, 1300, 14],
+    [1243, 0, 14, 560], [453, 680, 14, 420], [1093, 680, 14, 420], [1323, 680, 14, 420],
+  ];
+  function hits(x, y) {
+    for (const w of WALLS) {
+      const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
+      if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
+    }
+    return false;
+  }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
     'sf-guard': ['أهلاً بيك، اتفضل.', 'البادج لو سمحت.', 'كل حاجة تمام النهاردة.'],
@@ -12,7 +27,7 @@
     'sf-eat3': ['شفت التقرير الجديد؟', 'الشغل واقف على المراجعة.', 'تعالى نخلص ده بدرى.'],
     'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.'],
   };
-  let me = null, els = new Map(), joined = false, lastPost = 0, pos = null, target = null;
+  let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
   let joy = { x: 0, y: 0 }, lastGreet = new Map(), pollN = 0;
 
   const hashOf = (s) => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
@@ -92,24 +107,27 @@
     pos = { x: SPAWN.x, y: SPAWN.y };
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
-    try { follow = 'me'; } catch (e) {}
-    bindTap(); buildControls();
+    try { follow = 'me'; userMoved = true; } catch (e) {}
+    bindMap(); buildControls();
+    setTimeout(() => { try { cam.k = Math.max(1.15, fitK() * 0.95); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     setInterval(poll, 800);
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}), 5000);
     requestAnimationFrame(loop);
     setInterval(greetTick, 1300);
   }
 
-  // ---------- input: tap to walk, joystick, pinch ----------
-  function bindTap() {
+  // ---------- input: joystick only, pinch zoom ----------
+  function bindMap() {
     const map = document.querySelector('.map');
     if (!map || map.dataset.roomTap) return;
     map.dataset.roomTap = '1';
-    map.addEventListener('pointerdown', (e) => {
-      if (!me || e.target.closest?.('.rpad, .rpanel, .rppl')) return;
-      const r = map.getBoundingClientRect();
-      target = { x: Math.max(60, Math.min(2480, (e.clientX - r.left - cam.x) / cam.k)), y: Math.max(60, Math.min(1380, (e.clientY - r.top - cam.y) / cam.k)) };
-    });
+    map.style.touchAction = 'none';
+    // the app lets you drag the map; that drag is what felt like the view walking off on its own
+    ['pointerdown', 'pointermove', 'pointerup'].forEach((ev) =>
+      map.addEventListener(ev, (e) => {
+        if (e.target.closest?.('.rppl, .rpplbtn, .rpad, .rfull, .rmsgbtn, .rcomp')) return;
+        e.stopPropagation();
+      }, { capture: true }));
   }
 
   function buildControls() {
@@ -119,21 +137,26 @@
     pad.innerHTML = '<span class="rknob"></span>';
     document.body.append(pad);
     const knob = pad.querySelector('.rknob');
-    let drag = false, cx = 0, cy = 0;
+    let drag = false, cx = 0, cy = 0, pid = null;
+    const JR = 54;
     const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px,${dy}px)`; };
+    // any way the finger can leave the pad must zero the stick, or the player keeps drifting
+    const end = () => { drag = false; pid = null; joy = { x: 0, y: 0 }; setKnob(0, 0); };
     pad.addEventListener('pointerdown', (e) => {
-      drag = true; pad.setPointerCapture(e.pointerId);
+      e.preventDefault(); drag = true; pid = e.pointerId;
+      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
       const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
       move(e);
     });
-    pad.addEventListener('pointermove', (e) => { if (drag) move(e); });
-    const end = () => { drag = false; joy = { x: 0, y: 0 }; setKnob(0, 0); };
-    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    pad.addEventListener('pointermove', (e) => { if (drag && e.pointerId === pid) move(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => addEventListener(ev, end));
+    addEventListener('blur', end);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) end(); });
     function move(e) {
-      const R = 42, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1;
-      const k = Math.min(1, d / R);
+      const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1;
+      const k = Math.min(1, d / JR);
       joy = { x: (dx / d) * k, y: (dy / d) * k };
-      setKnob((dx / d) * Math.min(R, d), (dy / d) * Math.min(R, d));
+      setKnob((dx / d) * Math.min(JR, d), (dy / d) * Math.min(JR, d));
     }
 
     // pinch to zoom, and a wider range than the app default
@@ -153,6 +176,68 @@
       }
     }, { passive: true });
     map.addEventListener('touchend', () => { pinch = null; }, { passive: true });
+
+    // fullscreen / expand
+    const full = document.createElement('button');
+    full.className = 'rfull'; full.type = 'button'; full.textContent = 'تكبير';
+    document.body.append(full);
+    full.onclick = async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+          if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+        } else await document.exitFullscreen?.();
+      } catch (err) {}
+      setTimeout(() => { fitLayout(); centerCam(pos.x, pos.y); }, 300);
+    };
+
+    // ---- messages: a button, a composer that rides above the keyboard, a send button ----
+    const msgBtn = document.createElement('button');
+    msgBtn.className = 'rmsgbtn'; msgBtn.type = 'button';
+    msgBtn.innerHTML = '<b>✍</b> اكتب رسالة';
+    document.body.append(msgBtn);
+
+    const comp = document.createElement('div');
+    comp.className = 'rcomp'; comp.hidden = true;
+    comp.innerHTML = '<input class="rin" type="text" maxlength="60" dir="rtl" autocomplete="off" enterkeyhint="send" placeholder="اكتب حاجة تظهر فوق شخصيتك…">'
+      + '<button class="rsend" type="button">إرسال</button><button class="rx" type="button" aria-label="إغلاق">✕</button><div class="rcerr"></div>';
+    document.body.append(comp);
+    const inp = comp.querySelector('.rin'), errEl = comp.querySelector('.rcerr');
+
+    function placeComposer() {
+      if (comp.hidden) return;
+      const vv = window.visualViewport;
+      const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      comp.style.bottom = (kb > 40 ? kb + 10 : 16) + 'px';
+    }
+    const openComp = () => {
+      comp.hidden = false; msgBtn.style.display = 'none'; document.body.classList.add('typing');
+      placeComposer();
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 80);
+    };
+    const closeComp = () => {
+      try { inp.blur(); } catch (e) {}
+      comp.hidden = true; msgBtn.style.display = ''; document.body.classList.remove('typing');
+      inp.value = ''; errEl.textContent = ''; comp.style.bottom = '';
+    };
+    const sendMsg = async () => {
+      const t = inp.value.trim();
+      if (!t) { errEl.textContent = 'اكتب حاجة الأول'; return; }
+      if (!me) return;
+      try {
+        const r = await fetch('/api/room/say', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, text: t }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) { errEl.textContent = 'الرسالة دي مش مناسبة، جرّب كلام تاني'; return; }
+        const el = els.get('me'); if (el) bubble(el, d.text || t, 6000);
+        closeComp();
+      } catch (e) { errEl.textContent = 'النت قطع، جرّب تاني'; }
+    };
+    msgBtn.onclick = openComp;
+    comp.querySelector('.rsend').onclick = sendMsg;
+    comp.querySelector('.rx').onclick = closeComp;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
+    if (window.visualViewport) { visualViewport.addEventListener('resize', placeComposer); visualViewport.addEventListener('scroll', placeComposer); }
+    addEventListener('orientationchange', () => setTimeout(placeComposer, 350));
 
     // people panel
     const btn = document.createElement('button');
@@ -195,30 +280,36 @@
     });
   }
 
+  function centerCam(x, y) {
+    const [w, h] = view$();
+    cam.x = w / 2 - x * cam.k; cam.y = h / 2 - (y - 60) * cam.k;
+    applyCam();
+  }
+
   // ---------- loop ----------
   function loop() {
     requestAnimationFrame(loop);
     if (!me || !pos) return;
     const el = els.get('me'); if (!el) return;
-    let vx = joy.x, vy = joy.y;
-    if (target) {
-      const dx = target.x - pos.x, dy = target.y - pos.y, d = Math.hypot(dx, dy);
-      if (d < 4) target = null; else { vx = dx / d; vy = dy / d; }
-    }
-    const mag = Math.hypot(vx, vy);
-    if (mag > 0.08) {
+    const mag = Math.hypot(joy.x, joy.y);
+    if (mag > 0.14) {
       const sp = SPEED * Math.min(1, mag) / 60;
-      pos.x = Math.max(60, Math.min(2480, pos.x + vx * sp));
-      pos.y = Math.max(60, Math.min(1380, pos.y + vy * sp));
-      const dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down');
+      const nx = pos.x + joy.x * sp, ny = pos.y + joy.y * sp;
+      if (!hits(nx, pos.y)) pos.x = nx;
+      if (!hits(pos.x, ny)) pos.y = ny;
+      const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
       const now = performance.now();
       if (now - lastPost > 180) {
         lastPost = now;
         fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
       }
-      if (follow === 'me') camFollow(pos.x, pos.y);
       place(el, pos.x, pos.y);
+    }
+    const [w, h] = view$();
+    const tx = w / 2 - pos.x * cam.k, ty = h / 2 - (pos.y - 60) * cam.k;
+    if (Math.abs(tx - cam.x) > 0.4 || Math.abs(ty - cam.y) > 0.4) {
+      cam.x += (tx - cam.x) * 0.16; cam.y += (ty - cam.y) * 0.16; applyCam();
     }
   }
 
@@ -290,9 +381,9 @@
     if (!top || !map || !wrap) return;
     Object.assign(wrap.style, { padding: '0', margin: '0', height: '100dvh', maxHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#2b2116' });
     Object.assign(map.style, { margin: '0', borderRadius: '0', flex: '1 1 auto', height: 'auto', minHeight: '0' });
+    if (document.body.classList.contains('typing')) return;
     const th = Math.round(top.getBoundingClientRect().height) || 34;
     map.style.height = Math.max(180, window.innerHeight - th) + 'px';
-    if (window.innerWidth > window.innerHeight) requestAnimationFrame(() => { try { goFit(); } catch (e) {} });
   }
 
   function boot() {

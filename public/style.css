@@ -371,3 +371,30 @@ html, body { height: 100%; overflow: hidden; background: #2b2116; }
   .wrap > * { margin-top: 0 !important; }
   .map { border-top-left-radius: 0; border-top-right-radius: 0; }
 }
+
+
+/* ---- controls: roomy joystick, message button, composer above the keyboard ---- */
+.rpad { left: calc(20px + env(safe-area-inset-left, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; background: rgba(38,28,18,.20); border: 2px solid rgba(255,255,255,.35); }
+.rpad .rknob { width: 60px; height: 60px; background: rgba(255,255,255,.85); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.rpplbtn { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); min-width: 96px; min-height: 52px; font-size: 15px; }
+.rfull { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); min-width: 88px; min-height: 46px; border: none; border-radius: 999px; background: #2f4b40; color: #fff; font: 700 14px system-ui, Tahoma, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+
+.rmsgbtn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 8100;
+  min-height: 56px; padding: 0 26px; border: none; border-radius: 999px; background: #7a4a24; color: #fff;
+  font: 700 17px system-ui, Tahoma, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.3); display: flex; align-items: center; gap: 8px; }
+.rmsgbtn b { font-size: 20px; }
+
+.rcomp { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 9100;
+  width: min(620px, calc(100vw - 20px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px; border-radius: 16px; background: #fffdf7; box-shadow: 0 10px 30px rgba(0,0,0,.35); direction: rtl; }
+.rcomp .rin { flex: 1 1 200px; min-height: 48px; padding: 0 14px; border: 2px solid #d8cdb8; border-radius: 12px;
+  font: 400 17px system-ui, Tahoma, sans-serif; color: #2b2116; background: #fff; }
+.rcomp .rin:focus { outline: none; border-color: #7a4a24; }
+.rcomp .rsend { min-height: 48px; padding: 0 22px; border: none; border-radius: 12px; background: #2f4b40; color: #fff; font: 700 16px system-ui, Tahoma, sans-serif; }
+.rcomp .rx { width: 44px; height: 48px; border: none; border-radius: 12px; background: #efe6d4; color: #5c5040; font: 700 16px system-ui, Tahoma, sans-serif; }
+.rcomp .rcerr { flex: 1 1 100%; margin: 0; font: 600 13px system-ui, Tahoma, sans-serif; color: #a2402a; min-height: 0; }
+.rcomp .rcerr:empty { display: none; }
+
+/* while the keyboard is up: no controls to fat-finger, no layout jump */
+body.typing .rpad, body.typing .rpplbtn, body.typing .rfull, body.typing .rrot { opacity: 0; pointer-events: none; }
+body.typing .rbub { opacity: 1; }
