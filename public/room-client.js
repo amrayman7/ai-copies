@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11m';
+  const BUILD = '2026-12-11n';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -410,6 +410,13 @@
         { name: 'كاونتر الحجز', room: 'الكاونتر', items: ['بطاقة صعود'] },
         { name: 'كشك المجلات', room: 'صالة السفر', items: ['جرنال'] },
       ],
+      // a real departures board: each flight leaves on a clock, and the gate opens before it does
+      gateRoom: 'البوابة',
+      board: [
+        { to: 'أسوان', gate: 'ب2', every: 180, off: 0, win: 40 },
+        { to: 'الإسكندرية', gate: 'ب1', every: 180, off: 60, win: 40 },
+        { to: 'الأقصر', gate: 'ب3', every: 180, off: 120, win: 40 },
+      ],
     },
     'kiosk-sayed': {
       name: 'كشك عم سيد',
@@ -436,8 +443,53 @@
       ],
     },
   };
-  let intEl = null, intRoom = 0;
-  function closeInterior() { if (intEl) { intEl.remove(); intEl = null; } }
+  let intEl = null, intRoom = 0, intTimer = null, intFlight = null;
+  function closeInterior() {
+    if (intTimer) { clearInterval(intTimer); intTimer = null; }
+    intFlight = null;
+    if (intEl) { intEl.remove(); intEl = null; }
+  }
+  // every flight runs on a clock, so the board is true whether you are standing there or not
+  const nowS = () => Math.floor(Date.now() / 1000);
+  function flightState(f) {
+    const t = ((nowS() + (f.off || 0)) % f.every + f.every) % f.every;
+    const left = f.every - t;
+    return { left: left, boarding: left <= (f.win || 40) };
+  }
+  const clockTxt = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  function paintFlight() {
+    if (!intEl || !intFlight) return;
+    if (intTimer) { clearInterval(intTimer); intTimer = null; }
+    const f = intFlight;
+    intEl.innerHTML = '<div class="rintb rflight"><h3>رحلة النور إلى ' + esc(f.to) + '</h3>'
+      + '<div class="rfplane">✈</div><div class="rfbar"><i></i></div>'
+      + '<p class="rintline">الطيران فوق المدينة…</p>'
+      + '<button class="rfout" type="button" hidden>انزل المدينة</button></div>';
+    const bar = intEl.querySelector('.rfbar i');
+    const ln = intEl.querySelector('.rintline');
+    const out = intEl.querySelector('.rfout');
+    let pct = 0;
+    intTimer = setInterval(() => {
+      pct += 4;
+      if (bar) bar.style.width = Math.min(100, pct) + '%';
+      if (pct >= 50 && pct < 100 && ln) ln.textContent = 'فوق سحاب النور…';
+      if (pct < 100) return;
+      clearInterval(intTimer); intTimer = null;
+      INV['بطاقة صعود'] = Math.max(0, (INV['بطاقة صعود'] || 0) - 1);
+      INV['ختم الوصول'] = (INV['ختم الوصول'] || 0) + 1;
+      saveInv(); drawBag();
+      if (ln) ln.textContent = 'وصلت ' + f.to + '. ختم الوصول بقى في الشنطة.';
+      if (out) {
+        out.hidden = false;
+        out.onclick = () => {
+          const to = f.to;
+          closeInterior();
+          const meEl = els.get('me');
+          if (meEl) bubble(meEl, 'وصلت ' + to + ' ورجعت المدينة.', 5000);
+        };
+      }
+    }, 200);
+  }
   function openInterior(id) {
     const it = INTERIORS[id];
     if (!it) return;
@@ -450,12 +502,17 @@
       const rm = rooms[idx];
       const people = (it.people || []).filter((p) => !p.room || p.room === rm);
       const shelves = (it.shelves || []).filter((x) => !x.room || x.room === rm);
+      if (intTimer) { clearInterval(intTimer); intTimer = null; }
+      const board = it.board || [];
+      const atGate = it.gateRoom && rm === it.gateRoom;
       intEl.innerHTML = '<div class="rintb"><header><h3>' + esc(it.name) + '</h3>'
         + '<button class="rintx" type="button">اطلع للمدينة</button></header>'
         + '<nav>' + rooms.map((r, i) => '<button type="button" class="' + (i === idx ? 'on' : '') + '" data-rm="' + i + '">' + esc(r) + '</button>').join('') + '</nav>'
+        + (board.length ? '<div class="rboard"></div>' : '')
         + '<div class="rintl">'
         + people.map((p, i) => '<button type="button" class="rp" data-p="' + i + '"><b>' + esc(p.name) + '</b><span>' + esc(p.job || '') + '</span></button>').join('')
         + shelves.map((x, i) => '<button type="button" class="rs" data-s="' + i + '"><b>' + esc(x.name) + '</b><span>خد حاجة منه</span></button>').join('')
+        + (atGate ? '<button type="button" class="rgate"><b>اصعد الطيارة</b><span class="rgsub"></span></button>' : '')
         + '</div><p class="rintline"></p></div>';
       const line = intEl.querySelector('.rintline');
       intEl.querySelector('.rintx').onclick = closeInterior;
@@ -468,6 +525,32 @@
         saveInv(); drawBag();
         line.textContent = 'خدت ' + thing + ' من ' + sh.name + '.';
       }; });
+      const paintBoard = () => {
+        const box = intEl && intEl.querySelector('.rboard');
+        if (!box) return;
+        box.innerHTML = '<div class="rbh"><b>مواعيد الرحلات</b><i>الرحلة</i><i>الحالة</i><i>فاضل</i></div>'
+          + board.map((f) => {
+            const st = flightState(f);
+            return '<div class="rbr' + (st.boarding ? ' on' : '') + '">'
+              + '<b>' + esc(f.to) + '</b><i>بوابة ' + esc(f.gate) + '</i>'
+              + '<span>' + (st.boarding ? 'الصعود الآن' : 'في الميعاد') + '</span>'
+              + '<em>' + clockTxt(st.left) + '</em></div>';
+          }).join('');
+        const gb = intEl.querySelector('.rgate');
+        if (!gb) return;
+        const open = board.filter((f) => flightState(f).boarding);
+        const sub = gb.querySelector('.rgsub');
+        if (!open.length) { gb.disabled = true; gb.dataset.to = ''; sub.textContent = 'مفيش رحلة بتصعد دلوقتي'; }
+        else { gb.disabled = false; gb.dataset.to = open[0].to; sub.textContent = 'رحلة ' + open[0].to + ' من بوابة ' + open[0].gate; }
+      };
+      const gb = intEl.querySelector('.rgate');
+      if (gb) gb.onclick = () => {
+        if (!(INV['بطاقة صعود'] > 0)) { line.textContent = 'محتاج بطاقة صعود الأول. كاونتر الحجز جنب صالة السفر.'; return; }
+        intFlight = { to: gb.dataset.to || 'أسوان' };
+        paintFlight();
+      };
+      paintBoard();
+      if (board.length) intTimer = setInterval(paintBoard, 1000);
     };
     paint();
     document.body.append(intEl);
