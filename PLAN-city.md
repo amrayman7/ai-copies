@@ -73,6 +73,29 @@ roguelike-indoors.png: single chairs around 26-30 and 89-91, tables 0-11, lamps 
 shelves 66-69, plants 112-114, counters and beds from 15 up. Coordinates are 1:1 with the sheet, so
 drawImage(sheet, x, y, w, h, ...) uses them directly.
 
+## Two kinds of building (Amr, 00:43)
+
+Walk-in interiors stay as they are. Closed buildings are new: you stand outside, an enter button appears,
+and a full interior screen opens over the map where you talk, take and use things, then exit back to the
+city. Build it as ONE shared interior screen driven by a room description (rooms, people, things, exit) so
+each closed building is data, not a new screen. Do one closed building properly, verify the interior screen
+and the exit returning to the city with a screenshot, then add the second.
+
+Where it should live: `INTERIORS` data in room-client.js, an overlay `.rint` styled like the existing
+panels, opened by a new `kind:'enter'` in the action button when the player stands at a closed door.
+Needs one closed building in pixel.js with a door the player can reach.
+
+## The city must be complete (Amr, 00:43)
+
+"nothing random at all in a whole city": everything has a beginning and an end.
+- Train: DONE as a route with three named stations, boarding and alighting. Still missing: fare, next-stop
+  announcements, a platform on both sides, a carriage interior.
+- Airport: a real building, a real entrance, something happening inside.
+- Driving as a system: the street network should connect the places so driving takes you somewhere, not one
+  car on one road.
+- Kenney CC0 furniture swap: one room at a time, look at the result each time, keep the hand-drawn
+  fallback until the swap is confirmed on screen.
+
 ## Next, in order
 
 1. Swap furniture art to the Kenney indoor tiles where they beat the hand-drawn rectangles, one room at a
