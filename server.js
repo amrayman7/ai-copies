@@ -286,6 +286,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 async function handler(req, res) {
   try {
     const url = new URL(req.url, 'http://x');
+    // Vercel rewrites everything to /api/index and carries the real path in __p.
+    if (url.searchParams.has('__p')) {
+      url.pathname = '/' + (url.searchParams.get('__p') || '');
+      url.searchParams.delete('__p');
+    }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     const f = path.join(PUB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[\/\\])+/, ''));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
