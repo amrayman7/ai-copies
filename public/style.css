@@ -406,3 +406,6 @@ body.typing .rbub { opacity: 1; }
 .map .tip, .map .maphint, .legend, .ctrls, .cbtn, .credit, .panel, .side, .copies { display: none !important; }
 
 .rtopline { color: #f4ead6; font: 700 13px system-ui, Tahoma, sans-serif; padding-inline-start: 10px; }
+
+.desk.slot, .desk .deskbtn { cursor: default; }
+.desk.slot { display: none !important; }

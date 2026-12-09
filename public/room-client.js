@@ -129,6 +129,10 @@
     if (!map || map.dataset.roomTap) return;
     map.dataset.roomTap = '1';
     map.style.touchAction = 'none';
+    // desks used to open the old copy panel; in the room a desk is just furniture
+    document.addEventListener('click', (e) => {
+      if (e.target.closest?.('.deskbtn, .wbtn')) { e.stopPropagation(); e.preventDefault(); }
+    }, { capture: true });
     // the app lets you drag the map; that drag is what felt like the view walking off on its own
     ['pointerdown', 'pointermove', 'pointerup'].forEach((ev) =>
       map.addEventListener(ev, (e) => {
