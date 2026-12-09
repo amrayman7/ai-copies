@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11f';
+  const BUILD = '2026-12-11g';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -26,6 +26,10 @@
     // the yard behind the building: bins, the bench, the ashtray, bikes, crates
     [936, -200, 44, 62], [988, -200, 44, 62], [1040, -200, 44, 62],
     [1256, -208, 68, 44], [1356, -186, 24, 32], [954, -360, 110, 30], [1500, -66, 64, 60],
+    // the park pond: you cannot walk on water
+    [3620, -220, 280, 220],
+    // the closed buildings are solid: you stand at the door, not inside the wall
+    [3300, 1620, 1080, 310], [96, 1650, 466, 300], [596, 1690, 100, 100],
   ];
   // built on first use: pixel.js publishes the art's wall list when it draws the plan, which happens
   // after this script loads. Cached only once it is actually there.
