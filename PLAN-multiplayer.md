@@ -42,3 +42,27 @@ moderation to run server-side in a Postgres trigger instead of trusting the clie
 - server.js: single http handler exported for serverless (module.exports = handler). Room routes
   go next to the other /api/* routes; room.js is already written and tested.
 - Deploy: ai-copies is Git-linked, so pushing to main deploys. No dashboard step, no Vercel code.
+
+## Done on branch multiplayer (state as of 4d87cfb)
+- room.js + /api/room/{join,move,say,state,ping} on the app server, moderation server-side.
+- public/room-client.js: join gate (name + job), remote players via the existing sprite walker,
+  speech bubbles, joystick + tap-to-walk, pinch zoom (0.45*fit .. 2.4), people panel with
+  camera jump + highlight, stacked name labels (--loff from id hash), header cleaned
+  (no copies controls, no duplicate title, live "N متصل").
+- world.js: هالة and سامي now walk routes; every staff member greets a nearby player and
+  answers a tap with an in-character line.
+
+## Next: furniture interaction (his 9:05 ask), four objects done properly
+- Objects: cooler (drink), printer (print a sheet), a desk (sit / stand), cupboard (open / close).
+  Positions come from world.js PLACES + NODES; reuse POSEART/applyPose poses drink, print, sit, read.
+- Server: extend room state with per-player {pose, prop, at} so the pose and carried item are
+  broadcast; add POST /api/room/act {id, object} with the same validation style.
+- Client: find nearest interactive object within ~90 units, show one contextual button above the
+  joystick, send the act, and apply the pose locally plus for everyone in the next poll.
+- Keep it to these four; do not scatter the whole floor with half-working props.
+
+## Still queued
+1. Remove the copy panel, per-copy keys and the settings route for real (UI still has the panel code).
+2. Supabase: sign up via GitHub on config-h (dashboard errored on config-c), password straight to the
+   vault, one table + Postgres trigger repeating the moderation, then swap room.js's memory store.
+3. Push to main (Git-linked, no Vercel code needed), verify with two real browsers, send the link.
