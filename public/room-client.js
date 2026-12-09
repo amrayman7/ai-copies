@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10s';
+  const BUILD = '2026-12-10t';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -194,7 +194,7 @@
   function trainTick(now) {
     const d = trainEl();
     const y = -980 + ((now / 1000 * 78) % 3050);
-    d.style.transform = 'translate3d(' + Math.round(2462 - 26) + 'px,' + Math.round(y - 96) + 'px,0)';
+    d.style.transform = 'translate3d(2462px,' + Math.round(y - 96) + 'px,0)';
     d.style.zIndex = '2';
   }
   function placeCar(x, y) {
