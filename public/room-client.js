@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09j';
+  const BUILD = '2026-12-09k';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -310,6 +310,7 @@
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}), 5000);
     requestAnimationFrame(loop);
     setInterval(greetTick, 1300);
+    setInterval(routineTick, 2200);
   }
 
   // ---------- input: joystick only, pinch zoom ----------
@@ -572,6 +573,79 @@
     'اطبع ورقة': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
     'افتح الدولاب': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM12 3v18" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/></svg>',
   };
+
+  // ---------- two of them talking, and the ones who ask you something ----------
+  const EXCH = [
+    ['إيه الأخبار؟', 'ماشي الحال، الحمد لله.'],
+    ['شفت الاجتماع الصبح؟', 'أيوه، كان طويل بجد.'],
+    ['هتغدى فين النهاردة؟', 'هاكل في الكافيتيريا وأرجع.'],
+    ['النت عندك شغال؟', 'شغال، بس بطيء شوية.'],
+    ['فاضل كتير على آخر اليوم؟', 'ساعتين وبس، خلاص.'],
+  ];
+  const exchAt = new Map();
+  function exchangeTick() {
+    const staff = [...document.querySelectorAll('.wlk.amb[data-staff]')]
+      .map((el) => ({ el, id: el.dataset.staff, p: readXY(el) })).filter((o) => o.p);
+    const now = Date.now();
+    for (let i = 0; i < staff.length; i++) for (let j = i + 1; j < staff.length; j++) {
+      const A = staff[i], B = staff[j];
+      if (Math.hypot(A.p.x - B.p.x, A.p.y - B.p.y) > 105) continue;
+      const key = [A.id, B.id].sort().join('|');
+      if (now - (exchAt.get(key) || 0) < 55000) continue;
+      exchAt.set(key, now);
+      const line = EXCH[Math.floor(Math.random() * EXCH.length)];
+      faceToward(A.el, B.p); bubble(A.el, line[0], 3800);
+      setTimeout(() => { if (B.el.isConnected) { faceToward(B.el, A.p); bubble(B.el, line[1], 3800); } }, 1750);
+      return;
+    }
+  }
+  const QUESTIONS = {
+    'sf-guard': { q: 'إنت جديد هنا؟', a: [
+      ['أيوه، أول مرة', 'أهلاً بيك. لو احتجت حاجة أنا على الباب.'],
+      ['لأ، بقالي فترة', 'طيب تمام، أنا مش واخد بالي بصراحة.'],
+      ['أنا من قسم تاني', 'خلاص، عدّي عادي بس خلي البادج معاك.'],
+    ] },
+    'sf-eat1': { q: 'نازل معانا القهوة؟', a: [
+      ['أيوه، جاي', 'يلا بينا، الماكينة لسه معمولة.'],
+      ['لأ شكرًا، أنا مستعجل', 'خلاص، متتأخرش على شغلك.'],
+      ['القهوة هنا حلوة؟', 'أحلى حاجة في المكتب بصراحة.'],
+    ] },
+  };
+  const askedAt = new Map();
+  let qaEl = null, qaFor = null;
+  function closeQa() { if (qaEl) qaEl.remove(); qaEl = null; qaFor = null; }
+  function showQa(id, el, Q) {
+    qaFor = id; faceToward(el, pos); bubble(el, Q.q, 9000);
+    qaEl = document.createElement('div'); qaEl.className = 'rqa';
+    const t = document.createElement('p'); t.textContent = Q.q; qaEl.append(t);
+    for (const [label, reply] of Q.a) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.onclick = (e) => { e.stopPropagation(); bubble(el, reply, 7000); closeQa(); };
+      qaEl.append(b);
+    }
+    document.body.append(qaEl);
+    setTimeout(() => { if (qaFor === id) closeQa(); }, 20000);
+  }
+  function askTick() {
+    if (!pos) return;
+    if (qaEl) {
+      const g = document.querySelector('[data-staff="' + qaFor + '"]');
+      const q = g && readXY(g);
+      if (!g || !q || Math.hypot(q.x - pos.x, q.y - pos.y) > 175) closeQa();
+      return;
+    }
+    const now = Date.now();
+    for (const id of Object.keys(QUESTIONS)) {
+      const el = document.querySelector('[data-staff="' + id + '"]'); if (!el) continue;
+      const q = readXY(el); if (!q) continue;
+      if (Math.hypot(q.x - pos.x, q.y - pos.y) > 95) continue;
+      if (now - (askedAt.get(id) || 0) < 180000) continue;
+      askedAt.set(id, now);
+      showQa(id, el, QUESTIONS[id]);
+      return;
+    }
+  }
+  function routineTick() { exchangeTick(); askTick(); }
 
   // ---------- edge arrow: which way is the way out ----------
   let edgeEl = null;

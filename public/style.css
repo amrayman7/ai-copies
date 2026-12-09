@@ -481,3 +481,12 @@ body.typing .rlogbtn { opacity: 0; pointer-events: none; }
 .ract .racti svg { width: 22px; height: 22px; display: block; }
 .top { padding-inline-end: 76px; }
 body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointer-events: none; }
+
+/* the two who ask you something */
+.rqa { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  width: min(330px, 88vw); z-index: 8300; background: #fffdf9; border-radius: 16px; padding: 10px 12px 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.26); font-family: system-ui, Tahoma, sans-serif; direction: rtl; }
+.rqa p { margin: 2px 2px 8px; font-size: 14px; font-weight: 700; color: #2a211c; }
+.rqa button { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #e6dbc9;
+  border-radius: 12px; background: #f7f2e8; color: #3f6b58; font: 700 13px system-ui, Tahoma, sans-serif; text-align: right; }
+.rqa button:active { background: #ece3d2; }

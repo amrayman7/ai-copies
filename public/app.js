@@ -368,6 +368,14 @@ function staffGlide(el, ch, x0, y0, x1, y1) {
     requestAnimationFrame(step);
   });
 }
+// a timetable, not a treadmill: where they stop, what they do there, how long they stay
+const TIMETABLE = {
+  gd: [9000, 'stand'], smoke: [12000, null],
+  aq0: [9000, 'eat'], aq1: [11000, 'eat'], aq2: [8000, 'eat'],
+  ca: [6000, null], c1425: [3000, null], c1850: [2500, null], wc: [3500, null],
+  c220: [5000, 'mop'], c430: [3000, null], c640: [3500, null], c850: [5000, 'mop'],
+  c1075: [2500, null], c1700: [5000, 'mop'], c1945: [3000, null], c2170: [4000, null],
+};
 async function staffLoop(s, el) {
   if (!s.route) return;
   let i = 0;
@@ -377,8 +385,16 @@ async function staffLoop(s, el) {
     await staffGlide(el, s.ch, ...NODES[from], ...NODES[to]);
     i = (i + 1) % s.route.length;
     if (!el.isConnected) return;
-    if (s.mopAt && s.mopAt.includes(to)) { el.classList.add('mopping'); await sleep(3000); el.classList.remove('mopping'); }
-    await sleep(500);
+    const [dwell, pose] = TIMETABLE[to] || [2500, null];
+    el.dataset.stop = to;
+    if (pose) applyPose(el, pose);
+    if (s.mopAt && s.mopAt.includes(to)) el.classList.add('mopping');
+    await sleep(dwell);
+    if (!el.isConnected) return;
+    el.classList.remove('mopping');
+    if (pose) applyPose(el, null);
+    delete el.dataset.stop;
+    await sleep(400);
   }
 }
 function initStaff() {
