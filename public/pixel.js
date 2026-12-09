@@ -80,6 +80,49 @@ function drawScene(cv, sheet) {
   R(1650, 1214, 220, 12, '#a35f4d'); R(1672, 1300, 176, 8, '#b9b2a5'); R(1690, 1250, 60, 40, '#d9c7a4'); R(1790, 1240, 6, 60, '#7d8288');
   spr(257, 129, 14, 30, 1900, 1210);
 
+  // ---------- the street in front of the door: a crossing that lines up with the entrance ----------
+  const X0 = 150, X1 = 320;
+  R(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk); fillPat(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk, C.walkD, 8, 'grid');
+  for (let x = X0 + 4; x < X1 - 10; x += 34) R(x, 1336, 20, 194, 'rgba(248,244,232,.92)');
+  R(X0 - 8, 1326, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1326, X1 - X0 + 16, 4, '#b9bfc4');
+  R(X0 - 8, 1530, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1536, X1 - X0 + 16, 4, '#b9bfc4');
+  for (let i = 0; i < 6; i++) { R(X0 + 10 + i * 26, 1308, 14, 14, '#e0b64a'); R(X0 + 10 + i * 26, 1540, 14, 14, '#e0b64a'); }
+  const bollard = (x, y) => { R(x - 7, y - 34, 14, 34, '#5b5f5e'); R(x - 7, y - 34, 14, 6, '#8f9694'); R(x - 4, y - 26, 8, 8, '#e0b64a'); };
+  bollard(126, 1330); bollard(344, 1330);
+  R(356, 1252, 8, 82, '#4a4f4e'); R(348, 1226, 24, 34, C.out); R(351, 1229, 18, 28, '#2f3332');
+  R(355, 1233, 10, 8, '#c0503f'); R(355, 1243, 10, 8, '#e0b64a'); R(355, 1253, 10, 8, '#5f9a63');
+  // the block opposite: a tower with a shopfront at street level
+  const tx = 96, ty = 1650;
+  R(tx - 10, ty - 10, 486, 330, C.shade);
+  R(tx, ty, 466, 300, C.out); R(tx + 8, ty + 8, 450, 292, '#cfd3cf');
+  for (let f = 0; f < 5; f++) {
+    const fy2 = ty + 18 + f * 56;
+    R(tx + 8, fy2 + 46, 450, 4, '#b6bcb8');
+    for (let i = 0; i < 9; i++) winRect(ctx, ax, ay, tx + 20 + i * 50, fy2, 34, 38);
+  }
+  R(tx + 8, ty + 292, 450, 8, '#b6bcb8');
+  R(tx + 16, ty + 232, 300, 16, '#a35f4d'); R(tx + 16, ty + 244, 300, 8, '#8e4d3b');
+  for (let i = 0; i < 6; i++) R(tx + 16 + i * 50, ty + 232, 25, 20, '#b96d59');
+  R(tx + 22, ty + 252, 288, 46, '#3d4548'); R(tx + 26, ty + 256, 280, 38, 'rgba(200,224,228,.55)');
+  R(tx + 330, ty + 232, 60, 66, C.out2); R(tx + 336, ty + 238, 48, 54, '#7c5a43');
+  R(tx + 96, ty - 40, 120, 34, C.out); R(tx + 102, ty - 34, 108, 22, '#e8e3d6'); R(tx + 108, ty - 30, 96, 6, C.out2);
+  R(tx + 60, ty - 26, 40, 26, '#9aa3a2'); R(tx + 66, ty - 20, 28, 18, '#b9c2c0');
+  R(tx + 300, ty - 22, 34, 22, '#9aa3a2');
+  // a kiosk beside the tower, open and lit
+  const kx = 596, ky = 1690;
+  R(kx - 8, ky - 8, 132, 116, C.shade);
+  R(kx, ky, 100, 100, C.out); R(kx + 6, ky + 6, 88, 88, '#e8e3d6');
+  R(kx + 6, ky + 6, 88, 26, '#3d4548'); R(kx + 12, ky + 12, 76, 14, '#e0b64a');
+  R(kx + 12, ky + 40, 76, 34, '#7f8b8e'); R(kx + 16, ky + 44, 68, 26, 'rgba(200,224,228,.5)');
+  for (let i = 0; i < 4; i++) R(kx + 18 + i * 18, ky + 48, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
+  R(kx + 12, ky + 80, 76, 10, '#b9b2a5');
+  R(kx + 104, ky + 60, 16, 30, '#5b5f5e'); R(kx + 100, ky + 88, 24, 6, '#5b5f5e');
+  // parking bays on the far kerb, two cars already in them
+  R(748, 1556, 380, 8, '#e8e3d6');
+  for (let i = 0; i < 4; i++) R(748 + i * 96, 1556, 6, 52, '#e8e3d6');
+  spr(red[0], red[1], red[2], red[3], 762, 1560); spr(taxi[0], taxi[1], taxi[2], taxi[3], 940, 1560);
+  spr(257, 129, 14, 30, 390, 1556);
+
   // ---------- floors ----------
   fillPat(16, 16, 884, 544, C.wood, C.woodL, 0, 'plank');
   fillPat(907, 16, 336, 544, '#dfd0b4', '#d2c2a3', 8, 'grid'); rug(940, 250, 270, 250, '#b86f57', '#8e4d3b', '#c98a72');

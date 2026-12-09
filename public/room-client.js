@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09m';
+  const BUILD = '2026-12-09n';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -20,6 +20,9 @@
     [1660, 1214, 220, 14], [1786, 1224, 10, 84],
     [1220, 1374, 120, 64], [1410, 1374, 120, 64], [1600, 1374, 120, 64], [1790, 1374, 120, 64], [1980, 1374, 120, 64],
     [90, 1512, 120, 64], [340, 1512, 120, 64], [1390, 1512, 120, 64], [2130, 1512, 120, 64],
+    // the crossing out of the front door: bollards, the traffic light, cars parked in the bays
+    [119, 1296, 14, 34], [337, 1296, 14, 34], [348, 1226, 24, 108],
+    [762, 1560, 120, 56], [940, 1560, 120, 56],
   ];
   // built on first use: pixel.js publishes the art's wall list when it draws the plan, which happens
   // after this script loads. Cached only once it is actually there.
