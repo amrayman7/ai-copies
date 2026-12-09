@@ -651,6 +651,17 @@ function drawScene(cv, sheet) {
   R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
   R(1082, -F, 136, 4, '#8f6a4f');
 
+  // metro line on a viaduct east of the office, crossing the street on a bridge
+  const VX = 2456, VW = 56;
+  R(VX + 8, EXT.y, VW, EXT.h, 'rgba(58,48,38,.10)');
+  R(VX, EXT.y, VW, EXT.h, '#b8b2a4');
+  R(VX + 3, EXT.y, 5, EXT.h, '#a29b8c');
+  R(VX + VW - 8, EXT.y, 5, EXT.h, '#a29b8c');
+  R(VX + 20, EXT.y, 4, EXT.h, '#8b8577');
+  R(VX + 34, EXT.y, 4, EXT.h, '#8b8577');
+  for (let sy = EXT.y + 10; sy < EXT.y + EXT.h; sy += 30) R(VX + 12, sy, 34, 5, '#9d9688');
+  for (let py = EXT.y + 60; py < EXT.y + EXT.h; py += 240) { R(VX - 10, py, 10, 24, '#8e887b'); R(VX + VW, py, 10, 24, '#8e887b'); }
+
   // rug helper must be defined before use at the top; declared below as a function for clarity
   function rug(x, y, w, h, a, b, c) {
     R(x, y, w, h, b); R(x + 6, y + 6, w - 12, h - 12, a);

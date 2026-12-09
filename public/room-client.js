@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10q';
+  const BUILD = '2026-12-10r';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -169,7 +169,7 @@
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
   // one car you can actually drive, parked on the road outside the office
-  const CAR = { x: 720, y: 1364, on: false, el: null };
+  const CAR = { x: 930, y: 1364, on: false, el: null };
   function carEl() {
     if (CAR.el) return CAR.el;
     const d = document.createElement('div');
@@ -178,6 +178,24 @@
     (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
     CAR.el = d;
     return d;
+  }
+  const TR = { el: null };
+  function trainEl() {
+    if (TR.el) return TR.el;
+    const d = document.createElement('div');
+    d.className = 'rtrain';
+    let h = '';
+    for (let i = 0; i < 4; i++) h += '<div class="rtc" style="top:' + (i * 100) + 'px"><i style="top:8px"></i><i style="top:34px"></i><i style="top:60px"></i></div>';
+    d.innerHTML = h;
+    (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
+    TR.el = d;
+    return d;
+  }
+  function trainTick(now) {
+    const d = trainEl();
+    const y = -980 + ((now / 1000 * 78) % 3050);
+    d.style.transform = 'translate3d(' + Math.round(2462 - 48) + 'px,' + Math.round(y - 96) + 'px,0)';
+    d.style.zIndex = '2';
   }
   function placeCar(x, y) {
     const d = carEl();
@@ -894,6 +912,7 @@
     const nowMs = performance.now();
     let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
     dt = Math.min(Math.max(dt, 0.001), 0.05);
+    trainTick(nowMs);
     if (CAR.on) placeCar(pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
