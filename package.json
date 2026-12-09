@@ -8,5 +8,8 @@
   },
   "engines": {
     "node": "22.x"
+  },
+  "dependencies": {
+    "serverless-http": "^3.2.0"
   }
 }
