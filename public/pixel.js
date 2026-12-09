@@ -503,6 +503,30 @@ function drawScene(cv, sheet) {
   R(2688, 556, 24, 148, C.out2); R(2692, 562, 16, 136, '#8a6b4f');
   R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
 
+  // ---------- the park, north of the university: wide, with a pond and places to sit ----------
+  const PX0 = 2700, PY0 = -300, PW = 1480, PH = 500;
+  R(PX0, PY0, PW, PH, '#8fbd74');
+  ctx.fillStyle = '#7aa862'; for (let i = 0; i < 900; i++) ctx.fillRect(ax(PX0 + rnd() * PW), ay(PY0 + rnd() * PH), 2, 1);
+  // a crossing path through the middle and a ring around the pond
+  R(PX0 + 40, -70, PW - 80, 90, C.walk); fillPat(PX0 + 40, -70, PW - 80, 90, C.walk, C.walkD, 8, 'grid');
+  R(PX0 + 40, -70, PW - 80, 6, C.walkD); R(PX0 + 40, 14, PW - 80, 6, C.walkD);
+  R(3280, -300, 90, 500, C.walk); fillPat(3280, -300, 90, 500, C.walk, C.walkD, 8, 'grid');
+  R(3280, -300, 6, 500, C.walkD); R(3364, -300, 6, 500, C.walkD);
+  // the pond
+  const pox = 3620, poy = -220;
+  R(pox - 8, poy - 8, 296, 236, '#7d8f6a'); R(pox, poy, 280, 220, '#5f8fa6'); R(pox + 8, poy + 8, 264, 204, '#6fa3bb');
+  R(pox + 20, poy + 24, 90, 40, 'rgba(240,250,255,.28)'); R(pox + 150, poy + 120, 80, 26, 'rgba(240,250,255,.20)');
+  for (let i = 0; i < 9; i++) R(pox + 30 + i * 26, poy + 176 + (i % 3) * 10, 18, 8, '#5f9a63');
+  // benches facing the pond, a drinking fountain, bins and trees
+  bench(3400, -150); bench(3400, -40); bench(2900, -150); bench(2900, -40);
+  R(3452, 40, 26, 40, '#9aa3a2'); R(3456, 44, 18, 26, '#b9c2c0'); R(3450, 78, 30, 8, '#6f7574');
+  R(2760, 60, 34, 52, C.out); R(2766, 66, 22, 40, '#8b9a6b'); R(2760, 56, 34, 10, C.out);
+  for (const [tx2, ty2] of [[2760, -260], [2880, -200], [3020, -250], [3200, -180], [3540, -260], [4020, -240], [4100, -60], [2760, -60], [3900, 40]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
+  // a low wall along the south edge, so the park reads as a place with an edge
+  R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
+  // the university sign on the path
+  R(3560, 120, 190, 70, C.out); R(3568, 128, 174, 54, '#e8e3d6'); R(3580, 140, 150, 8, '#3d3935'); R(3580, 156, 110, 6, '#7d8288');
+
   // one source of truth for walls: the art draws these and the room collision reads the same numbers
   const AW = {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],

@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10d';
+  const BUILD = '2026-12-10e';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -306,6 +306,15 @@
     FURN.push({ id: 'cup1', kind: 'drawer', kind2: 'cupboard', label: 'افتح الدولاب', label2: 'الدولاب', x: 700, y: 330 });
     FURN.push({ id: 'kit1', kind: 'drawer', kind2: 'kitchen', label: 'افتح الدرج', label2: 'درج المطبخ', x: 800, y: 940 });
     FURN.push({ id: 'pan1', kind: 'drawer', kind2: 'pantry', label: 'افتح الدولاب', label2: 'دولاب البانتري', x: 866, y: 300 });
+    // the university keeps its own things
+    FURN.push({ id: 'ulock', kind: 'drawer', kind2: 'cupboard', label: 'افتح الدولاب', label2: 'دواليب الجامعة', x: 2762, y: 420 });
+    FURN.push({ id: 'uclass', kind: 'drawer', kind2: 'desk', label: 'افتح الدرج', label2: 'درج القاعة', x: 3870, y: 540 });
+    // the park: benches you can sit on and a fountain you can drink from
+    FURN.push({ id: 'pk1', kind: 'sit', x: 3400, y: -140, label: 'اقعد' });
+    FURN.push({ id: 'pk2', kind: 'sit', x: 3400, y: -30, label: 'اقعد' });
+    FURN.push({ id: 'pk3', kind: 'sit', x: 2900, y: -140, label: 'اقعد' });
+    FURN.push({ id: 'pk4', kind: 'sit', x: 2900, y: -30, label: 'اقعد' });
+    FURN.push({ id: 'pkw', kind: 'water', x: 3465, y: 60, label: 'اشرب مياه' });
     drawBag();
   }
 
