@@ -2,7 +2,7 @@
 // 1 art pixel = PX world px, the same grid as the 16x16 Kenney characters. CC0 art: see ASSETS.md.
 const PX = 6;
 const U = PX;                       // one art pixel in world units
-const EXT = { x: -300, y: -560, w: 4760, h: 2554 };
+const EXT = { x: -300, y: -980, w: 4760, h: 2974 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -527,6 +527,29 @@ function drawScene(cv, sheet) {
   // the university sign on the path
   R(3560, 120, 190, 70, C.out); R(3568, 128, 174, 54, '#e8e3d6'); R(3580, 140, 150, 8, '#3d3935'); R(3580, 156, 110, 6, '#7d8288');
 
+  // ---------- the hospital, north of the park: waiting room, treatment room, a bed you can use ----------
+  const HX = 2700, HY = -900, HW = 1300, HH = 480;
+  R(HX - 40, HY - 36, HW + 80, HH + 76, C.shade);
+  R(HX, HY, HW, HH, C.out); R(HX + 12, HY + 12, HW - 24, HH - 24, '#eef1ee');
+  fillPat(HX + 12, HY + 12, HW - 24, HH - 24, '#f2f5f2', '#e4e9e4', 8, 'grid');
+  // a path from the park up to the hospital door
+  R(3276, -420, 96, 120, C.walk); fillPat(3276, -420, 96, 120, C.walk, C.walkD, 8, 'grid');
+  // reception counter and the waiting row
+  box(2820, -700, 320, 56, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
+  R(2860, -742, 120, 40, '#3d4548'); R(2866, -736, 108, 26, '#9fd0e0');
+  for (let i = 0; i < 5; i++) chair(2840 + i * 70, -540);
+  for (let i = 0; i < 5; i++) chair(2840 + i * 70, -620);
+  // treatment room behind a partition
+  R(3200, -880, 12, 300, C.capD); R(3200, -520, 12, 88, C.capD);
+  R(3320, -820, 240, 120, C.out); R(3328, -812, 224, 104, '#dfe7e8'); R(3336, -804, 208, 88, '#f7fbfb');
+  R(3320, -700, 240, 10, C.out2); R(3340, -824, 60, 26, '#cfe3e2');
+  R(3600, -820, 120, 90, C.out); R(3608, -812, 104, 74, '#a9b3ae'); R(3608, -770, 104, 6, '#8f9694'); R(3608, -812, 104, 6, '#cfd8d6');
+  R(3600, -700, 60, 40, '#e8e3d6'); R(3604, -696, 52, 32, '#d3d9d7');
+  // a red cross on the wall and a sign over the door
+  R(3300, -880, 40, 12, '#c0503f'); R(3314, -894, 12, 40, '#c0503f');
+  R(3230, -430, 190, 34, C.out); R(3238, -424, 174, 20, '#3d3935'); R(3250, -420, 150, 6, '#f7f2e8');
+  R(3272, -424, 100, 6, '#e8e3d6');
+
   // one source of truth for walls: the art draws these and the room collision reads the same numbers
   const AW = {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],
@@ -538,8 +561,10 @@ function drawScene(cv, sheet) {
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
   const UNI = {
-    h: [[240, 2700, 4180], [1000, 2700, 4180]],
-    v: [[2700, 240, 556], [2700, 704, 1000], [4180, 240, 1000], [3060, 240, 520], [3060, 740, 1000], [3700, 240, 560], [3700, 780, 1000]],
+    h: [[240, 2700, 4180], [1000, 2700, 4180],
+        [-900, 2700, 4000], [-420, 2700, 3272], [-420, 3404, 4000]],
+    v: [[2700, 240, 556], [2700, 704, 1000], [4180, 240, 1000], [3060, 240, 520], [3060, 740, 1000], [3700, 240, 560], [3700, 780, 1000],
+        [2700, -900, -420], [4000, -900, -420], [3200, -900, -580], [3200, -520, -420]],
   };
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
