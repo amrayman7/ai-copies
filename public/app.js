@@ -350,7 +350,7 @@ addEventListener('visibilitychange', () => document.body.classList.toggle('bg', 
 
 // ---------- ordinary staff: not copies, their own small routines ----------
 const staffEls = [];
-function staffAt(el, x, y) { el.style.transform = `translate3d(${x - 48}px,${y - 96}px,0)`; el.style.zIndex = Math.round(y); }
+function staffAt(el, x, y) { el.style.transform = `translate3d(${x - 48}px,${y - 96}px,0)`; el.style.zIndex = Math.max(1, Math.round(y)); }
 function staffFrame(el, ch, dir, f) { el.querySelector('.spr').style.backgroundPosition = sprPos(ch, dir, f); }
 function staffGlide(el, ch, x0, y0, x1, y1) {
   const dist = Math.hypot(x1 - x0, y1 - y0), dur = Math.max(280, dist / (SPEED * .55) * 1000);

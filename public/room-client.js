@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09r';
+  const BUILD = '2026-12-09s';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -234,7 +234,7 @@
     actorLayer.append(el);
     return el;
   }
-  function place(el, x, y) { el.style.transform = `translate3d(${Math.round(x - 48)}px,${Math.round(y - 96)}px,0)`; el.style.zIndex = Math.round(y); }
+  function place(el, x, y) { el.style.transform = `translate3d(${Math.round(x - 48)}px,${Math.round(y - 96)}px,0)`; el.style.zIndex = Math.max(1, Math.round(y)); }
   function bubble(el, text, ms) {
     let b = el.querySelector('.rbub');
     if (!b) { b = document.createElement('span'); b.className = 'rbub'; b.hidden = true; el.append(b); }
