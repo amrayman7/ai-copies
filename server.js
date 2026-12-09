@@ -7,7 +7,9 @@ const providers = require('./providers');
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
-const PUB = path.join(__dirname, 'public');
+const PUB = fs.existsSync(path.join(__dirname, 'public'))
+  ? path.join(__dirname, 'public')
+  : path.join(__dirname, '..', 'public');
 const GEMINI = providers.get('gemini');
 
 // ---------- owner password ----------
@@ -278,7 +280,7 @@ async function api(req, res, url) {
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
-http.createServer(async (req, res) => {
+async function handler(req, res) {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
@@ -287,7 +289,11 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'x-content-type-options': 'nosniff' });
     fs.createReadStream(f).pipe(res);
   } catch (e) { console.error(e); if (!res.headersSent) json(res, 500, { error: 'خطأ في الخادم' }); }
-}).listen(PORT, HOST, () => {
+}
+
+module.exports = handler;
+
+if (require.main === module) http.createServer(handler).listen(PORT, HOST, () => {
   console.log(`\nنسخي يعمل على http://${HOST}:${PORT}`);
   console.log(`كلمة مرور المالك: ${process.env.OWNER_PASSWORD ? '(من OWNER_PASSWORD)' : OWNER_PASSWORD + '  (محفوظة في data/owner-password.txt)'}`);
   console.log(`مفتاح Gemini: ${globalKey() ? 'محفوظ (اضغط «اختبر المفتاح» في الإعدادات للتأكد)' : 'غير مضاف بعد — الصقه في الإعدادات'}`);
