@@ -54,6 +54,8 @@ node('l1', 1460, 700); node('lS0', 1450, 866); node('lS1', 1540, 866); chain('c1
 node('ct0', 1800, 470); node('ct1', 1800, 150); chain('c1850', 'ct0', 'ct1');
 node('c2170', 2170, WALKY); link('c1945', 'c2170');
 // university: a lobby, the lecture hall, the classroom
+node('mDoor', -690, 620); node('mIn', -690, 820); node('mCounter', -640, 800); node('mMach', -880, 880);
+chain('mDoor', 'mIn', 'mCounter'); link('mIn', 'mMach'); link('mMach', 'mCounter');
 node('pDoor', -400, 220); node('pIn', -600, 220); node('pDesk', -900, 120); node('pCell', -1200, 480);
 node('pRow', -1150, 140);
 chain('pDoor', 'pIn', 'pDesk'); link('pDesk', 'pRow'); link('pDesk', 'pCell'); link('pRow', 'pCell');
@@ -90,6 +92,7 @@ const STAFF = [
   { id: 'sf-eat1', name: 'هالة', tag: 'موظفة', ch: 5, node: 'aq0', route: ['aq0', 'ca', 'c1850', 'c1425', 'tS1', 't4', 'tL', 't3', 't2', 'c1425', 'c1850', 'ca', 'aq0'] },
   { id: 'sf-eat2', name: 'منى', tag: 'موظفة', ch: 0, node: 'aq1', pose: 'eat' },
   { id: 'sf-eat3', name: 'سامي', tag: 'موظف', ch: 2, node: 'aq2', route: ['aq2', 'ca', 'c1850', 'c1700', 'c1425', 'c1075', 'c850', 'wc', 'c850', 'c1075', 'c1425', 'c1700', 'c1850', 'ca', 'aq2'] },
+  { id: 'sf-wash', name: 'عم مجدي', tag: 'مغسلة', ch: 13, node: 'mCounter', pose: 'stand', route: ['mCounter', 'mMach', 'mCounter', 'mIn', 'mDoor', 'mIn', 'mCounter'] },
   { id: 'sf-cop', name: 'ظابط حسام', tag: 'شرطة', ch: 12, node: 'pDesk', pose: 'stand', route: ['pDesk', 'pRow', 'pDesk', 'pCell', 'pDesk', 'pIn', 'pDoor', 'pIn', 'pDesk'] },
   { id: 'sf-nurse', name: 'أ. سلمى', tag: 'تمريض', ch: 10, node: 'hRecep', pose: 'stand', route: ['hRecep', 'hWait', 'hRecep', 'hRoom', 'hBed', 'hRoom', 'hRecep'] },
   { id: 'sf-doc', name: 'د. كريم', tag: 'طبيب', ch: 11, node: 'hBed', route: ['hBed', 'hRoom', 'hCorr', 'hDoor', 'hCorr', 'hRoom', 'hBed'] },
