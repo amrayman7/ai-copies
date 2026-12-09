@@ -298,3 +298,22 @@ body.lock .maphint{opacity:0}
 .sample{white-space:pre-wrap;word-break:break-word;background:#f8f5ef;border:1px solid #e6ddcd;border-radius:10px;padding:8px 10px;font-size:13px;color:#4a443c;max-height:150px;overflow:auto;margin-top:8px;line-height:1.7}
 .panel .explain a.link{text-decoration:underline;word-break:break-all}
 .panel input[type=password],.panel input[type=text],.panel select{width:100%}
+
+/* ---------- multiplayer room layer ---------- */
+.wlk.room .wnm.amb { transform: translateY(-6px); }
+.wlk.room.me .wfig { filter: drop-shadow(0 0 0 #000); }
+.wlk.room.me .wnm.amb .nmx { color: #fff; background: #3f6b58; }
+.rbub { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -52px); max-width: 160px; padding: 5px 9px; border-radius: 10px; background: #fffdf5; color: #2a211c; font: 600 11px/1.45 system-ui, Tahoma, sans-serif; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.12); white-space: normal; }
+.rbub::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #fffdf5; }
+.rjoin { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px; background: rgba(24,20,16,.82); }
+.rcard { width: 100%; max-width: 380px; background: #f7f2e8; color: #2a211c; border-radius: 18px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,.35); font-family: system-ui, Tahoma, sans-serif; }
+.rcard h2 { margin: 0 0 8px; font-size: 20px; }
+.rcard p { margin: 0 0 14px; font-size: 13px; line-height: 1.65; color: #6b5c4a; }
+.rcard input { width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #ddd2c0; background: #fffdf9; font: inherit; font-size: 16px; }
+.rcard input:focus { outline: none; border-color: #3f6b58; }
+.rjobs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rjob { padding: 8px 12px; border-radius: 999px; border: 2px solid #ddd2c0; background: #fffdf9; color: #6b5c4a; font: inherit; font-size: 13px; }
+.rjob.on { border-color: #3f6b58; background: #e6efe9; color: #24483a; font-weight: 700; }
+.rerr { min-height: 18px; margin-top: 10px; color: #b3452f; font-size: 12px; }
+.rcard #rgo { width: 100%; margin-top: 8px; padding: 13px; border: none; border-radius: 13px; background: #3f6b58; color: #fff; font: inherit; font-size: 16px; font-weight: 700; }
+.rnote { display: block; margin-top: 12px; font-size: 11px; color: #9a8b76; }
