@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09y';
+  const BUILD = '2026-12-09z';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -672,7 +672,10 @@
     applyCam();
   }
 
+  const ICON_DRAWER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 11h16M9 8.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const ACT_ICON = {
+    'افتح الدرج': ICON_DRAWER,
+    'افتح الدولاب': ICON_DRAWER,
     'اقعد': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M5 11h14v6H5zM6 17v3M18 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     'قوم': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'اشرب مياه': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l-1.2 14a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.6 10h8.8" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
@@ -813,7 +816,7 @@
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
       const want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
-      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + ACT_ICON[want] + '</span><span>' + want + '</span>'; } }
+      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[want] || ICON_DRAWER) + '</span><span>' + want + '</span>'; } }
       else if (!actBtn.hidden) actBtn.hidden = true;
     }
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
