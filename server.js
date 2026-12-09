@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
-const { Room, memoryStore } = require('./room');
+const { Room, defaultStore } = require('./room');
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -13,7 +13,7 @@ const PUB = fs.existsSync(path.join(__dirname, 'public'))
   : path.join(__dirname, '..', 'public');
 const GEMINI = providers.get('gemini');
 let _room = null;
-const roomStore = () => (_room = _room || new Room(memoryStore()));
+const roomStore = () => (_room = _room || new Room(defaultStore()));
 
 // ---------- owner password ----------
 const OPEN_ACCESS = ['true','1','yes','on'].includes(String(process.env.OPEN_ACCESS || '').toLowerCase());

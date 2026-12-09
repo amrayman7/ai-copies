@@ -27,71 +27,109 @@ function cleanName(raw) {
   return cleanText(t).ok ? t : null;
 }
 
-// ---------- memory adapter (local dev only; serverless instances do not share it) ----------
+// ---------- stores ----------
+// memory adapter: local dev only, serverless instances do not share it
 function memoryStore() {
   const players = new Map();
   return {
     async list() { return [...players.values()]; },
     async get(id) { return players.get(id) || null; },
-    async put(p) { players.set(p.id, p); },
+    async insert(p) { players.set(p.id, p); },
+    async patch(id, f) { const p = players.get(id); if (!p) return null; Object.assign(p, f); return p; },
     async del(id) { players.delete(id); },
+    async sweep(seenBefore, textBefore) {
+      for (const [id, p] of players) {
+        if (p.seen < seenBefore) players.delete(id);
+        else if (p.text && p.textAt < textBefore) p.text = '';
+      }
+    },
   };
 }
 
+// Supabase REST adapter: one shared table, so every instance sees the same room.
+const SB_URL = (process.env.SUPABASE_URL || 'https://quxxuywhlmsrxjyurfuv.supabase.co').replace(/\/+$/, '');
+const SB_KEY = process.env.SUPABASE_KEY || 'sb_publishable_kKF9r9_hQNo-59U-bMeoZw_4bBVv8AW';
+function supabaseStore() {
+  const H = { apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY };
+  const T = SB_URL + '/rest/v1/room_players';
+  const toRow = (p) => ({ id: p.id, name: p.name, job: p.job || '', x: p.x, y: p.y, text: p.text || '', text_at: p.textAt || 0, seen: p.seen || 0 });
+  const toP = (r) => ({ id: r.id, name: r.name, job: r.job || '', x: r.x, y: r.y, text: r.text || '', textAt: r.text_at || 0, seen: r.seen });
+  const call = async (u, opt) => {
+    const r = await fetch(u, { ...opt, headers: { ...H, ...(opt && opt.headers) } });
+    if (!r.ok) throw new Error('store ' + r.status);
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
+  };
+  return {
+    async list() { return ((await call(T + '?select=*', {})) || []).map(toP); },
+    async get(id) { const a = (await call(T + '?id=eq.' + encodeURIComponent(id) + '&select=*', {})) || []; return a[0] ? toP(a[0]) : null; },
+    async insert(p) {
+      await call(T, { method: 'POST', headers: { 'content-type': 'application/json', prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([toRow(p)]) });
+    },
+    async patch(id, f) {
+      const body = {};
+      for (const [k, v] of Object.entries(f)) body[k === 'textAt' ? 'text_at' : k] = v;
+      const a = (await call(T + '?id=eq.' + encodeURIComponent(id) + '&select=*', { method: 'PATCH', headers: { 'content-type': 'application/json', prefer: 'return=representation' }, body: JSON.stringify(body) })) || [];
+      return a[0] ? toP(a[0]) : null;
+    },
+    async del(id) { await call(T + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); },
+    async sweep(seenBefore, textBefore) {
+      await call(T + '?seen=lt.' + seenBefore, { method: 'DELETE' });
+      await call(T + '?text=neq.&text_at=lt.' + textBefore, { method: 'PATCH', headers: { 'content-type': 'application/json', prefer: 'return=minimal' }, body: '{"text":""}' });
+    },
+  };
+}
+
+function defaultStore() {
+  return process.env.ROOM_STORE === 'memory' ? memoryStore() : supabaseStore();
+}
+
 class Room {
-  constructor(store) { this.store = store; this.now = () => Date.now(); }
+  constructor(store) { this.store = store; this.now = () => Date.now(); this.sweptAt = 0; }
 
   async prune() {
     const now = this.now();
-    for (const p of await this.store.list()) {
-      if (now - p.seen > TTL_MS) { await this.store.del(p.id); continue; }
-      if (p.text && now - p.textAt > TEXT_TTL_MS) { p.text = ''; await this.store.put(p); }
-    }
+    if (now - this.sweptAt < 8000) return;
+    this.sweptAt = now;
+    await this.store.sweep(now - TTL_MS, now - TEXT_TTL_MS);
   }
 
   async join({ name, job, x, y }) {
     const n = cleanName(name);
     if (!n) return { ok: false, reason: 'name' };
     const id = require('node:crypto').randomBytes(8).toString('hex');
-    const p = { id, name: n, job: JOBS.includes(job) ? job : JOBS[0], x: x || 1050, y: y || 620, text: '', textAt: 0, seen: this.now() };
-    await this.store.put(p);
+    const p = { id, name: n, job: JOBS.includes(job) ? job : JOBS[0], x: Number(x) || 1050, y: Number(y) || 620, text: '', textAt: 0, seen: this.now() };
+    await this.store.insert(p);
     return { ok: true, id: p.id, x: p.x, y: p.y, jobs: JOBS };
   }
 
   async move({ id, x, y }) {
-    const p = await this.store.get(id);
-    if (!p) return { ok: false, gone: true };
-    p.x = Math.max(0, Math.min(2500, Number(x) || 0));
-    p.y = Math.max(0, Math.min(1400, Number(y) || 0));
-    p.seen = this.now();
-    await this.store.put(p);
-    return { ok: true };
+    const p = await this.store.patch(id, {
+      x: Math.max(0, Math.min(2500, Number(x) || 0)),
+      y: Math.max(0, Math.min(1400, Number(y) || 0)),
+      seen: this.now(),
+    });
+    return p ? { ok: true } : { ok: false, gone: true };
   }
 
   async say({ id, text }) {
-    const p = await this.store.get(id);
-    if (!p) return { ok: false, gone: true };
     const c = cleanText(text);
     if (!c.ok) return { ok: false, reason: c.reason };
-    p.text = c.text; p.textAt = this.now(); p.seen = this.now();
-    await this.store.put(p);
-    return { ok: true, text: c.text };
+    const p = await this.store.patch(id, { text: c.text, textAt: this.now(), seen: this.now() });
+    return p ? { ok: true, text: c.text } : { ok: false, gone: true };
   }
 
   async ping({ id }) {
-    const p = await this.store.get(id);
-    if (!p) return { ok: false, gone: true };
-    p.seen = this.now();
-    await this.store.put(p);
-    return { ok: true };
+    const p = await this.store.patch(id, { seen: this.now() });
+    return p ? { ok: true } : { ok: false, gone: true };
   }
 
   async state(exceptId) {
     await this.prune();
-    const list = (await this.store.list()).filter(p => p.id !== exceptId)
-      .map(p => ({ id: p.id, name: p.name, job: p.job, x: p.x, y: p.y, text: p.text || '' }));
+    const list = (await this.store.list()).filter((p) => p.id !== exceptId)
+      .map((p) => ({ id: p.id, name: p.name, job: p.job, x: p.x, y: p.y, text: p.text || '' }));
     return { players: list, now: this.now() };
   }
 }
 
-module.exports = { Room, memoryStore, cleanText, cleanName, JOBS, MAX_LEN, TTL_MS, TEXT_TTL_MS };
+module.exports = { Room, memoryStore, supabaseStore, defaultStore, cleanText, cleanName, JOBS, MAX_LEN, TTL_MS, TEXT_TTL_MS };
