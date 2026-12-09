@@ -11,7 +11,16 @@
     [0, 673, 300, 14], [440, 673, 240, 14], [860, 673, 320, 14], [1250, 673, 150, 14], [1560, 673, 40, 14],
     [0, 1093, 150, 14], [300, 1093, 1300, 14],
     [1243, 0, 14, 560], [453, 680, 14, 420], [1093, 680, 14, 420], [1323, 680, 14, 420],
+    // the block outside: tower shell with its door facing us
+    [1700, 190, 460, 12], [1700, 678, 460, 12], [2148, 190, 12, 500],
+    [1700, 190, 12, 200], [1700, 500, 12, 190],
+    // kiosk body, fountain, benches, cars, bus-stop shelter
+    [1700, 760, 230, 150], [-198, 522, 76, 76],
+    [-270, 390, 68, 22], [-270, 710, 68, 22], [-118, 390, 68, 22], [-118, 710, 68, 22],
+    [1985, 930, 96, 54], [2105, 930, 96, 54], [2225, 930, 96, 54],
+    [1660, 1214, 220, 14], [1786, 1224, 10, 84],
   ];
+  const B = { x0: -284, y0: -202, x1: 2492, y1: 1598 };
   function hits(x, y) {
     for (const w of WALLS) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
@@ -52,7 +61,7 @@
       if (!hits(pos.x, ty)) pos.y = ty;
     }
     const p = resolve(pos.x, pos.y);
-    pos.x = p.x; pos.y = p.y;
+    pos.x = Math.min(B.x1, Math.max(B.x0, p.x)); pos.y = Math.min(B.y1, Math.max(B.y0, p.y));
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
@@ -233,7 +242,7 @@
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
     try { follow = 'me'; userMoved = true; } catch (e) {}
-    bindMap(); buildControls(); drawCupboard();
+    bindMap(); buildControls(); drawCupboard(); buildEdge();
     setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
@@ -493,6 +502,32 @@
     applyCam();
   }
 
+  // ---------- edge arrow: which way is the way out ----------
+  let edgeEl = null;
+  function buildEdge() {
+    if (edgeEl) return;
+    edgeEl = document.createElement('div');
+    edgeEl.className = 'redge'; edgeEl.innerHTML = '<span>➤</span>';
+    document.body.append(edgeEl);
+  }
+  function edgeTick(el) {
+    if (!edgeEl) return;
+    const inside = pos.x > 0 && pos.x < 1600 && pos.y > 0 && pos.y < 1100;
+    const cands = inside ? [[225, 1093], [1584, 342]] : [[225, 1093]];
+    let tg = cands[0], td = 1e9;
+    for (const c of cands) { const d = Math.hypot(c[0] - pos.x, c[1] - pos.y); if (d < td) { td = d; tg = c; } }
+    const r = el.getBoundingClientRect(), k = r.width / 96;
+    const sx = r.left + 48 + (tg[0] - pos.x) * k, sy = r.top + 96 + (tg[1] - pos.y) * k;
+    const W = innerWidth, H = innerHeight, m = 34;
+    const on = td > 360;
+    const cx = Math.min(W - m, Math.max(m, sx)), cy = Math.min(H - m, Math.max(m, sy));
+    const visible = Math.abs(cx - sx) < 1 && Math.abs(cy - sy) < 1;
+    if (!on || visible) { if (!edgeEl.hidden) edgeEl.hidden = true; return; }
+    const a = Math.atan2(sy - H / 2, sx - W / 2) * 180 / Math.PI;
+    edgeEl.hidden = false;
+    edgeEl.style.transform = `translate(${Math.round(cx)}px,${Math.round(cy)}px) translate(-50%,-50%) rotate(${Math.round(a)}deg)`;
+  }
+
   // ---------- loop ----------
   function loop() {
     requestAnimationFrame(loop);
@@ -525,6 +560,7 @@
       else if (!actBtn.hidden) actBtn.hidden = true;
     }
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
+    edgeTick(el);
 
     // tell the room where we are, ~12 times a second
     const now2 = performance.now();

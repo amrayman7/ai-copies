@@ -456,3 +456,11 @@ body.typing .rlogbtn { opacity: 0; pointer-events: none; }
 .top { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .top .rtopline { color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.75); font-size: 12.5px; }
 .top > * { pointer-events: none; }
+
+/* edge arrow: which way to the door */
+.redge{position:fixed;left:0;top:0;width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:70;
+  background:rgba(28,32,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.22);will-change:transform}
+.redge span{display:block;font-size:20px;line-height:1;color:#fff8e8;transform:translateX(1px)}
+.redge[hidden]{display:none}
