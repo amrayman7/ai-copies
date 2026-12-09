@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11b';
+  const BUILD = '2026-12-11c';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -321,6 +321,7 @@
     'طبق': 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M8 12a4 4 0 1 0 8 0',
     'معلقة': 'M12 3a3 3 0 0 1 0 7 3 3 0 0 1 0-7zM12 10v10',
     'جرنال': 'M4 5h12v14H4zM16 8h4v9a2 2 0 0 1-2 2h-2M7 9h6M7 13h6M7 17h4',
+    'بطاقة صعود': 'M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM8 8v10',
     'لبان': 'M8 8h8v8H8zM9 12h.01M12 12h.01M15 12h.01',
   };
   function itemIcon(name) {
@@ -390,6 +391,19 @@
   // ---------- closed buildings: a door you knock on, and a screen that opens over the city ----------
   // One screen for all of them: each building is a room description, not its own screen.
   const INTERIORS = {
+    airport: {
+      name: 'مطار النور',
+      rooms: ['صالة السفر', 'الكاونتر', 'البوابة'],
+      people: [
+        { name: 'أ. هالة', job: 'خدمة العملاء', room: 'صالة السفر', line: 'لو مسافر، الكاونتر على الشمال والبوابة بعد الجوازات.' },
+        { name: 'أ. كريم', job: 'موظف الحجز', room: 'الكاونتر', line: 'خد بطاقة الصعود، البوابة هتفتح بعد شوية.' },
+        { name: 'ظابط الجوازات', job: 'الجوازات', room: 'البوابة', line: 'بطاقتك لو سمحت. اتفضل، رحلة سعيدة.' },
+      ],
+      shelves: [
+        { name: 'كاونتر الحجز', room: 'الكاونتر', items: ['بطاقة صعود'] },
+        { name: 'كشك المجلات', room: 'صالة السفر', items: ['جرنال'] },
+      ],
+    },
     'kiosk-sayed': {
       name: 'كشك عم سيد',
       rooms: ['الكشك'],

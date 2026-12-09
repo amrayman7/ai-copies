@@ -671,6 +671,33 @@ function drawScene(cv, sheet) {
   R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
   R(1082, -F, 136, 4, '#8f6a4f');
 
+  // ---------- the airport, on the far side of the street east of the shop ----------
+  const APX = 3300, APY = 1620, APW = 1080, APH = 310;
+  // apron with a plane standing on it, west of the terminal
+  R(3000, APY + 10, 300, APH - 20, '#c9ced2'); fillPat(3000, APY + 10, 300, APH - 20, '#c9ced2', '#bcc2c6', 24, 'grid');
+  R(3040, APY + 90, 200, 34, '#eef2f4'); R(3040, APY + 90, 200, 7, '#d3dade');
+  R(3040, APY + 124, 170, 8, '#d3dade');
+  R(3210, APY + 60, 44, 40, '#eef2f4'); R(3224, APY + 34, 18, 28, '#c0503f');
+  R(3080, APY + 96, 54, 18, '#b6bcb8'); R(3080, APY + 128, 54, 12, '#b6bcb8');
+  for (let i = 0; i < 5; i++) R(3052 + i * 34, APY + 100, 14, 8, '#9fd0e0');
+  for (let i = 0; i < 3; i++) R(3060 + i * 70, APY + 200, 44, 5, '#e0b64a');
+  // the terminal: glass front, sign over the door, control tower at the east end
+  R(APX - 12, APY - 12, APW + 24, APH + 24, C.shade);
+  R(APX, APY, APW, APH, C.out); R(APX + 10, APY + 10, APW - 20, APH - 20, '#d7dde0');
+  for (let i = 0; i < 11; i++) winRect(ctx, ax, ay, APX + 34 + i * 92, APY + 16, 68, 42);
+  R(APX + 10, APY + 62, APW - 20, 8, '#b6bcb8');
+  R(APX + 380, APY - 40, 320, 38, C.out); R(APX + 388, APY - 32, 304, 24, '#2f4a3a');
+  R(APX + 406, APY - 26, 190, 5, '#f2e7cf'); R(APX + 406, APY - 17, 130, 4, '#e0b64a');
+  LIVE.push({ k: 'screen', x: APX + 388, y: APY - 32, w: 304, h: 24 });
+  R(APX + 500, APY + 6, 108, 56, C.out); R(APX + 506, APY + 12, 48, 44, '#9fd0e0'); R(APX + 558, APY + 12, 44, 44, '#9fd0e0');
+  R(APX + 500, APY + 58, 108, 8, '#b6bcb8');
+  R(APX + 940, APY - 130, 96, 150, C.out); R(APX + 948, APY - 122, 80, 134, '#cfd6d9');
+  R(APX + 930, APY - 176, 116, 52, C.out); R(APX + 938, APY - 168, 100, 36, '#9fd0e0');
+  R(APX + 938, APY - 168, 100, 8, '#cfd6d9');
+  R(APX + 40, APY + 90, 300, 8, '#c2c8cb');
+  for (let i = 0; i < 9; i++) R(APX + 60 + i * 32, APY + 118, 20, 34, '#b6bcb8');
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'airport', name: 'مطار النور', x: APX + 554, y: APY + 12 });
+
   // ---------- more furniture, so every room has something to sit on, open or lean against ----------
   // university lobby: a waiting corner, a water cooler and plants
   box(2856, 838, 190, 46, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
