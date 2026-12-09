@@ -94,6 +94,7 @@ function drawScene(cv, sheet) {
   bollard(126, 1330); bollard(344, 1330);
   R(356, 1252, 8, 82, '#4a4f4e'); R(348, 1226, 24, 34, C.out); R(351, 1229, 18, 28, '#2f3332');
   R(355, 1233, 10, 8, '#c0503f'); R(355, 1243, 10, 8, '#e0b64a'); R(355, 1253, 10, 8, '#5f9a63');
+  LIVE.push({ k: 'light', x: 355, y: 1233, w: 10, h: 28 });
   // the block opposite: a tower with a shopfront at street level
   const tx = 96, ty = 1650;
   R(tx - 10, ty - 10, 486, 330, C.shade);
