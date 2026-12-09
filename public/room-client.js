@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10i';
+  const BUILD = '2026-12-10j';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -821,6 +821,7 @@
       const el = document.querySelector('[data-staff="' + id + '"]'); if (!el) continue;
       const q = readXY(el); if (!q) continue;
       if (Math.hypot(q.x - pos.x, q.y - pos.y) > 95) continue;
+      if (now < (bubbleHold.get(id) || 0)) continue;
       if (now - (askedAt.get(id) || 0) < 180000) continue;
       askedAt.set(id, now);
       showQa(id, el, QUESTIONS[id]);
