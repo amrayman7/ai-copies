@@ -27,3 +27,18 @@ moderation to run server-side in a Postgres trigger instead of trusting the clie
 ## Layout fixes requested
 - name pill and bubble each get their own vertical space, no overlap between characters
 - floor fills the phone screen (camera fit + zoom for tall viewports)
+
+## Integration points found in the existing code (read before editing)
+- public/app.js
+  - makeActor(c) / moveActor(c) / actorLayer: create and walk a figure along NODES/EDGES; reuse
+    for remote players by giving each remote a pseudo-copy {id, slot, location} and driving its
+    position from the room state instead of the walking graph.
+  - walkerSVG(look(id), ch) + sprPos(ch, dir, f): the sprite art; dir from movement delta.
+  - initStaff() / staffEls / staffAt(el, x, y): the existing ambient staff — this is where the
+    virtual characters' greeting behaviour goes (proximity check in the same loop that moves them).
+  - camFollow(x, y) / goFit(): camera; for the phone layout use a fit that covers the viewport height.
+  - applyPose(el, pose) + POSEART: furniture poses, reusable for NPCs at the cooler, printer, pantry.
+- public/world.js: WORLD 1600x1160, PLACES, NODES/EDGES walking graph, SLOTS, LABELS, SPOTS by room.
+- server.js: single http handler exported for serverless (module.exports = handler). Room routes
+  go next to the other /api/* routes; room.js is already written and tested.
+- Deploy: ai-copies is Git-linked, so pushing to main deploys. No dashboard step, no Vercel code.
