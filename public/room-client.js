@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11w';
+  const BUILD = '2026-12-11x';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -649,7 +649,7 @@
     sign.className = 'rlabel rsign';
     sign.textContent = r.name;
     sign.style.cssText = 'left:' + (r.w / 2 - 60) + 'px;top:-62px;z-index:4000';
-    return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
+    return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: () => targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
   }
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
