@@ -485,6 +485,9 @@
     }
     else if (!document.querySelector('.rjoin')) joinModal();
   }
+  // small read-only hook so the room can be inspected while testing
+  window.__room = { rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+
   orientationBits();
   addEventListener('resize', fitLayout);
   addEventListener('orientationchange', () => setTimeout(fitLayout, 200));
