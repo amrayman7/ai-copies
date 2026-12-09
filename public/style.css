@@ -492,10 +492,12 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 .rqa button:active { background: #ece3d2; }
 
 /* drawers, cupboards and what you carry */
-.rbag { position: fixed; top: 12px; left: 12px; z-index: 8600; width: 52px; height: 52px; border-radius: 50%;
-  border: 0; background: rgba(28,24,20,.62); color: #f3ead9; display: grid; place-items: center; cursor: pointer;
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.rbag .rbagi svg { width: 22px; height: 22px; display: block; }
+.rbag { position: fixed; z-index: 8600; width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
+  top: calc(130px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); left: auto;
+  border: 1px solid rgba(255,255,255,.26); background: rgba(28,32,30,.62); color: #fff8e8;
+  display: grid; place-items: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rbag .rbagi svg { width: 26px; height: 26px; display: block; }
 .rbag .rbagc { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; border-radius: 10px;
   background: #d9a24a; color: #2a2118; font: 700 12px/20px system-ui; text-align: center; padding: 0 4px; }
 .rcnt { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 8700; width: min(320px, 86vw);
@@ -533,3 +535,13 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 .rtrain{position:absolute;left:0;top:0;width:44px;height:396px;pointer-events:none;will-change:transform}
 .rtc{position:absolute;left:2px;width:40px;height:88px;background:#e8e2d1;border:2px solid #6b6558;border-radius:6px;box-shadow:0 5px 9px rgba(0,0,0,.25)}
 .rtc i{position:absolute;left:8px;width:22px;height:16px;background:#a8d8ea;border:2px solid #6d94a3;border-radius:2px}
+
+/* what you carry, and what is in a drawer: tiles with a drawing, not a list of words */
+.rcnt .ritem { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  width: 76px; padding: 9px 4px 7px; border: 1.5px solid #e6dbc9; border-radius: 13px; background: #fffdf7;
+  color: #2c241c; font: 600 11px system-ui, Tahoma, sans-serif; }
+.rcnt .ritem:active { background: #f1e9da; }
+.rcnt .ritem .rico { color: #3f6b58; }
+.rcnt .ritem .rico svg { width: 26px; height: 26px; display: block; }
+.rcnt .ritem .rnm { font-size: 11px; line-height: 1.2; text-align: center; }
+.rcnt .ritem .rc { position: absolute; top: 4px; inset-inline-end: 5px; font: 700 10px system-ui; color: #8a7659; }

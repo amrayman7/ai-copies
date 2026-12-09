@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10r';
+  const BUILD = '2026-12-10s';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -194,7 +194,7 @@
   function trainTick(now) {
     const d = trainEl();
     const y = -980 + ((now / 1000 * 78) % 3050);
-    d.style.transform = 'translate3d(' + Math.round(2462 - 48) + 'px,' + Math.round(y - 96) + 'px,0)';
+    d.style.transform = 'translate3d(' + Math.round(2462 - 26) + 'px,' + Math.round(y - 96) + 'px,0)';
     d.style.zIndex = '2';
   }
   function placeCar(x, y) {
@@ -226,6 +226,28 @@
   const saveInv = () => { try { localStorage.setItem('room-inv', JSON.stringify(INV)); localStorage.setItem('room-boxes', JSON.stringify(BOXES)); } catch (e) {} };
   const invCount = () => Object.keys(INV).reduce((n, k) => n + INV[k], 0);
 
+  const ICON_PATHS = {
+    'قلم': 'M4 20l1-4 11-11 3 3-11 11zM14 6l3 3',
+    'ورقة': 'M6 3h9l4 4v14H6zM15 3v4h4',
+    'مشبك ورق': 'M8 12V8a4 4 0 0 1 8 0v8a3 3 0 0 1-6 0V9',
+    'بسكوتة': 'M12 3a9 9 0 1 0 9 9 4 4 0 0 1-5-5 9 9 0 0 0-4-4zM9 10h.01M13 13h.01M9 15h.01',
+    'شاي': 'M5 8h11v6a5 5 0 0 1-11 0zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2',
+    'كوباية': 'M6 7h10l-1 12H7z',
+    'ملف': 'M3 7h7l2 2h9v10H3z',
+    'ختم': 'M8 20h8M7 17h10l-1-3H8zM10 14V7a2 2 0 1 1 4 0v7',
+    'مفتاح': 'M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 13l-7 7M6 18l2 2',
+    'سكينة': 'M4 20l9-9 3 3-9 9zM13 11l4-7 3 3-4 4',
+    'طبق': 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M8 12a4 4 0 1 0 8 0',
+    'معلقة': 'M12 3a3 3 0 0 1 0 7 3 3 0 0 1 0-7zM12 10v10',
+  };
+  function itemIcon(name) {
+    const d = ICON_PATHS[name] || 'M4 8l8-4 8 4v10l-8 4-8-4z';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  }
+  function itemTile(name, n) {
+    return '<span class="rico">' + itemIcon(name) + '</span><span class="rnm">' + esc(name) + '</span>'
+      + (n ? '<span class="rc">×' + n + '</span>' : '');
+  }
   let cntEl = null, bagEl = null;
   function closeContainer() { if (cntEl) { cntEl.remove(); cntEl = null; } }
   function drawBag() {
@@ -249,7 +271,7 @@
       list.innerHTML = items.length ? '' : '<p class="rempty">فاضي.</p>';
       items.forEach((it, i) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.textContent = it;
+        b.type = 'button'; b.className = 'ritem'; b.innerHTML = itemTile(it, 0);
         b.onclick = () => { items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag(); };
         list.append(b);
       });
@@ -268,7 +290,7 @@
     if (!names.length) list.innerHTML = '<p class="rempty">مفيش حاجة. افتح درج وخد اللي فيه.</p>';
     names.forEach((n) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.innerHTML = esc(n) + ' <i>×' + INV[n] + '</i>';
+      b.type = 'button'; b.className = 'ritem'; b.innerHTML = itemTile(n, INV[n]);
       b.onclick = () => {
         INV[n]--; if (INV[n] <= 0) delete INV[n];
         saveInv();
