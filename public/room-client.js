@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09z';
+  const BUILD = '2026-12-10a';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -241,6 +241,51 @@
     document.body.append(cntEl);
     drawBag();
   }
+  // ---------- quests: a real thing to do, given by a person, finished in the world ----------
+  const QUESTS = [
+    { id: 'q1', from: 'sf-guard', title: 'وصّل الورقة لمكتب المدير', hint: 'مكتب المدير في آخر الممر الشمالي', tx: 1075, ty: 250, r: 80 },
+    { id: 'q2', from: 'sf-eat1', title: 'هات كوباية شاي من البانتري', hint: 'البانتري ورا الممر اللي في النص', tx: 866, ty: 330, r: 80 },
+    { id: 'q3', from: 'sf-clean', title: 'روح شوف غرفة الأمن وصلّح الكرسي', hint: 'غرفة الأمن على يمين المبنى', tx: 1950, ty: 846, r: 90 },
+  ];
+  const QS = loadJSON('room-quests', {});
+  const saveQ = () => { try { localStorage.setItem('room-quests', JSON.stringify(QS)); } catch (e) {} };
+  let qEl = null;
+  function drawQuestChip() {
+    const act = QUESTS.filter((q) => QS[q.id] === 'active');
+    if (!qEl) {
+      qEl = document.createElement('div');
+      qEl.className = 'rq';
+      document.body.append(qEl);
+    }
+    qEl.hidden = act.length === 0;
+    if (act.length) qEl.innerHTML = '<b>مهمة</b><span>' + esc(act[0].title) + '</span><i>' + esc(act[0].hint) + '</i>';
+  }
+  function offerQuest(id) {
+    const q = QUESTS.find((x) => x.from === id);
+    if (!q || QS[q.id]) return false;
+    QS[q.id] = 'active';
+    saveQ();
+    drawQuestChip();
+    const el = document.querySelector('[data-staff="' + id + '"]');
+    if (el) bubble(el, 'خد المهمة: ' + q.title, 6000);
+    return true;
+  }
+  function questTick() {
+    if (!pos) return;
+    for (const q of QUESTS) {
+      if (QS[q.id] !== 'active') continue;
+      if (Math.hypot(q.tx - pos.x, q.ty - pos.y) < q.r) {
+        QS[q.id] = 'done';
+        saveQ();
+        drawQuestChip();
+        const meEl = els.get('me');
+        if (meEl) bubble(meEl, 'خلصت المهمة: ' + q.title, 5000);
+        const from = document.querySelector('[data-staff="' + q.from + '"]');
+        if (from) setTimeout(function () { bubble(from, 'تسلم إيدك، شكرًا.', 4500); }, 1200);
+      }
+    }
+  }
+  setInterval(questTick, 500);
   function mergeSeats() {
     if (seatsReady || !window.ART_SEATS) return;
     seatsReady = true;
@@ -920,6 +965,7 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest?.('.wlk.amb[data-staff]');
     if (!el) return;
+    if (offerQuest(el.dataset.staff)) return;
     const meEl = els.get('me');
     if (meEl) faceToward(el, readXY(meEl));
     bubble(el, nextLine(el.dataset.staff), 6000);
