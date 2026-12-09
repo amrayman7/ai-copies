@@ -658,6 +658,31 @@ function drawScene(cv, sheet) {
   R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');
   R(1082, -F, 136, 4, '#8f6a4f');
 
+  // ---------- more furniture, so every room has something to sit on, open or lean against ----------
+  // university lobby: a waiting corner, a water cooler and plants
+  box(2856, 838, 190, 46, '#dcbd8c', { top: '#e9cf9f', bot: '#b08a61' });
+  chair(2880, 800); chair(2950, 800); chair(3010, 800);
+  chair(2880, 930, C.green, C.greenD, C.greenL); chair(2950, 930, C.green, C.greenD, C.greenL);
+  box(2986, 300, 52, 84, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
+  R(2996, 312, 32, 30, '#9fd0e0'); R(2996, 350, 32, 22, '#8fb8c8');
+  plant(2734, 620); plant(3024, 968); plant(2734, 980);
+  // hospital waiting room: another row, a side table and plants
+  for (let i = 0; i < 4; i++) chair(2860 + i * 70, -470);
+  box(2900, -500, 180, 42, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
+  box(2740, -820, 66, 58, '#b9c2c0', { top: '#cfd8d6', bot: '#8f9694' });
+  R(2748, -812, 50, 26, '#3d4548'); R(2754, -806, 38, 14, '#9fd0e0');
+  plant(2740, -470); plant(3140, -450);
+  // laundry: somewhere to wait, and a table to fold on
+  bench(-800, 1040); box(-880, 1090, 200, 46, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
+  plant(-600, 760); plant(-980, 700);
+  // the park: two more benches along the crossing path, a bin each side
+  bench(3100, -20); bench(3560, -20);
+  R(3140, 20, 34, 52, C.out); R(3146, 26, 22, 40, '#8b9a6b'); R(3140, 16, 34, 10, C.out);
+  R(3600, 20, 34, 52, C.out); R(3606, 26, 22, 40, '#8b9a6b'); R(3600, 16, 34, 10, C.out);
+  // a few chairs on the street outside the office, where people wait for a car
+  chair(1120, 1290, C.green, C.greenD, C.greenL); chair(1180, 1290, C.green, C.greenD, C.greenL);
+  plant(1080, 1270); plant(1220, 1270);
+
   // metro line on a viaduct east of the office, crossing the street on a bridge
   const VX = 2456, VW = 56;
   R(VX + 8, EXT.y, VW, EXT.h, 'rgba(58,48,38,.10)');
