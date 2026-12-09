@@ -786,10 +786,11 @@ function drawScene(cv, sheet, sheet2) {
   }
 }
 
-// ---------- real interior scenes: a room the player walks around inside, drawn in the same engine ----------
-// A room is data: its rect, its walls, its door, and the furniture in it. One renderer draws all of them.
-function makeRoomScene(spec) {
-  const PAD = 40;
+// ---------- interior scenes: a room the player walks around inside, drawn in the same engine ----------
+// A room is data: its rect, its doors, the furniture in it. One renderer draws all of them and returns the
+// collision boxes and door positions it actually drew, so the physics and the art can never drift apart.
+function buildRoomScene(spec) {
+  const PAD = 44;
   const x0 = spec.x - PAD, y0 = spec.y - PAD, W = spec.w + PAD * 2, H = spec.h + PAD * 2;
   const cv = document.createElement('canvas');
   cv.width = Math.round(W / PX); cv.height = Math.round(H / PX); cv.className = 'plan rplan';
@@ -797,22 +798,53 @@ function makeRoomScene(spec) {
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const AX = (x) => Math.round((x - x0) / PX), AY = (y) => Math.round((y - y0) / PX);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; const X = AX(x), Y = AY(y); ctx.fillRect(X, Y, Math.max(1, AX(x + w) - X), Math.max(1, AY(y + h) - Y)); };
-  const T = 40;
-  R(x0, y0, W, H, C.walkD);
-  for (let yy = 0; yy < spec.h; yy += T) for (let xx = 0; xx < spec.w; xx += T) {
-    const on = ((xx / T) + (yy / T)) % 2 === 0;
-    R(spec.x + xx, spec.y + yy, Math.min(T, spec.w - xx), Math.min(T, spec.h - yy), on ? (spec.floor || C.tile) : (spec.floor2 || C.tileD));
+  R(x0, y0, W, H, '#1d1915');
+  // floor: the office palette, laid as real tiles with grout instead of a raw checkerboard
+  const T = 48;
+  const floorC = spec.floor || C.tile, floorD = spec.floor2 || C.tileD;
+  R(spec.x, spec.y, spec.w, spec.h, floorC);
+  for (let xx = spec.x; xx < spec.x + spec.w; xx += T) for (let yy = spec.y; yy < spec.y + spec.h; yy += T) {
+    if ((((xx - spec.x) / T) + ((yy - spec.y) / T)) % 2 !== 0) continue;
+    R(xx, yy, Math.min(T, spec.x + spec.w - xx), Math.min(T, spec.y + spec.h - yy), floorD);
   }
+  for (let xx = spec.x + T; xx < spec.x + spec.w; xx += T) R(xx - 1, spec.y, 2, spec.h, 'rgba(120,100,70,.10)');
+  for (let yy = spec.y + T; yy < spec.y + spec.h; yy += T) R(spec.x, yy - 1, spec.w, 2, 'rgba(120,100,70,.10)');
   const wl = spec.wall || 26;
-  const door = spec.door || { x: spec.x + spec.w / 2 - 70, w: 140 };
+  const doors = spec.doors || [{ side: 's', at: 0.5 }];
+  // where each door actually is, in the same order the room data lists them
+  const gaps = doors.map((d) => {
+    const gw = d.w || 150;
+    const horiz = d.side === 'n' || d.side === 's';
+    const span = horiz ? spec.w : spec.h;
+    const base = horiz ? spec.x : spec.y;
+    const mid = base + (d.at == null ? 0.5 : d.at) * span;
+    const a = mid - gw / 2, b = mid + gw / 2;
+    const cx = horiz ? mid : (d.side === 'w' ? spec.x - wl : spec.x + spec.w);
+    const cy = horiz ? (d.side === 'n' ? spec.y - wl : spec.y + spec.h) : mid;
+    return { side: d.side, a: a, b: b, cx: cx, cy: cy };
+  });
   const block = (x, y, w, h) => { R(x, y, w, h, C.out); R(x + 3, y + 3, w - 6, h - 6, spec.wallC || C.cap); R(x + 3, y + 3, w - 6, 7, spec.wallL || C.capL); };
-  block(spec.x - wl, spec.y - wl, spec.w + wl * 2, wl);
-  block(spec.x - wl, spec.y, wl, spec.h);
-  block(spec.x + spec.w, spec.y, wl, spec.h);
-  block(spec.x - wl, spec.y + spec.h, door.x - (spec.x - wl), wl);
-  block(door.x + door.w, spec.y + spec.h, spec.x + spec.w + wl - (door.x + door.w), wl);
-  R(door.x, spec.y + spec.h, door.w, wl, spec.floor || C.tile);
-  R(door.x + 8, spec.y + spec.h + wl - 13, door.w - 16, 9, C.out2);
+  const walls = [];
+  const sides = {
+    n: { a0: spec.x - wl, a1: spec.x + spec.w + wl, rect: (a, b) => [a, spec.y - wl, b - a, wl] },
+    s: { a0: spec.x - wl, a1: spec.x + spec.w + wl, rect: (a, b) => [a, spec.y + spec.h, b - a, wl] },
+    w: { a0: spec.y, a1: spec.y + spec.h, rect: (a, b) => [spec.x - wl, a, wl, b - a] },
+    e: { a0: spec.y, a1: spec.y + spec.h, rect: (a, b) => [spec.x + spec.w, a, wl, b - a] },
+  };
+  for (const key of ['n', 's', 'w', 'e']) {
+    const S = sides[key];
+    const gs = gaps.filter((g) => g.side === key).sort((p, q) => p.a - q.a);
+    let cur = S.a0;
+    for (const g of gs) {
+      if (g.a > cur) { const r = S.rect(cur, g.a); block(r[0], r[1], r[2], r[3]); walls.push(r); }
+      if (key === 'n') R(g.a, spec.y - wl, g.b - g.a, wl, floorC);
+      if (key === 's') R(g.a, spec.y + spec.h, g.b - g.a, wl, floorC);
+      if (key === 'w') R(spec.x - wl, g.a, wl, g.b - g.a, floorC);
+      if (key === 'e') R(spec.x + spec.w, g.a, wl, g.b - g.a, floorC);
+      cur = Math.max(cur, g.b);
+    }
+    if (cur < S.a1) { const r = S.rect(cur, S.a1); block(r[0], r[1], r[2], r[3]); walls.push(r); }
+  }
   const box3 = (x, y, w, h, base, top, edge) => { R(x, y, w, h, edge); R(x + 2, y + 2, w - 4, h - 4, base); R(x + 2, y + 2, w - 4, Math.max(3, h * 0.22), top); };
   for (const f of (spec.furn || [])) {
     const k = f.kind;
@@ -829,10 +861,13 @@ function makeRoomScene(spec) {
     else if (k === 'fridge') { box3(f.x, f.y, f.w, f.h, C.metalL, C.metal, C.out); R(f.x + f.w - 10, f.y + 14, 4, f.h * 0.35, C.metalD); R(f.x + 8, f.y + f.h * 0.45, f.w - 16, 3, C.metalD); }
     else if (k === 'crate') { box3(f.x, f.y, f.w, f.h, '#c99a63', '#dcb27e', C.out); R(f.x + 6, f.y + 6, f.w - 12, 3, C.out2); }
     else if (k === 'desk') { box3(f.x, f.y, f.w, f.h, C.deskW, C.deskT, C.out); R(f.x + 12, f.y + 10, 34, 22, C.darkL); R(f.x + 14, f.y + 12, 30, 18, C.screen); }
+    else if (k === 'bed') { box3(f.x, f.y, f.w, f.h, '#d9cbb2', '#efe6d4', C.out); R(f.x + 6, f.y + 8, f.w - 12, f.h * 0.34, '#f7f2e8'); }
+    else if (k === 'stair') { for (let i = 0; i < 6; i++) R(f.x + i * (f.w / 6), f.y + f.h - (i + 1) * (f.h / 6), f.w / 6, f.h / 6, i % 2 ? '#cfc3ab' : '#ddd2ba'); }
   }
-  return cv;
+  return { canvas: cv, walls: walls, doors: gaps };
 }
-window.makeRoomScene = makeRoomScene;
+window.buildRoomScene = buildRoomScene;
+
 
 function makePlan() {
   const cv = document.createElement('canvas');

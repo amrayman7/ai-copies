@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11s';
+  const BUILD = '2026-12-11t';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -49,6 +49,11 @@
   }
   const B = { x0: -1484, y0: -968, x1: 4400, y1: 1598 };
   function hits(x, y) {
+    const sc0 = STACK[STACK.length - 1];
+    if (sc0 && sc0.npcs) for (const n of sc0.npcs) {
+      const dx = x - n.x, dy = y - n.y, rr = R + n.r;
+      if (dx * dx + dy * dy < rr * rr) return true;
+    }
     for (const w of wallsAll()) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
@@ -127,6 +132,8 @@
   // where we are goes out on a wall clock, so a tab that throttles frames still reports steadily
   function sendPos() {
     if (!me || !pos || !RT.ready) return;
+    // inside a building the player stands in the room's own coordinates; the street only hears the city position
+    if (typeof STACK !== 'undefined' && STACK.length > 1) return;
     const now = performance.now();
     const moved = lastSentX === null || Math.abs(pos.x - lastSentX) > 0.4 || Math.abs(pos.y - lastSentY) > 0.4;
     if (!moved && now - lastSentT < 600) return;
@@ -490,71 +497,74 @@
       }
     }, 200);
   }
-  // ---------- real interior scenes: you walk around inside the building, in the same engine ----------
-  // A building interior is data: a rect, a door, furniture that is also the thing you interact with, people.
-  // One renderer (pixel.js makeRoomScene) draws every room; the city canvas is hidden while you are inside.
-  const ROOM_AT = { x: -1420, y: 1280 };   // a far corner of the world extent, so city and room never overlap
-  const ROOMS = {
+  // ---------- scenes: one shape for the city and for every interior ----------
+  // A scene owns its coordinate space, its walls, its targets, its people and the systems that run in it.
+  // Entering pushes a scene; leaving pops it. Nothing outside a scene knows where a room sits.
+  const cityClamp = window.clampCam;
+  const cityScene = {
+    id: 'city', kind: 'city', systems: ['quests', 'wash', 'train', 'cars', 'doors', 'live'],
+    walls: () => wallsAll(), targets: () => FURN, npcs: [],
+  };
+  const STACK = [cityScene];
+  const activeScene = () => STACK[STACK.length - 1];
+  const inCity = () => activeScene().kind === 'city';
+  const sceneHas = (id) => (activeScene().systems || []).indexOf(id) >= 0;
+
+  // a building is a graph of rooms; a door is an exit that pushes the next room instead of popping to the city
+  const BUILDINGS = {
     'shop-noor': {
-      name: 'سوق النور', w: 860, h: 560, sign: 'سوق النور',
-      floor: '#efe7d6', floor2: '#e3d8c2',
-      furn: [
-        { kind: 'rug', lx: 250, ly: 250, w: 300, h: 170 },
-        { kind: 'shelf', lx: 90, ly: 26, w: 150, h: 146, id: 'rm-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف البسكوت والشاي', items: ['بسكوتة', 'شاي', 'بسكوتة'] },
-        { kind: 'shelf', lx: 262, ly: 26, w: 150, h: 146, id: 'rm-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'ورقة', 'ملف'] },
-        { kind: 'shelf', lx: 434, ly: 26, w: 150, h: 146, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'جرايد ولبان', items: ['جرنال', 'لبان'] },
-        { kind: 'fridge', lx: 630, ly: 26, w: 110, h: 150, id: 'rm-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-        { kind: 'counter', lx: 700, ly: 250, w: 130, h: 220, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
-        { kind: 'table', lx: 330, ly: 300, w: 130, h: 60 },
-        { kind: 'chair', lx: 350, ly: 372, w: 40, h: 40 },
-        { kind: 'chair', lx: 410, ly: 372, w: 40, h: 40 },
-        { kind: 'crate', lx: 140, ly: 430, w: 74, h: 62, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
-        { kind: 'crate', lx: 226, ly: 452, w: 74, h: 62, say: 'الصندوق ده لسه مقفول، هيتفك بكرة.' },
-        { kind: 'plant', lx: 44, ly: 400, w: 40, h: 46 },
-        { kind: 'plant', lx: 800, ly: 480, w: 40, h: 46 },
-      ],
-      people: [
-        { name: 'عم صابر', job: 'صاحب السوق', lx: 762, ly: 196, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
-        { name: 'أم خليل', job: 'زبونة', lx: 246, ly: 300, say: 'محتاجة بسكوتة للعيال، ومش عارفة الرف فين.' },
-      ],
+      name: 'سوق النور', start: 'hall',
+      rooms: {
+        hall: {
+          name: 'صالة السوق', w: 860, h: 560, floor: '#efe7d6', floor2: '#e3d8c2',
+          doors: [{ side: 's', at: 0.5 }, { side: 'w', at: 0.7, to: 'store', label: 'المخزن' }],
+          furn: [
+            { kind: 'rug', x: 250, y: 250, w: 300, h: 170 },
+            { kind: 'shelf', x: 90, y: 26, w: 150, h: 146, id: 'rm-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف البسكوت والشاي', items: ['بسكوتة', 'شاي', 'بسكوتة'] },
+            { kind: 'shelf', x: 262, y: 26, w: 150, h: 146, id: 'rm-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'ورقة', 'ملف'] },
+            { kind: 'shelf', x: 434, y: 26, w: 150, h: 146, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'جرايد ولبان', items: ['جرنال', 'لبان'] },
+            { kind: 'fridge', x: 630, y: 26, w: 110, h: 150, id: 'rm-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'counter', x: 700, y: 268, w: 130, h: 210, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
+            { kind: 'table', x: 330, y: 300, w: 130, h: 60 },
+            { kind: 'chair', x: 350, y: 372, w: 40, h: 40 },
+            { kind: 'chair', x: 410, y: 372, w: 40, h: 40 },
+            { kind: 'crate', x: 140, y: 430, w: 74, h: 62, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
+            { kind: 'crate', x: 226, y: 452, w: 74, h: 62, say: 'الصندوق ده لسه مقفول، هيتفك بكرة.' },
+            { kind: 'plant', x: 44, y: 236, w: 40, h: 46 },
+            { kind: 'plant', x: 800, y: 490, w: 40, h: 46 },
+          ],
+          people: [
+            { name: 'عم صابر', job: 'صاحب السوق', x: 764, y: 232, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+            { name: 'أم خليل', job: 'زبونة', x: 246, y: 300, say: 'محتاجة بسكوتة للعيال، ومش عارفة الرف فين.' },
+          ],
+        },
+        store: {
+          name: 'مخزن السوق', w: 560, h: 420, floor: '#e7ddc9', floor2: '#dbceb4',
+          doors: [{ side: 'e', at: 0.7, to: 'hall', label: 'الصالة' }],
+          furn: [
+            { kind: 'crate', x: 90, y: 90, w: 80, h: 66, say: 'الكرتونة دي فيها معلبات.' },
+            { kind: 'crate', x: 186, y: 90, w: 80, h: 66, say: 'دي بضاعة الشهر الجاي.' },
+            { kind: 'crate', x: 90, y: 178, w: 80, h: 66, say: 'مفيش حاجة هنا، فاضية.' },
+            { kind: 'shelf', x: 300, y: 60, w: 150, h: 146, id: 'rm-st1', box: 'pantry', label: 'افتح الرف', label2: 'رف المخزن', items: ['ملف', 'ختم', 'ورقة'] },
+            { kind: 'plant', x: 40, y: 330, w: 40, h: 46 },
+          ],
+          people: [
+            { name: 'وليد', job: 'عامل المخزن', x: 300, y: 280, say: 'الكراتين اللي وصلت النهاردة لسه بتتفك، خد منها براحتك.' },
+          ],
+        },
+      },
     },
   };
-  let ROOM = null, roomFrom = null, roomEl = null, roomPeople = [];
-  function roomSpec(id) {
-    const R0 = ROOMS[id]; if (!R0) return null;
-    const spec = { name: R0.name, x: ROOM_AT.x, y: ROOM_AT.y, w: R0.w, h: R0.h, floor: R0.floor, floor2: R0.floor2, sign: R0.sign, furn: [] };
-    spec.furn = (R0.furn || []).map((f) => Object.assign({}, f, { x: ROOM_AT.x + f.lx, y: ROOM_AT.y + f.ly }));
-    return spec;
-  }
-  function enterRoom(id) {
-    const spec = roomSpec(id);
-    if (!spec) { openInterior(id); return; }
-    closeInterior(); closeContainer();
-    roomFrom = { x: pos.x, y: pos.y, k: cam.k };
-    roomEl = window.makeRoomScene(spec);
-    const world = document.querySelector('.world');
-    if (world) world.append(roomEl);
-    const city = document.querySelector('.plan:not(.rplan)');
-    if (city) city.style.visibility = 'hidden';
-    const mapEl2 = document.querySelector('.map');
-    if (mapEl2) mapEl2.classList.add('inroom');
-    const wl = 26;
-    const door = spec.door || { x: spec.x + spec.w / 2 - 70, w: 140 };
-    const walls = [
-      [spec.x - wl, spec.y - wl, spec.w + wl * 2, wl],
-      [spec.x - wl, spec.y, wl, spec.h],
-      [spec.x + spec.w, spec.y, wl, spec.h],
-      [spec.x - wl, spec.y + spec.h, door.x - (spec.x - wl), wl],
-      [door.x + door.w, spec.y + spec.h, spec.x + spec.w + wl - (door.x + door.w), wl],
-    ];
-    // furniture you cannot walk through: shelves, counters, tables, the fridge, crates
-    const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1 };
-    for (const f of spec.furn) {
-      if (!SOLID[f.kind]) continue;
-      walls.push([f.x + 3, f.y + f.h * 0.22, f.w - 6, f.h * 0.78]);
-    }
+  const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
+
+  function buildRoom(bid, rid) {
+    const b = BUILDINGS[bid], r = b.rooms[rid];
+    if (!r) return null;
+    const built = window.buildRoomScene({ x: 0, y: 0, w: r.w, h: r.h, floor: r.floor, floor2: r.floor2, furn: r.furn, doors: r.doors });
+    const walls = built.walls.slice();
+    for (const f of (r.furn || [])) if (SOLID[f.kind]) walls.push([f.x + 3, f.y + f.h * 0.22, f.w - 6, f.h * 0.78]);
     const targets = [];
-    for (const f of spec.furn) {
+    for (const f of (r.furn || [])) {
       if (f.box) {
         if (!BOXES[f.id]) BOXES[f.id] = (f.items || ['قلم']).slice();
         targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label || 'افتح', label2: f.label2 || 'الرف', x: f.x + f.w / 2, y: f.y + f.h - 16 });
@@ -562,46 +572,85 @@
       if (f.kind === 'chair') targets.push({ id: 'rmc' + targets.length, kind: 'sit', label: 'اقعد', x: f.x + f.w / 2, y: f.y + f.h - 8 });
       if (f.say) targets.push({ id: 'rmt' + targets.length, kind: 'talk', label: 'بص', say: f.say, x: f.x + f.w / 2, y: f.y + f.h });
     }
-    for (const p of (ROOMS[id].people || [])) {
-      const el = actorEl({ id: 'rmp-' + id + '-' + p.lx, name: p.name, job: p.job }, false);
-      const px = ROOM_AT.x + p.lx, py = ROOM_AT.y + p.ly;
-      place(el, px, py);
-      roomPeople.push(el);
-      targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: px, y: py + 40 });
+    const npcs = [], els2 = [];
+    for (const p of (r.people || [])) {
+      const el = actorEl({ id: 'rmp-' + bid + rid + p.x, name: p.name, job: p.job }, false);
+      place(el, p.x, p.y);
+      els2.push(el);
+      npcs.push({ el: el, x: p.x, y: p.y, r: 24 });
+      targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: p.x, y: p.y + 40 });
     }
-    targets.push({ id: 'rm-exit', kind: 'leave', label: 'اطلع للمدينة', x: door.x + door.w / 2, y: spec.y + spec.h + 30 });
-    const signEl = document.createElement('span');
-    signEl.className = 'rlabel rsign';
-    signEl.textContent = ROOMS[id].name;
-    signEl.style.cssText = 'left:' + (spec.x + spec.w / 2 - 60) + 'px;top:' + (spec.y - 54) + 'px;z-index:4000';
-    if (world) world.append(signEl);
-    ROOM = { id: id, spec: spec, walls: walls, furn: targets, canvas: roomEl, sign: signEl };
-    WALLS = walls;
-    pos.x = door.x + door.w / 2; pos.y = spec.y + spec.h - 46;
+    let entry = { x: r.w / 2, y: r.h - 60 };
+    (r.doors || []).forEach((d, i) => {
+      const g = built.doors[i];
+      if (!g) return;
+      const ins = {
+        x: g.cx + (g.side === 'w' ? 46 : g.side === 'e' ? -46 : 0),
+        y: g.cy + (g.side === 'n' ? 46 : g.side === 's' ? -46 : 0),
+      };
+      if (d.to) targets.push({ id: 'door' + i, kind: 'door', to: d.to, label: d.label || 'ادخل', x: ins.x, y: ins.y });
+      else { targets.push({ id: 'out' + i, kind: 'leave', label: 'اطلع للمدينة', x: g.cx, y: g.cy }); entry = ins; }
+    });
+    const sign = document.createElement('span');
+    sign.className = 'rlabel rsign';
+    sign.textContent = r.name;
+    sign.style.cssText = 'left:' + (r.w / 2 - 60) + 'px;top:-62px;z-index:4000';
+    return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
+  }
+
+  function pushRoom(bid, rid, from) {
+    const sc = buildRoom(bid, rid);
+    if (!sc) return;
+    sc.saved = { x: pos.x, y: pos.y, k: cam.k };
+    STACK.push(sc);
+    const world = document.querySelector('.world');
+    if (world) { world.append(sc.canvas); world.append(sc.sign); }
+    const city = document.querySelector('.plan:not(.rplan)');
+    if (city) city.style.visibility = 'hidden';
+    const mapEl2 = document.querySelector('.map');
+    if (mapEl2) mapEl2.classList.add('inroom');
+    window.clampCam = function () {};
+    WALLS = sc.walls;
+    for (const [id, el] of els) if (id !== 'me') el.hidden = true;
+    pos.x = (from && from.x) || sc.entry.x;
+    pos.y = (from && from.y) || sc.entry.y;
     POSE.sit = null;
     const meEl = els.get('me');
     if (meEl) { meEl.style.opacity = ''; applyPose(meEl, 'stand'); place(meEl, pos.x, pos.y); }
     const vw = view$()[0], vh = view$()[1];
-    cam.k = Math.min(1.7, Math.max(0.95, Math.min(vw / (spec.w + 200), vh / (spec.h + 240))));
+    cam.k = Math.min(1.7, Math.max(0.95, Math.min(vw / (sc.w + 200), vh / (sc.h + 240))));
     centerCam(pos.x, pos.y);
-    if (meEl) bubble(meEl, 'دخلت ' + ROOMS[id].name + '.', 3000);
   }
-  function exitRoom() {
-    if (!ROOM) return;
+
+  function popScene() {
+    if (STACK.length < 2) return;
+    const sc = STACK.pop();
+    if (sc.canvas) sc.canvas.remove();
+    if (sc.sign) sc.sign.remove();
+    for (const el of (sc.els || [])) el.remove();
+    const prev = activeScene();
+    if (prev.kind === 'city') {
+      const city = document.querySelector('.plan:not(.rplan)');
+      if (city) city.style.visibility = '';
+      const mapEl3 = document.querySelector('.map');
+      if (mapEl3) mapEl3.classList.remove('inroom');
+      window.clampCam = cityClamp;
+      WALLS = null;
+      for (const [id, el] of els) if (id !== 'me') el.hidden = false;
+    } else {
+      WALLS = prev.walls;
+    }
+    if (sc.saved) { pos.x = sc.saved.x; pos.y = sc.saved.y; cam.k = sc.saved.k; }
     const meEl = els.get('me');
-    for (const el of roomPeople) el.remove();
-    roomPeople = [];
-    if (roomEl) { roomEl.remove(); roomEl = null; }
-    if (ROOM.sign) { ROOM.sign.remove(); }
-    const city = document.querySelector('.plan:not(.rplan)');
-    if (city) city.style.visibility = '';
-    const mapEl3 = document.querySelector('.map');
-    if (mapEl3) mapEl3.classList.remove('inroom');
-    ROOM = null; WALLS = null;
-    if (roomFrom) { pos.x = roomFrom.x; pos.y = roomFrom.y; cam.k = roomFrom.k; }
-    roomFrom = null;
-    if (meEl) { place(meEl, pos.x, pos.y); bubble(meEl, 'طلعت للمدينة.', 3000); }
+    if (meEl) { place(meEl, pos.x, pos.y); bubble(meEl, prev.kind === 'city' ? 'طلعت للمدينة.' : 'رجعت ' + (prev.rid || ''), 3000); }
     centerCam(pos.x, pos.y);
+  }
+
+  function enterBuilding(id) {
+    const b = BUILDINGS[id];
+    if (!b) { openInterior(id); return; }
+    closeInterior(); closeContainer();
+    pushRoom(id, b.start);
   }
 
   function openInterior(id) {
@@ -701,7 +750,7 @@
     return true;
   }
   function questTick() {
-    if (!pos || ROOM) return;
+    if (!pos || !inCity()) return;
     for (const q of QUESTS) {
       if (QS[q.id] !== 'active') continue;
       if (Math.hypot(q.tx - pos.x, q.ty - pos.y) < q.r) {
@@ -1081,8 +1130,10 @@
         }, 6500);
         return;
       }
-      if (f.kind === 'enter') { if (ROOMS[f.id]) enterRoom(f.id); else openInterior(f.id); return; }
-      if (f.kind === 'leave') { exitRoom(); return; }
+      if (f.kind === 'enter') { enterBuilding(f.id); return; }
+      if (f.kind === 'door') { const sc0 = activeScene(); pushRoom(sc0.bid, f.to); return; }
+      if (f.kind === 'leave') { popScene(); return; }
+
       if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); bubble(te, f.say, 4800); } return; }
       if (f.kind === 'board') {
         TR.on = true;
@@ -1359,15 +1410,15 @@
     // one contextual button, for the nearest thing only
     if (actBtn) {
       let best = null, bd = 1e9;
-      if (!ROOM) mergeSeats();
-      for (const f of (ROOM ? ROOM.furn : FURN)) {
+      if (inCity()) mergeSeats();
+      for (const f of activeScene().targets()) {
         const d = Math.hypot(f.x - pos.x, f.y - pos.y);
         if (d >= 95 || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
       }
       // a person with something for you is offered like anything else in the world
-      if (!ROOM) for (const q of QUESTS) {
+      if (sceneHas('quests')) for (const q of QUESTS) {
         if (QS[q.id]) continue;
         const pel = document.querySelector('[data-staff="' + q.from + '"]');
         const pp = pel && readXY(pel);
@@ -1375,23 +1426,23 @@
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
       }
-      if (!ROOM) for (let mi = 0; mi < 3; mi++) {
+      if (sceneHas('wash')) for (let mi = 0; mi < 3; mi++) {
         const mx = -900, my = 820 + mi * 100;
         const dm = Math.hypot(mx - pos.x, my - pos.y);
         if (dm < 92 && dm < bd) { bd = dm; best = { id: 'wash' + mi, kind: 'wash', label: 'اغسل' }; }
       }
-      if (!ROOM) for (const d of (window.ART_DOORS || [])) {
+      if (sceneHas('doors')) for (const d of (window.ART_DOORS || [])) {
         const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
         if (dd < 150 && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
       }
-      const tst = ROOM ? { dwell: false } : trainState(nowMs);
-      if (ROOM) { /* inside a building: no train, no cars */ }
+      const tst = trainState(nowMs);
+      if (!sceneHas('train')) { /* this scene owns no train */ }
       else if (TR.on) {
         if (tst.dwell && tst.station) best = { id: 'train', kind: 'alight', label: 'انزل', sy: tst.station.y, name: tst.station.name };
       } else if (tst.dwell && tst.station && Math.abs(pos.y - (tst.station.y + 60)) < 120 && pos.x > 2380 && pos.x < 2740) {
         best = { id: 'train', kind: 'board', label: 'اركب', sy: tst.station.y, name: tst.station.name };
       }
-      if (ROOM) { /* no cars indoors */ }
+      if (!sceneHas('cars')) { /* this scene owns no cars */ }
       else if (carI >= 0) best = { id: 'car', kind: 'carout', label: 'انزل' };
       else {
         for (let i = 0; i < CARS.length; i++) {
