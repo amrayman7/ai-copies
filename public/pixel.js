@@ -696,6 +696,16 @@ function drawScene(cv, sheet) {
   R(VX + 34, EXT.y, 4, EXT.h, '#8b8577');
   for (let sy = EXT.y + 10; sy < EXT.y + EXT.h; sy += 30) R(VX + 12, sy, 34, 5, '#9d9688');
   for (let py = EXT.y + 60; py < EXT.y + EXT.h; py += 240) { R(VX - 10, py, 10, 24, '#8e887b'); R(VX + VW, py, 10, 24, '#8e887b'); }
+  // three stations on the line: a platform beside the deck and a name board
+  const STN = [{ id: 'st-hosp', name: 'محطة المستشفى', y: -600 }, { id: 'st-uni', name: 'محطة الجامعة', y: 400 }, { id: 'st-street', name: 'محطة الشارع', y: 1100 }];
+  STN.forEach((st) => {
+    R(VX + VW, st.y - 92, 88, 184, C.walk); fillPat(VX + VW, st.y - 92, 88, 184, C.walk, C.walkD, 8, 'grid');
+    R(VX + VW, st.y - 92, 88, 6, C.walkD); R(VX + VW, st.y + 86, 88, 6, C.walkD);
+    R(VX + VW + 4, st.y - 70, 64, 26, C.out); R(VX + VW + 8, st.y - 66, 56, 18, '#3d3935');
+    R(VX + VW + 12, st.y - 62, 48, 4, '#f2e7cf'); R(VX + VW + 12, st.y - 54, 30, 3, '#e0b64a');
+    R(VX + VW + 20, st.y + 40, 30, 6, '#9aa3a2');
+  });
+  window.ART_STATIONS = STN;
 
   // rug helper must be defined before use at the top; declared below as a function for clarity
   function rug(x, y, w, h, a, b, c) {

@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10y';
+  const BUILD = '2026-12-10z';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -179,7 +179,7 @@
     CAR.el = d;
     return d;
   }
-  const TR = { el: null };
+  const TR = { el: null, on: false, sched: null };
   function trainEl() {
     if (TR.el) return TR.el;
     const d = document.createElement('div');
@@ -242,10 +242,40 @@
       }
     }
   }
+  // the line has a beginning and an end, and three stations it actually stops at
+  const ROUTE = { top: -940, bottom: 1900, speed: 95, dwell: 7000, pause: 9000 };
+  const stops = () => (window.ART_STATIONS || []).slice().sort((a, b) => a.y - b.y);
+  function schedule() {
+    if (TR.sched) return TR.sched;
+    const ys = [ROUTE.top, ...stops().map((s) => s.y), ROUTE.bottom];
+    const segs = [];
+    let t = 0;
+    for (let i = 1; i < ys.length; i++) {
+      const dur = Math.abs(ys[i] - ys[i - 1]) / ROUTE.speed * 1000;
+      segs.push({ from: ys[i - 1], to: ys[i], t0: t, dur });
+      t += dur;
+      if (i < ys.length - 1) { segs.push({ y: ys[i], t0: t, dur: ROUTE.dwell, dwell: true }); t += ROUTE.dwell; }
+    }
+    segs.push({ y: ROUTE.bottom, t0: t, dur: ROUTE.pause, dwell: true, end: true });
+    t += ROUTE.pause;
+    TR.sched = { segs, total: t };
+    return TR.sched;
+  }
+  function trainState(now) {
+    const sc = schedule();
+    const k = now % sc.total;
+    for (const g of sc.segs) {
+      if (k < g.t0 || k >= g.t0 + g.dur) continue;
+      const y = g.dwell ? g.y : g.from + (g.to - g.from) * ((k - g.t0) / g.dur);
+      const st = g.dwell ? (stops().find((s) => s.y === g.y) || null) : null;
+      return { y, dwell: !!g.dwell, station: st };
+    }
+    return { y: ROUTE.top, dwell: false, station: null };
+  }
   function trainTick(now) {
     const d = trainEl();
-    const y = -980 + ((now / 1000 * 78) % 3050);
-    d.style.transform = 'translate3d(2462px,' + Math.round(y - 96) + 'px,0)';
+    const st = trainState(now);
+    d.style.transform = 'translate3d(2462px,' + Math.round(st.y - 96) + 'px,0)';
     d.style.zIndex = '2';
   }
   function placeCar(x, y) {
@@ -756,6 +786,20 @@
     document.body.append(actBtn);
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
+      if (f.kind === 'board') {
+        TR.on = true;
+        pos.x = 2484; pos.y = f.sy + 60;
+        const eB = els.get('me'); if (eB) { eB.style.opacity = '0'; place(eB, pos.x, pos.y); }
+        bubble(els.get('me'), 'ركبت القطر. المحطة الجاية: ' + ((stops().find((s) => s.y > f.sy) || {}).name || 'آخر المحطة'), 4200);
+        return;
+      }
+      if (f.kind === 'alight') {
+        TR.on = false;
+        pos.x = 2570; pos.y = f.sy + 60;
+        const eA = els.get('me'); if (eA) { eA.style.opacity = ''; place(eA, pos.x, pos.y); }
+        bubble(eA, 'نزلت في ' + f.name + '.', 3600);
+        return;
+      }
       if (f.kind === 'car') {
         CAR.on = true; pos.x = CAR.x; pos.y = CAR.y; placeCar(pos.x, pos.y);
         const e0 = els.get('me'); if (e0) e0.style.opacity = '0';
@@ -987,6 +1031,16 @@
     dt = Math.min(Math.max(dt, 0.001), 0.05);
     trainTick(nowMs);
     liveTick(nowMs);
+    if (TR.on) {
+      const st0 = trainState(nowMs);
+      pos.x = 2484; pos.y = st0.y + 60;
+      const eMe = els.get('me'); if (eMe) place(eMe, pos.x, pos.y);
+      const nowP = performance.now();
+      if (nowP - lastPost > 180) {
+        lastPost = nowP;
+        fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
+      }
+    }
     if (CAR.on) placeCar(pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
@@ -1019,6 +1073,12 @@
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+      }
+      const tst = trainState(nowMs);
+      if (TR.on) {
+        if (tst.dwell && tst.station) best = { id: 'train', kind: 'alight', label: 'انزل', sy: tst.station.y, name: tst.station.name };
+      } else if (tst.dwell && tst.station && Math.abs(pos.y - (tst.station.y + 60)) < 120 && pos.x > 2380 && pos.x < 2740) {
+        best = { id: 'train', kind: 'board', label: 'اركب', sy: tst.station.y, name: tst.station.name };
       }
       if (CAR.on) best = { id: 'car', kind: 'carout', label: 'انزل' };
       else {
