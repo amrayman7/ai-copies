@@ -404,10 +404,28 @@ function initStaff() {
       h('span', { class: 'wfig' }, h('span', { class: 'spr', style: `background-position:${sprPos(s.ch, 'down', 0)}` }), h('span', { class: 'hand' })),
       h('span', { class: 'wnm amb' }, h('span', { class: 'nmx' }, s.name), h('span', { class: 'tag' }, s.tag)));
     const [x, y] = NODES[s.node] || NODES[s.route ? s.route[0] : 'c370'];
-    staffAt(el, x, y); applyPose(el, s.pose); actorLayer.append(el); staffEls.push(el);
-    if (s.route) staffLoop(s, el);
+    staffAt(el, x, y); applyPose(el, s.pose); el._staff = s; actorLayer.append(el); staffEls.push(el);
+    if (s.route) startStaff(s, el);
   }
 }
+// a routine that stops is worse than no routine: keep every staff loop alive and say why if one dies
+function startStaff(s, el) {
+  if (!s || !s.route) return;
+  el.dataset.loop = '1';
+  const p = staffLoop(s, el);
+  if (p && p.catch) p.catch((e) => { el.dataset.loopErr = String((e && e.message) || e).slice(0, 120); el.dataset.loop = '0'; });
+}
+setInterval(() => {
+  if (!staffEls.length) return;
+  for (const el of staffEls) {
+    if (!el.isConnected || !el._staff) continue;
+    const t = el.style.transform || '';
+    if (t !== el._lastT) { el._lastT = t; el._lastTAt = Date.now(); continue; }
+    const stuck = el.dataset.loop !== '1' || (Date.now() - (el._lastTAt || 0) > 22000);
+    if (stuck && el.dataset.loop !== '1') startStaff(el._staff, el);
+    else if (stuck) { el.dataset.loop = '0'; startStaff(el._staff, el); }
+  }
+}, 2000);
 
 // ---------- office page ----------
 function officeView() {
