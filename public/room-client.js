@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09f';
+  const BUILD = '2026-12-09g';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -370,7 +370,7 @@
     // ---- messages: a button, a composer that rides above the keyboard, a send button ----
     const msgBtn = document.createElement('button');
     msgBtn.className = 'rmsgbtn'; msgBtn.type = 'button';
-    msgBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 1 1-3.2-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 20l1.2-4.2A8 8 0 0 1 12 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="13" cy="12" r="1.3" fill="currentColor"/><circle cx="17" cy="12" r="1.3" fill="currentColor"/></svg>';
+    msgBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.2A3.2 3.2 0 0 1 7.2 3h9.6A3.2 3.2 0 0 1 20 6.2v6.1a3.2 3.2 0 0 1-3.2 3.2H10.4l-4.6 3.6A.9.9 0 0 1 4 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8.6" cy="9.4" r="1.1" fill="currentColor"/><circle cx="12" cy="9.4" r="1.1" fill="currentColor"/><circle cx="15.4" cy="9.4" r="1.1" fill="currentColor"/></svg>';
     msgBtn.setAttribute('aria-label', 'اكتب رسالة'); msgBtn.title = 'اكتب رسالة';
     document.body.append(msgBtn);
 
