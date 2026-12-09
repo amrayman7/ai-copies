@@ -589,7 +589,7 @@
     const now = Date.now();
     for (let i = 0; i < staff.length; i++) for (let j = i + 1; j < staff.length; j++) {
       const A = staff[i], B = staff[j];
-      if (Math.hypot(A.p.x - B.p.x, A.p.y - B.p.y) > 105) continue;
+      if (Math.hypot(A.p.x - B.p.x, A.p.y - B.p.y) > 175) continue;
       const key = [A.id, B.id].sort().join('|');
       if (now - (exchAt.get(key) || 0) < 55000) continue;
       exchAt.set(key, now);
