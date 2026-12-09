@@ -398,3 +398,9 @@ html, body { height: 100%; overflow: hidden; background: #2b2116; }
 /* while the keyboard is up: no controls to fat-finger, no layout jump */
 body.typing .rpad, body.typing .rpplbtn, body.typing .rfull, body.typing .rrot { opacity: 0; pointer-events: none; }
 body.typing .rbub { opacity: 1; }
+
+
+/* the composer stays out of the way until the message button opens it */
+.rcomp[hidden] { display: none !important; }
+/* no leftovers from the copy panel's chrome */
+.map .tip, .map .maphint, .legend, .ctrls, .cbtn, .credit, .panel, .side, .copies { display: none !important; }
