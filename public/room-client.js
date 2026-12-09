@@ -345,9 +345,16 @@
     logBtn.setAttribute('aria-label', 'سجل الكلام');
     const logPanel = document.createElement('div');
     logPanel.className = 'rlog'; logPanel.hidden = true;
-    logPanel.innerHTML = '<h3>سجل الكلام</h3><div class="rlogrows"></div>';
+    logPanel.innerHTML = '<h3>سجل الكلام<button class="rlogx" type="button" aria-label="غلق السجل">✕</button></h3><div class="rlogrows"></div>';
     document.body.append(logBtn, logPanel);
-    logBtn.onclick = () => { logPanel.hidden = !logPanel.hidden; if (!logPanel.hidden) renderLog(); };
+    const shut = () => { logPanel.hidden = true; };
+    logBtn.onclick = (e) => { e.stopPropagation(); logPanel.hidden = !logPanel.hidden; if (!logPanel.hidden) renderLog(); };
+    logPanel.querySelector('.rlogx').onclick = (e) => { e.stopPropagation(); shut(); };
+    document.addEventListener('click', (e) => {
+      if (logPanel.hidden) return;
+      if (e.target.closest?.('.rlog, .rlogbtn')) return;
+      shut();
+    }, true);
 
     // the one contextual button
     actBtn = document.createElement('button');
