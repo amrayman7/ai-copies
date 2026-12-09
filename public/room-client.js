@@ -84,6 +84,7 @@
     els.set('me', el);
     place(el, pos.x, pos.y);
     bindTap();
+    try { follow = 'me'; } catch (e) {}
     pollT = setInterval(poll, 800);
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id }) }).catch(() => {}), 5000);
     loop();
@@ -141,12 +142,21 @@
         el.querySelector('.tag').textContent = p.job || '';
       }
       for (const [id, el] of [...els]) if (id !== 'me' && !seen.has(id)) { el.remove(); els.delete(id); }
+      stripAiChrome();
     } catch {}
+  }
+
+  // hide the AI-copies controls only; nothing is rewritten in the page body
+  function stripAiChrome() {
+    document.querySelectorAll('.top .btn.sm, .top a.tlink, .top span.role, .top button.link').forEach((el) => el.remove());
+    const brand = document.querySelector('.top .brand');
+    if (brand) { const t = [...brand.childNodes].filter((x) => x.nodeType === 3).pop(); if (t && t.textContent.trim() === 'نسخي') t.textContent = 'المكتب'; }
   }
 
   // start whenever the office page exists
   function boot() {
     if (!document.querySelector('.office-page')) return;
+    stripAiChrome();
     if (joined) return;
     const q = new URLSearchParams(location.search);
     if (q.get('rname') && !sessionStorage.getItem('room-id')) {
@@ -161,4 +171,55 @@
   new MutationObserver(boot).observe(document.getElementById('app'), { childList: true, subtree: false });
   addEventListener('load', boot);
   setInterval(boot, 1200);
+})();
+
+// ---------- virtual characters: greet people who come close, talk when tapped ----------
+(function () {
+  const LINES = {
+    'sf-guard': ['أهلاً بيك، اتفضل.', 'البادج لو سمحت.', 'كل حاجة تمام النهاردة.'],
+    'sf-eat1': ['إيه الأخبار؟', 'لسه طالعة من الاجتماع.', 'القهوة هنا بتظبط اليوم.'],
+    'sf-eat2': ['التقرير خلص أخيرًا.', 'لو محتاج حاجة أنا هنا.', 'استنى، هجيب قهوة الأول.'],
+    'sf-eat3': ['شفت التقرير الجديد؟', 'الشغل واقف على المراجعة.', 'تعالى نخلص ده بدرى.'],
+    'sf-clean': ['خد بالك من الأرض.', 'الدنيا نضيفة النهاردة.', 'بعد شوية هلم المكتب كله.'],
+  };
+  const last = new Map();
+  const xy = (el) => { const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || ''); return m ? { x: +m[1] + 48, y: +m[2] + 96 } : null; };
+  const say = (el, text, ms = 4200) => {
+    let b = el.querySelector('.rbub');
+    if (!b) { b = document.createElement('span'); b.className = 'rbub'; el.append(b); }
+    b.hidden = false; b.textContent = text;
+    clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms);
+  };
+  const face = (el, dx) => {
+    const spr = el.querySelector('.spr');
+    if (!spr) return;
+    const ch = Number((/-\d+px\s+(-?\d+)px/.exec(spr.style.backgroundPosition || '') || [])[2]) || 0;
+  };
+  function tick() {
+    const meEl = document.querySelector('.wlk.amb.room.me');
+    if (!meEl) return;
+    const p = xy(meEl);
+    if (!p) return;
+    for (const el of document.querySelectorAll('.wlk.amb[data-staff]')) {
+      const q = xy(el);
+      if (!q) continue;
+      const d = Math.hypot(p.x - q.x, p.y - q.y);
+      const id = el.dataset.staff;
+      if (d < 150) {
+        const now = Date.now();
+        if (now - (last.get(id) || 0) > 20000) {
+          last.set(id, now);
+          const lines = LINES[id] || ['أهلاً.'];
+          say(el, lines[Math.floor(Math.random() * lines.length)]);
+        }
+      }
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest?.('.wlk.amb[data-staff]');
+    if (!el) return;
+    const lines = LINES[el.dataset.staff] || ['أهلاً.'];
+    say(el, lines[Math.floor(Math.random() * lines.length)], 5000);
+  });
+  setInterval(tick, 1300);
 })();

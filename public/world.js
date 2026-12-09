@@ -75,9 +75,9 @@ const SPOTS = {
 // ordinary staff, not AI copies: their own small routines
 const STAFF = [
   { id: 'sf-guard', name: 'عم فتحي', tag: 'أمن', ch: 4, node: 'gd', pose: 'stand' },
-  { id: 'sf-eat1', name: 'هالة', tag: 'موظفة', ch: 5, node: 'aq0', pose: 'eat' },
+  { id: 'sf-eat1', name: 'هالة', tag: 'موظفة', ch: 5, node: 'aq0', route: ['aq0', 'ca', 'c1850', 'c1425', 'tS1', 't4', 'tL', 't3', 't2', 'c1425', 'c1850', 'ca', 'aq0'] },
   { id: 'sf-eat2', name: 'منى', tag: 'موظفة', ch: 0, node: 'aq1', pose: 'eat' },
-  { id: 'sf-eat3', name: 'سامي', tag: 'موظف', ch: 2, node: 'aq2', pose: 'eat' },
+  { id: 'sf-eat3', name: 'سامي', tag: 'موظف', ch: 2, node: 'aq2', route: ['aq2', 'ca', 'c1850', 'c1700', 'c1425', 'c1075', 'c850', 'wc', 'c850', 'c1075', 'c1425', 'c1700', 'c1850', 'ca', 'aq2'] },
   { id: 'sf-clean', name: 'عم صابر', tag: 'نظافة', ch: 3, pose: 'mop', route: ['c220', 'c430', 'c640', 'c850', 'c1075', 'c1425', 'c1700', 'c1945', 'c2170', 'c1945', 'c1700', 'c1425', 'c1075', 'c850', 'c640', 'c430'], mopAt: ['c850', 'c1700'] },
 ];
 node('gd', 330, 1000);
