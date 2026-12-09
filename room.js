@@ -3,7 +3,7 @@
 // Rules here are the server-side truth; the client never decides what is allowed.
 
 const MAX_LEN = 60;
-const TTL_MS = 25000;      // player drops off after this much silence
+const TTL_MS = 45000;      // player drops off after this much silence
 const TEXT_TTL_MS = 20000; // written line clears itself
 const BAD = ['كس', 'شرموط', 'خرا', 'زبالة', 'كلب', 'غبي', 'fuck', 'shit', 'bitch', 'asshole', 'nigga', 'porn'];
 

@@ -234,6 +234,7 @@
       try {
         const r = await fetch('/api/room/say', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, text: t }) });
         const d = await r.json().catch(() => ({}));
+        if (d && d.gone) { errEl.textContent = 'اتفصلت من المكتب، بترجع تاني…'; setTimeout(() => location.reload(), 1200); return; }
         if (!r.ok || !d.ok) { errEl.textContent = 'الرسالة دي مش مناسبة، جرّب كلام تاني'; return; }
         const el = els.get('me'); if (el) bubble(el, d.text || t, 6000);
         closeComp();
@@ -405,7 +406,17 @@
       return;
     }
     const id = sessionStorage.getItem('room-id');
-    if (id) begin(id, sessionStorage.getItem('room-name') || 'زائر', sessionStorage.getItem('room-job') || JOBS[1]);
+    if (id) {
+      // a stale id (tab was closed long enough for the room to drop it) must not become a ghost
+      fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && d.ok) begin(id, sessionStorage.getItem('room-name') || 'زائر', sessionStorage.getItem('room-job') || JOBS[1]);
+          else { sessionStorage.removeItem('room-id'); if (!document.querySelector('.rjoin')) joinModal(); }
+        })
+        .catch(() => begin(id, sessionStorage.getItem('room-name') || 'زائر', sessionStorage.getItem('room-job') || JOBS[1]));
+      return;
+    }
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   orientationBits();
