@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10w';
+  const BUILD = '2026-12-10x';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -225,6 +225,12 @@
           g.fillStyle = 'rgba(255,255,255,' + (0.06 + 0.07 * Math.sin(t * 1.7 + i)).toFixed(3) + ')';
           g.fillRect(px, py, 7, 1);
         }
+      } else if (it.k === 'vend') {
+        const p2 = (t * 15) % (H + 8);
+        g.fillStyle = 'rgba(255,255,255,.18)';
+        g.fillRect(X, Y + H - p2, W, 2);
+        g.fillStyle = 'rgba(140,235,160,' + (0.35 + 0.35 * Math.sin(t * 3)).toFixed(3) + ')';
+        g.fillRect(X + W - 3, Y + H - 4, 3, 3);
       } else if (it.k === 'drum') {
         const cx = X + W / 2, cy = Y + H / 2, r = Math.min(W, H) / 2 - 3;
         g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2;
