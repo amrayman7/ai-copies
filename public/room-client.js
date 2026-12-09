@@ -615,11 +615,16 @@
   function fitLayout() {
     const top = document.querySelector('.top'), map = document.querySelector('.map'), wrap = document.querySelector('.wrap');
     if (!top || !map || !wrap) return;
-    Object.assign(wrap.style, { padding: '0', margin: '0', height: '100dvh', maxHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#2b2116' });
-    Object.assign(map.style, { margin: '0', borderRadius: '0', flex: '1 1 auto', height: 'auto', minHeight: '0' });
+    Object.assign(wrap.style, { padding: '0', margin: '0', height: '100dvh', maxHeight: '100dvh', display: 'block', background: '#2b2116' });
+    Object.assign(map.style, { margin: '0', borderRadius: '0', height: 'auto', minHeight: '0' });
+    // the header is no longer a bar: the room name sits over the game, so the office reaches the top edge
+    Object.assign(top.style, {
+      position: 'fixed', top: '0', left: '0', right: '0', height: 'auto', minHeight: '0', maxHeight: '34px',
+      background: 'transparent', border: '0', boxShadow: 'none', padding: '4px 10px', zIndex: '8400',
+      pointerEvents: 'none', overflow: 'hidden', display: 'block',
+    });
     if (document.body.classList.contains('typing')) return;
-    const th = Math.round(top.getBoundingClientRect().height) || 34;
-    map.style.height = Math.max(180, window.innerHeight - th) + 'px';
+    map.style.height = Math.max(180, window.innerHeight) + 'px';
   }
 
   function boot() {

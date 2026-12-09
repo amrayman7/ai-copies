@@ -451,3 +451,8 @@ body.typing .ract { opacity: 0; pointer-events: none; }
 .rrow b { display: block; font: 700 11px system-ui, Tahoma, sans-serif; color: #ffd9a8; margin-bottom: 2px; }
 .rempty { margin: 0; font: 400 12px system-ui, Tahoma, sans-serif; color: rgba(255,255,255,.8); }
 body.typing .rlogbtn { opacity: 0; pointer-events: none; }
+
+/* the room line sits over the game, no bar behind it */
+.top { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.top .rtopline { color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.75); font-size: 12.5px; }
+.top > * { pointer-events: none; }
