@@ -4,11 +4,10 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-09g';
+  const BUILD = '2026-12-09h';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
-  const AW = window.ART_WALLS || { h: [], v: [], glass: [], frame: [] };
   const PROP_WALLS = [
     // plaza: fountain, benches, lamps, trees
     [-198, 522, 76, 76],
@@ -22,16 +21,25 @@
     [1220, 1374, 120, 64], [1410, 1374, 120, 64], [1600, 1374, 120, 64], [1790, 1374, 120, 64], [1980, 1374, 120, 64],
     [90, 1512, 120, 64], [340, 1512, 120, 64], [1390, 1512, 120, 64], [2130, 1512, 120, 64],
   ];
-  const WALLS = [
-    ...AW.h.map(([y, x1, x2]) => [x1, y - 12, x2 - x1, 38]),
-    ...AW.v.map(([x, y1, y2]) => [x - 9, y1, 26, y2 - y1]),
-    ...AW.glass.map(([x, y1, y2]) => [x - 7, y1, 14, y2 - y1]),
-    ...AW.frame,
-    ...PROP_WALLS,
-  ];
+  // built on first use: pixel.js publishes the art's wall list when it draws the plan, which happens
+  // after this script loads. Cached only once it is actually there.
+  let WALLS = null;
+  function wallsAll() {
+    if (WALLS) return WALLS;
+    const A = window.ART_WALLS;
+    if (!A) return PROP_WALLS;
+    WALLS = [
+      ...A.h.map(([y, x1, x2]) => [x1, y - 12, x2 - x1, 38]),
+      ...A.v.map(([x, y1, y2]) => [x - 9, y1, 26, y2 - y1]),
+      ...A.glass.map(([x, y1, y2]) => [x - 7, y1, 14, y2 - y1]),
+      ...A.frame,
+      ...PROP_WALLS,
+    ];
+    return WALLS;
+  }
   const B = { x0: -284, y0: -202, x1: 2492, y1: 1598 };
   function hits(x, y) {
-    for (const w of WALLS) {
+    for (const w of wallsAll()) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
     }
@@ -41,7 +49,7 @@
   function resolve(px, py) {
     for (let i = 0; i < 4; i++) {
       let moved = false;
-      for (const w of WALLS) {
+      for (const w of wallsAll()) {
         const cx = Math.max(w[0], Math.min(px, w[0] + w[2])), cy = Math.max(w[1], Math.min(py, w[1] + w[3]));
         const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
         if (d >= R) continue;
@@ -741,7 +749,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { build: BUILD, net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+  window.__room = { build: BUILD, walls: () => wallsAll().length, net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
