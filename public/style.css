@@ -596,3 +596,13 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
 
 /* inside a building: the city is hidden and the room sits in its own dark space */
 .map.inroom{background:#211c17}
+
+/* things lying in the world, and putting one down from the bag */
+.rwi{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;display:grid;place-items:center;color:#3f3324;
+  background:rgba(255,253,247,.92);border:1.5px solid #e0d4bd;border-radius:9px;pointer-events:none}
+.rwi svg{width:20px;height:20px}
+.rirow{display:flex;gap:6px;align-items:stretch}
+.rirow .ritem{flex:1}
+.ridrop{border:1.5px solid #d9cdb6;background:#fffdf7;color:#6b5c4a;border-radius:12px;padding:0 10px;
+  font:700 11px system-ui,Tahoma,sans-serif;white-space:nowrap}
+.ridrop:active{background:#f1e9da}

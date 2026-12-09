@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-11t';
+  const BUILD = '2026-12-11u';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -387,6 +387,8 @@
     const list = cntEl.querySelector('.rcntl');
     if (!names.length) list.innerHTML = '<p class="rempty">مفيش حاجة. افتح درج وخد اللي فيه.</p>';
     names.forEach((n) => {
+      const row = document.createElement('div');
+      row.className = 'rirow';
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'ritem'; b.innerHTML = itemTile(n, INV[n]);
       b.onclick = () => {
@@ -396,7 +398,11 @@
         bubble(el, n === 'بسكوتة' ? 'أكلت بسكوتة، حلوة.' : (n === 'شاي' ? 'عملت شاي ساقع.' : 'استخدمت ' + n + '.'), 3200);
         openBag();
       };
-      list.append(b);
+      const d = document.createElement('button');
+      d.type = 'button'; d.className = 'ridrop'; d.textContent = 'حطها';
+      d.onclick = () => { dropItem(n); openBag(); };
+      row.append(b, d);
+      list.append(row);
     });
     cntEl.querySelector('.rcntx').onclick = closeContainer;
     document.body.append(cntEl);
@@ -497,6 +503,52 @@
       }
     }, 200);
   }
+  // ---------- things in the world: an item you put down is still there when you come back ----------
+  const WORLD_ITEMS = loadJSON('room-items', {});
+  const saveItems = () => { try { localStorage.setItem('room-items', JSON.stringify(WORLD_ITEMS)); } catch (e) {} };
+  const sceneKey = () => { const sc = activeScene(); return sc.kind === 'city' ? 'city' : sc.id; };
+  const itemsOf = (k) => { if (!WORLD_ITEMS[k]) WORLD_ITEMS[k] = []; return WORLD_ITEMS[k]; };
+  let itemEls = new Map(), itemTargets = [];
+  function paintItems() {
+    for (const el of itemEls.values()) el.remove();
+    itemEls = new Map();
+    itemTargets = [];
+    const layer = (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : document.body;
+    const list = itemsOf(sceneKey());
+    for (const it of list) {
+      const el = document.createElement('span');
+      el.className = 'rwi';
+      el.innerHTML = itemIcon(it.name);
+      el.title = it.name;
+      layer.append(el);
+      place(el, it.x, it.y);
+      el.style.zIndex = Math.max(1, Math.round(it.y));
+      itemEls.set(it.id, el);
+      itemTargets.push({ id: 'wi:' + it.id, kind: 'take', label: 'التقط', name: it.name, x: it.x, y: it.y });
+    }
+  }
+  function dropItem(name) {
+    if (!INV[name]) return;
+    INV[name]--; if (INV[name] <= 0) delete INV[name];
+    const it = { id: 'wi' + Date.now().toString(36), name: name, x: Math.round(pos.x + (Math.random() * 24 - 12)), y: Math.round(pos.y + 6) };
+    itemsOf(sceneKey()).push(it);
+    saveInv(); saveItems(); drawBag(); paintItems();
+    const meEl = els.get('me');
+    if (meEl) bubble(meEl, 'حطيت ' + name + ' على الأرض.', 3000);
+  }
+  function takeItem(f) {
+    const list = itemsOf(sceneKey());
+    const id = String(f.id).slice(3);
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const it = list[i];
+    list.splice(i, 1);
+    INV[it.name] = (INV[it.name] || 0) + 1;
+    saveInv(); saveItems(); drawBag(); paintItems();
+    const meEl = els.get('me');
+    if (meEl) bubble(meEl, 'خدت ' + it.name + '.', 3000);
+  }
+
   // ---------- scenes: one shape for the city and for every interior ----------
   // A scene owns its coordinate space, its walls, its targets, its people and the systems that run in it.
   // Entering pushes a scene; leaving pops it. Nothing outside a scene knows where a room sits.
@@ -620,6 +672,7 @@
     const vw = view$()[0], vh = view$()[1];
     cam.k = Math.min(1.7, Math.max(0.95, Math.min(vw / (sc.w + 200), vh / (sc.h + 240))));
     centerCam(pos.x, pos.y);
+    paintItems();
   }
 
   function popScene() {
@@ -644,6 +697,7 @@
     const meEl = els.get('me');
     if (meEl) { place(meEl, pos.x, pos.y); bubble(meEl, prev.kind === 'city' ? 'طلعت للمدينة.' : 'رجعت ' + (prev.rid || ''), 3000); }
     centerCam(pos.x, pos.y);
+    paintItems();
   }
 
   function enterBuilding(id) {
@@ -946,7 +1000,7 @@
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
     try { follow = 'me'; userMoved = true; } catch (e) {}
-    bindMap(); buildControls(); drawCupboard(); buildEdge();
+    bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems();
     setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
@@ -1133,6 +1187,7 @@
       if (f.kind === 'enter') { enterBuilding(f.id); return; }
       if (f.kind === 'door') { const sc0 = activeScene(); pushRoom(sc0.bid, f.to); return; }
       if (f.kind === 'leave') { popScene(); return; }
+      if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); bubble(te, f.say, 4800); } return; }
       if (f.kind === 'board') {
@@ -1411,7 +1466,7 @@
     if (actBtn) {
       let best = null, bd = 1e9;
       if (inCity()) mergeSeats();
-      for (const f of activeScene().targets()) {
+      for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
         const d = Math.hypot(f.x - pos.x, f.y - pos.y);
         if (d >= 95 || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
