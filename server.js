@@ -13,6 +13,7 @@ const PUB = fs.existsSync(path.join(__dirname, 'public'))
 const GEMINI = providers.get('gemini');
 
 // ---------- owner password ----------
+const OPEN_ACCESS = ['true','1','yes','on'].includes(String(process.env.OPEN_ACCESS || '').toLowerCase());
 let OWNER_PASSWORD = process.env.OWNER_PASSWORD;
 const ownerFile = path.join(D.DIR, 'owner-password.txt');
 if (!OWNER_PASSWORD) {
@@ -122,7 +123,9 @@ async function runTest(apiKey, model) {
 
 async function api(req, res, url) {
   const ip = req.socket.remoteAddress;
-  const s = sessionOf(req);
+  // OPEN_ACCESS=true drops the login gate: every request is treated as the owner.
+  // The password path below is untouched and comes back the moment the switch is off.
+  const s = sessionOf(req) || (OPEN_ACCESS ? { role: 'owner', open: true } : null);
   const parts = url.pathname.split('/').filter(Boolean).slice(1); // after 'api'
   const m = req.method;
   const body = m === 'GET' ? {} : await readBody(req);
