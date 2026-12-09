@@ -65,6 +65,14 @@ Live counts at 2026-12-10x: 162 seats, 99 wall segments, 11 animated live items.
 - Nothing static that should be working: screens, machines, water move now; coffee machine, traffic light,
   the metro itself could follow.
 
+## Picking sprites out of a Kenney pack
+
+`python3 tools/kenney-crops.py public/assets/kenney/roguelike-indoors.png` numbers every tile in the
+sheet in reading order and writes a labelled contact sheet to /tmp/comps.png. From the first pass on
+roguelike-indoors.png: single chairs around 26-30 and 89-91, tables 0-11, lamps 17-18 and 43-44,
+shelves 66-69, plants 112-114, counters and beds from 15 up. Coordinates are 1:1 with the sheet, so
+drawImage(sheet, x, y, w, h, ...) uses them directly.
+
 ## Next, in order
 
 1. Swap furniture art to the Kenney indoor tiles where they beat the hand-drawn rectangles, one room at a
