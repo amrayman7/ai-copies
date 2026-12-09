@@ -16,10 +16,12 @@ const C = {
   red: '#c0503f', yellow: '#e0b64a', amber: '#e0793f', cream: '#f2e7cf',
 };
 const SEATS = [];               // every chair the scene draws becomes a seat the room can offer
+const LIVE = [];                // things that should keep moving: screens, water, washing drums
 let _img = null;
 const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const i = new Image(); i.onload = () => { _img = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/urban-tilemap-packed.png'; });
 
 function drawScene(cv, sheet) {
+  LIVE.length = 0;
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const OX = Math.round(EXT.x / PX), OY = Math.round(EXT.y / PX);
   const ax = (x) => Math.round(x / PX) - OX, ay = (y) => Math.round(y / PX) - OY;
@@ -205,11 +207,13 @@ function drawScene(cv, sheet) {
     R(x + U, y + U, w - 2 * U, h - 3 * U, C.screen); R(x + U, y + U, w - 2 * U, U, '#c8e6f0');
     R(x + 8, y + h - 14, w - 16, 4, '#7fb8cc');
     R(x + w / 2 - 8, y + h, 16, 8, C.metalD);
+    LIVE.push({ k: 'screen', x: x + U, y: y + U, w: w - 2 * U, h: h - 2 * U });
   };
   const laptop = (x, y, w = 54, h = 34) => {
     R(x, y, w, h, C.out); R(x + U, y + U, w - 2 * U, h - 2 * U, C.dark);
     R(x + U, y + U, w - 2 * U, h - 3 * U, C.screen); R(x + U, y + U, w - 2 * U, U, '#cfe8f2');
     R(x - 6, y + h, w + 12, 8, C.out); R(x, y + h + 2, w, 4, C.metalD);
+    LIVE.push({ k: 'screen', x: x + U, y: y + U, w: w - 2 * U, h: h - 3 * U });
   };
   const mug = (x, y) => { R(x, y, 12, 12, C.out); R(x + 2, y + 2, 8, 8, C.white); R(x + 12, y + 4, 4, 6, C.out); R(x + 4, y - 8, 4, 6, 'rgba(200,200,190,.7)'); };
   const papers = (x, y) => { R(x, y, 26, 18, C.out); R(x + 2, y + 2, 22, 14, C.cream); R(x + 4, y + 6, 14, 2, '#c9c1b2'); R(x + 4, y + 10, 18, 2, '#c9c1b2'); };
@@ -516,6 +520,7 @@ function drawScene(cv, sheet) {
   const pox = 3620, poy = -220;
   R(pox - 8, poy - 8, 296, 236, '#7d8f6a'); R(pox, poy, 280, 220, '#5f8fa6'); R(pox + 8, poy + 8, 264, 204, '#6fa3bb');
   R(pox + 20, poy + 24, 90, 40, 'rgba(240,250,255,.28)'); R(pox + 150, poy + 120, 80, 26, 'rgba(240,250,255,.20)');
+  LIVE.push({ k: 'water', x: pox + 8, y: poy + 8, w: 264, h: 204 });
   for (let i = 0; i < 9; i++) R(pox + 30 + i * 26, poy + 176 + (i % 3) * 10, 18, 8, '#5f9a63');
   // benches facing the pond, a drinking fountain, bins and trees
   bench(3400, -150); bench(3400, -40); bench(2900, -150); bench(2900, -40);
@@ -587,6 +592,7 @@ function drawScene(cv, sheet) {
     const mx = -940, my = 780 + i * 100;
     R(mx - 6, my - 6, 92, 92, C.out); R(mx, my, 80, 80, '#dfe7e8'); R(mx + 6, my + 6, 68, 68, '#cfd8d6');
     R(mx + 18, my + 18, 44, 44, '#9fb8bd'); R(mx + 24, my + 24, 32, 32, '#7d9aa0');
+    LIVE.push({ k: 'drum', x: mx + 20, y: my + 20, w: 40, h: 40 });
     R(mx + 6, my + 6, 68, 12, '#b9c2c0'); R(mx + 56, my + 10, 12, 4, '#5b5f5e');
   }
   box(-760, 760, 160, 56, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
@@ -619,6 +625,7 @@ function drawScene(cv, sheet) {
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
+  window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX;
   window.ART_WALLS = AW;
   window.ART_SEATS = SEATS;
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);

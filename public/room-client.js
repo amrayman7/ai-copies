@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10t';
+  const BUILD = '2026-12-10u';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -190,6 +190,47 @@
     (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
     TR.el = d;
     return d;
+  }
+  // things in the world that keep moving: screens, water, washing machines
+  let liveCv = null, liveCtx = null;
+  function liveLayer() {
+    if (liveCv) return liveCv;
+    const plan = document.querySelector('canvas.plan');
+    if (!plan || !window.ART_LIVE) return null;
+    const cv = document.createElement('canvas');
+    cv.className = 'live'; cv.width = plan.width; cv.height = plan.height;
+    cv.style.cssText = plan.style.cssText;
+    cv.style.pointerEvents = 'none';
+    plan.parentNode.insertBefore(cv, plan.nextSibling);
+    liveCv = cv; liveCtx = cv.getContext('2d');
+    return cv;
+  }
+  function liveTick(now) {
+    const cv = liveLayer(); if (!cv) return;
+    const g = liveCtx, EX = window.ART_EXT, PX = window.ART_PX || 6;
+    const t = now / 1000;
+    for (const it of window.ART_LIVE) {
+      const X = (it.x - EX.x) / PX, Y = (it.y - EX.y) / PX, W = it.w / PX, H = it.h / PX;
+      g.clearRect(X - 1, Y - 1, W + 2, H + 2);
+      if (it.k === 'screen') {
+        g.fillStyle = 'rgba(120,205,235,' + (0.05 + 0.04 * Math.sin(t * 1.6 + X)).toFixed(3) + ')';
+        g.fillRect(X, Y, W, H);
+        const p = (t * 22) % (H + 6);
+        g.fillStyle = 'rgba(255,255,255,.22)';
+        g.fillRect(X, Y + H - p, W, 2);
+      } else if (it.k === 'water') {
+        for (let i = 0; i < 8; i++) {
+          const px = X + ((i * 41 + t * 7) % W);
+          const py = Y + ((i * 57 + Math.sin(t * 0.9 + i) * 10 + H) % H);
+          g.fillStyle = 'rgba(255,255,255,' + (0.09 + 0.09 * Math.sin(t * 1.7 + i)).toFixed(3) + ')';
+          g.fillRect(px, py, 12, 2);
+        }
+      } else if (it.k === 'drum') {
+        const cx = X + W / 2, cy = Y + H / 2, r = Math.min(W, H) / 2 - 3;
+        g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, r, t * 2.6, t * 2.6 + 2.1); g.stroke();
+      }
+    }
   }
   function trainTick(now) {
     const d = trainEl();
@@ -935,6 +976,7 @@
     let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
     dt = Math.min(Math.max(dt, 0.001), 0.05);
     trainTick(nowMs);
+    liveTick(nowMs);
     if (CAR.on) placeCar(pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
