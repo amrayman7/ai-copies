@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-10k';
+  const BUILD = '2026-12-10l';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -168,6 +168,22 @@
 
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
+  // one car you can actually drive, parked on the road outside the office
+  const CAR = { x: 720, y: 1300, on: false, el: null };
+  function carEl() {
+    if (CAR.el) return CAR.el;
+    const d = document.createElement('div');
+    d.className = 'rcar';
+    d.innerHTML = '<i class="cb"></i><i class="cw f"></i><i class="cw r"></i><i class="ch"></i><i class="cl l"></i><i class="cl r"></i>';
+    document.body.append(d);
+    CAR.el = d;
+    return d;
+  }
+  function placeCar(x, y) {
+    const d = carEl();
+    d.style.transform = 'translate3d(' + Math.round(x - 48) + 'px,' + Math.round(y - 96) + 'px,0)';
+    d.style.zIndex = Math.max(1, Math.round(y));
+  }
   let actBtn = null, nearest = null, cupboardEl = null;
   // every chair the art draws is a seat, so the list grows with the map instead of being hand kept
   let seatsReady = false;
@@ -649,6 +665,18 @@
     document.body.append(actBtn);
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
+      if (f.kind === 'car') {
+        CAR.on = true; pos.x = CAR.x; pos.y = CAR.y; placeCar(pos.x, pos.y);
+        const e0 = els.get('me'); if (e0) e0.style.opacity = '0';
+        return;
+      }
+      if (f.kind === 'carout') {
+        CAR.on = false; CAR.x = pos.x; CAR.y = pos.y; placeCar(CAR.x, CAR.y);
+        const e1 = els.get('me'); if (e1) e1.style.opacity = '';
+        stepTo(pos.x + 46, pos.y + 34);
+        const e2 = els.get('me'); if (e2) place(e2, pos.x, pos.y);
+        return;
+      }
       if (f.kind === 'stand') { POSE.sit = null; applyPose(els.get('me'), 'stand'); rtPub('act', { id: me.id, kind: 'stand' }); return; }
       if (f.kind === 'sit') {
         if (seatTaken(f)) { bubble(els.get('me'), 'الكرسي ده مشغول.', 3000); return; }
@@ -866,9 +894,10 @@
     const nowMs = performance.now();
     let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
     dt = Math.min(Math.max(dt, 0.001), 0.05);
+    if (CAR.on) placeCar(pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
-      const sp = SPEED * Math.min(1, mag) * dt;
+      const sp = SPEED * (CAR.on ? 2.3 : 1) * Math.min(1, mag) * dt;
       stepTo(pos.x + joy.x * sp, pos.y + joy.y * sp);
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
@@ -897,6 +926,11 @@
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+      }
+      if (CAR.on) best = { id: 'car', kind: 'carout', label: 'انزل' };
+      else {
+        const dc = Math.hypot(CAR.x - pos.x, CAR.y - pos.y);
+        if (dc < 130 && dc < bd) { bd = dc; best = { id: 'car', kind: 'car', label: 'اسوق' }; }
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
