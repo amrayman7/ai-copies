@@ -397,11 +397,18 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 194, T + 36, 100, 5, '#f2e7cf'); R(tx + 194, T + 46, 68, 4, '#e0b64a');
   LIVE.push({ k: 'screen', x: tx + 184, y: T + 32, w: 120, h: 22 });
   // a row of windows to the right, with frames, sills and dark glass
+  // These three read as a serving counter with staff behind it: the sill overhung the wall like a
+  // counter top and people idle in front of them, so a playtester walked up and called the shop fake.
+  // They are windows on a building, so they now carry bars and a narrow stone sill, and a planter
+  // box under the middle one, which is not something you order food over.
   for (let i = 0; i < 3; i++) {
     const wx = tx + 312 + i * 46;
     R(wx - 4, B - 88, 40, 60, '#8a6340'); R(wx, B - 84, 32, 52, '#39454a');
-    R(wx + 2, B - 82, 28, 14, 'rgba(198,222,228,.50)'); R(wx + 2, B - 82, 28, 2, 'rgba(255,255,255,.40)');
-    R(wx - 8, B - 30, 48, 6, '#cec2a8'); R(wx - 8, B - 24, 48, 3, 'rgba(24,28,44,.26)');
+    R(wx + 2, B - 82, 28, 14, 'rgba(198,222,228,.42)'); R(wx + 2, B - 82, 28, 2, 'rgba(255,255,255,.34)');
+    R(wx, B - 84, 32, 3, 'rgba(20,24,30,.35)');
+    for (let b2 = 0; b2 < 4; b2++) R(wx + 4 + b2 * 8, B - 84, 2, 52, '#6d7574');
+    R(wx - 6, B - 30, 44, 5, '#b3a995'); R(wx - 6, B - 25, 44, 2, 'rgba(24,28,44,.30)');
+    if (i === 1) { R(wx - 12, B - 4, 56, 16, '#8a6340'); R(wx - 9, B - 1, 50, 10, '#4f6b45'); R(wx - 4, B - 7, 8, 8, '#5f9a63'); R(wx + 22, B - 8, 9, 9, '#7fb67f'); }
   }
   // the small things that make a wall busy
   R(tx + 8, B - 140, 34, 40, '#e8dcc2'); R(tx + 11, B - 137, 28, 34, '#f4ecd8');
@@ -419,7 +426,7 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 396, T - 34, 34, 26, '#9aa3a2'); R(tx + 406, T - 28, 22, 9, '#6f7a79');
   R(tx + 108, B - 132, 30, 16, '#cfc6ad'); R(tx + 111, B - 129, 24, 10, '#b9ae92');
   R(tx + 116, B - 126, 14, 4, '#6d6450');
-  window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10 }];
+  window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10, r: 130 }];
   // a kiosk beside the tower, open and lit
   // the kiosk stands on its near edge the same way the block does: a roof behind, a face in front
   const kx = 596, ky = 1690;

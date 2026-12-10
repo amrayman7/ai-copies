@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-51';
+  const BUILD = '2026-12-13-52';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -407,7 +407,7 @@
   // one slot is not enough in a shop: the cashier sat beside the till, so the only prompt was «افتح الكاشير»
   // and the person he was buying from could not be spoken to. A second button carries the person while the
   // first carries the furniture, and the way out of a room is a button of its own, not furniture at the door.
-  let actBtn2 = null, talkNear = null, exitBtn = null;
+  let actBtn2 = null, talkNear = null, doorNear = null, exitBtn = null;
   // the world draws to the edge of the glass; the controls need their own quiet ground or a tree and a
   // lamppost come up through the menu button
   (function topScrim() {
@@ -1944,6 +1944,7 @@
     actBtn2.className = 'ract ract2'; actBtn2.type = 'button'; actBtn2.hidden = true;
     document.body.append(actBtn2);
     actBtn2.onclick = () => {
+      if (actBtn2.dataset.want === 'door' && doorNear) { enterBuilding(doorNear.id); return; }
       const f = talkNear; if (!f || !me) return;
       const te = document.querySelector('[data-rid="' + f.id + '"]');
       if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
@@ -2343,7 +2344,7 @@
       if (sceneHas('doors')) for (const d of (window.ART_DOORS || [])) {
         const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
         // a door answers from its own doorstep, and it says whose door it is
-        if (dd < 95 && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
+        if (dd < (d.r || 95) && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
       }
       const tst = trainState(nowMs);
       if (!sceneHas('train')) { /* this scene owns no train */ }
@@ -2372,8 +2373,22 @@
         if (d2 < 132 && d2 < bd2) { bd2 = d2; talkNear = f; }
       }
       if (talkNear && best && best.kind === 'talk' && best.id === talkNear.id) talkNear = null;
+      // the one-slot problem the other way round: a person standing on a shop's frontage holds the main
+      // button, so the door behind him is never offered and the shop looks like paint. If the main button
+      // is a person, the door within reach gets the second slot.
+      doorNear = null;
+      if (best && best.kind === 'talk' && sceneHas('doors')) {
+        let dd0 = 1e9;
+        for (const d of (window.ART_DOORS || [])) {
+          const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
+          if (dd < (d.r || 95) && dd < dd0) { dd0 = dd; doorNear = d; }
+        }
+      }
       if (actBtn2) {
-        if (talkNear) {
+        if (doorNear && doorNear.name) {
+          const lbl = 'ادخل ' + doorNear.name;
+          if (actBtn2.hidden || actBtn2.dataset.want !== 'door') { actBtn2.hidden = false; actBtn2.dataset.want = 'door'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['ادخل'] || ICON_DRAWER) + '</span><span>' + lbl + '</span>'; }
+        } else if (talkNear) {
           if (actBtn2.hidden || actBtn2.dataset.want !== 'اتكلم') { actBtn2.hidden = false; actBtn2.dataset.want = 'اتكلم'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['اتكلم'] || ICON_DRAWER) + '</span><span>اتكلم</span>'; }
         } else if (!actBtn2.hidden) actBtn2.hidden = true;
       }
