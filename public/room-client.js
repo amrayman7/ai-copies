@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12a';
+  const BUILD = '2026-12-12b';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1002,6 +1002,22 @@
     m.querySelector('#rname').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   }
 
+  // a player who cannot find the way out has no city: signs where they are needed, not decoration
+  function citySigns() {
+    const world = document.querySelector('.world');
+    if (!world || document.querySelector('.rsign-city')) return;
+    const put = (text, x, y, w) => {
+      const el = document.createElement('span');
+      el.className = 'rlabel rsign-city';
+      el.textContent = text;
+      el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;z-index:4200;font-weight:700' + (w ? ';min-width:' + w + 'px;text-align:center' : '');
+      world.append(el);
+    };
+    put('الشارع ⬇', 190, 1030);          // over the office front door, which is at x 186..300 on the south wall
+    put('المحلات والجامعة ⟶', 1250, 1330);  // on the street, pointing east to the shop and the university
+    put('المستشفى والحديقة ⟵', 900, 1330);  // west along the street
+  }
+
   function begin(id, name, job) {
     if (joined) return;
     joined = true;
@@ -1010,7 +1026,7 @@
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
     try { follow = 'me'; userMoved = true; } catch (e) {}
-    bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems();
+    bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
     setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);

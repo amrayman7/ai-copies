@@ -20,5 +20,9 @@ await sleep(5000);
 const expr = readFileSync(exprPath, 'utf8');
 const res = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
 const val = res.result?.result?.value;
+try {
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  if (shot.result?.data) { (await import('node:fs')).writeFileSync('/tmp/local-shot.png', Buffer.from(shot.result.data, 'base64')); }
+} catch (e) {}
 console.log(JSON.stringify({ result: val, exceptions: errs }, null, 1));
 ws.close();
