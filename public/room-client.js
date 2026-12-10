@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13i';
+  const BUILD = '2026-12-13-18';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -960,16 +960,30 @@
   ];
   // the office quests are "walk to a spot". This one needs a thing in your bag, so the errand has a
   // middle: cross the pavement, open the bakery shelf, take the bread, come back and hand it over.
-  const SQ = { id: 'sq-bread', giver: 'فؤاد', need: 'عيش',
-    title: 'هات عيش من مخبز الحاج رجب',
-    hint: 'المخبز على نفس الرصيف غرب السوق. افتح رف العيش، خد عيشة، وارجع لفؤاد.',
-    thanks: 'تسلم إيدك يا بطل، خد كحكة على حسابي.' };
+  // Two steps, not two errands: فؤاد sends you to the bakery first, and the bakery is what tells him
+  // the next thing he needs. The second step lands in a building you have not walked yet, so the map
+  // teaches itself instead of a tutorial explaining it.
+  const SQ = {
+    steps: [
+      { id: 'sq-bread', need: 'عيش', reward: 'كحك',
+        title: 'هات عيش من مخبز الحاج رجب',
+        hint: 'المخبز على نفس الرصيف غرب السوق. افتح رف العيش، خد عيشة، وارجع لفؤاد.',
+        thanks: 'تسلم إيدك يا بطل، خد كحكة على حسابي.',
+        nextSay: 'الحاج رجب في المخبز عيّان شوية. خدله دوا من صيدلية النور، هي على نفس الرصيف.' },
+      { id: 'sq-med', need: 'دوا', reward: 'شاي',
+        title: 'هات دوا من صيدلية النور',
+        hint: 'الصيدلية على نفس الرصيف، بعد المخبز غربًا. افتح رف الدوا، خد دوا، وارجع لفؤاد.',
+        thanks: 'ربنا يخليك يا صاحبي. خد الشاي ده عليّا، وابقى عدي عليّا تاني.',
+        nextSay: '' },
+    ],
+    giver: 'فؤاد' };
   const QS = loadJSON('room-quests', {});
   const saveQ = () => { try { localStorage.setItem('room-quests', JSON.stringify(QS)); } catch (e) {} };
   let qEl = null;
   function drawQuestChip() {
     const act = QUESTS.filter((q) => QS[q.id] === 'active');
-    if (QS[SQ.id] === 'active') act.unshift({ title: SQ.title, hint: SQ.hint });
+    const st = sqStage();
+    if (st) act.unshift({ title: st.title, hint: st.hint });
     if (!qEl) {
       qEl = document.createElement('div');
       qEl.className = 'rq';
@@ -1006,27 +1020,46 @@
   }
   setInterval(questTick, 500);
   const pedEl = (name) => document.querySelector('.wlk[data-rid="ped-' + name + '"]');
-  const sqState = () => QS[SQ.id] || '';
+  // the step you are on right now, or null when the chain is finished
+  function sqStage() {
+    for (const st of SQ.steps) {
+      if (QS[st.id] === 'active') return st;
+      if (!QS[st.id]) return null;   // not offered yet: the earlier step has not been handed in
+    }
+    return null;
+  }
+  const sqAllDone = () => SQ.steps.every((st) => QS[st.id] === 'done');
   function sqOffer() {
-    if (sqState()) return false;
-    QS[SQ.id] = 'active'; saveQ(); drawQuestChip();
+    if (QS[SQ.steps[0].id]) return false;
+    QS[SQ.steps[0].id] = 'active'; saveQ(); drawQuestChip();
     const g = pedEl(SQ.giver);
-    if (g) { bubbleHold.set(SQ.giver, Date.now() + 7000); bubble(g, 'خد المهمة: ' + SQ.title, 6000); }
+    if (g) { bubbleHold.set(SQ.giver, Date.now() + 7000); bubble(g, 'خد المهمة: ' + SQ.steps[0].title, 6000); }
     return true;
   }
   function sqTalk() {
     const g = pedEl(SQ.giver);
     if (!g) return false;
-    if (sqState() === 'active' && (INV[SQ.need] || 0) > 0) {
-      INV[SQ.need]--; if (INV[SQ.need] <= 0) delete INV[SQ.need];
-      INV['كحك'] = (INV['كحك'] || 0) + 1;
+    const st = sqStage();
+    if (st && (INV[st.need] || 0) > 0) {
+      INV[st.need]--; if (INV[st.need] <= 0) delete INV[st.need];
+      INV[st.reward] = (INV[st.reward] || 0) + 1;
       saveInv(); drawBag();
-      QS[SQ.id] = 'done'; saveQ(); drawQuestChip();
-      bubble(els.get('me'), 'خلصت المهمة: ' + SQ.title, 5200);
-      setTimeout(() => { const gg = pedEl(SQ.giver); if (gg) bubble(gg, SQ.thanks, 5200); }, 1000);
+      QS[st.id] = 'done';
+      const i = SQ.steps.indexOf(st);
+      const nxt = SQ.steps[i + 1];
+      if (nxt) QS[nxt.id] = 'active';
+      saveQ(); drawQuestChip();
+      bubble(els.get('me'), 'خلصت المهمة: ' + st.title, 5200);
+      setTimeout(() => {
+        const gg = pedEl(SQ.giver);
+        if (!gg) return;
+        bubble(gg, st.thanks, 5200);
+        if (nxt && st.nextSay) setTimeout(() => { const g2 = pedEl(SQ.giver); if (g2) bubble(g2, st.nextSay, 6400); }, 5600);
+      }, 1000);
       return true;
     }
-    if (sqState() === 'active') { bubble(g, 'لسه مستني العيش من المخبز يا صاحبي.', 4200); return true; }
+    if (st) { bubble(g, 'لسه مستني ' + st.need + ' من ' + (st.id === 'sq-bread' ? 'المخبز' : 'الصيدلية') + ' يا صاحبي.', 4200); return true; }
+    if (sqAllDone()) { bubble(g, 'تسلم يا صاحبي، شوف شغلك وأنا هنا لو احتجتني.', 4200); return true; }
     return false;
   }
   function mergeSeats() {
@@ -1144,7 +1177,7 @@
     el.dataset.rid = p.id;
     el.style.setProperty('--loff', (hashOf(p.id) % 3) * 13 + 'px');
     el.innerHTML = `<span class="wfig"><span class="spr" style="background-position:${sprPos(sprIdx(p.name), 'down', 0)}"></span><span class="hand"></span></span>
-      <span class="wnm amb"><span class="nmx">${esc(p.name)}</span><span class="tag">${esc(p.job || '')}</span></span>
+      ${isMe ? '' : `<span class="wnm amb"><span class="nmx">${esc(p.name)}</span><span class="tag">${esc(p.job || '')}</span></span>`}
       <span class="rbub" hidden></span>`;
     actorLayer.append(el);
     return el;
@@ -1964,7 +1997,7 @@
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
       }
       // فؤاد stands by the shop door with an errand, and he is the one who takes the bread back
-      if (inCity() && sqState() !== 'done') {
+      if (inCity() && !sqAllDone()) {
         const g = pedEl(SQ.giver); const gp = g && readXY(g);
         if (gp) { const dg = Math.hypot(gp.x - pos.x, gp.y - pos.y); if (dg < 92 && dg < bd) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; } }
       }
@@ -2056,8 +2089,9 @@
         if (!rt || performance.now() - rt.t > 2000) { RT.remote.set(p.id, { x: p.x, y: p.y, px: p.x, py: p.y, tx: p.x, ty: p.y, t: performance.now(), vx: 0, vy: 0, s: -1, seen: 0 }); place(el, p.x, p.y); }
         bubble(el, p.text);
         if (p.text && lastText.get(p.id) !== p.text) { lastText.set(p.id, p.text); logLine(p.name, p.text); }
-        el.querySelector('.nmx').textContent = p.name;
-        el.querySelector('.tag').textContent = p.job || '';
+        const nmEl = el.querySelector('.nmx'), tgEl = el.querySelector('.tag');
+        if (nmEl) nmEl.textContent = p.name;
+        if (tgEl) tgEl.textContent = p.job || '';
       }
       for (const [id, el] of [...els]) if (id !== 'me' && (!seen.has(id) || id === (me && me.id))) { el.remove(); els.delete(id); RT.remote.delete(id); }
       cleanHeader(seen.size + 1);
