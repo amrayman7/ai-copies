@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-58';
+const BUILD = '2026-12-13-59';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -165,6 +165,9 @@ function aiLine(body) {
   const staff = String(body.staff || '').slice(0, 40);
   const place = String(body.place || '').slice(0, 40);
   const who = String(body.name || '').slice(0, 40) || 'موظف';
+  // who he is talking to. Without this the model picked a name out of the room's people and greeted the
+  // player as كريم while كريم was standing beside him.
+  const to = String(body.to || '').slice(0, 40);
   const job = String(body.job || '').slice(0, 60) || 'موظف في المكتب';
   const sid = String(body.sid || '').slice(0, 60);
   const n = AI_LINES.seen.get(sid) || 0;
@@ -187,6 +190,7 @@ function aiLine(body) {
     ' القائمة الجاية دي هي كل اللي تعرفه عن المدينة، ومفيش عندك أي معلومة تانية غيرها: ' + factsTxt +
     ' ومتقولش أي حاجة اللاعب يقدر يشوف عكسها بنفسه على الشاشة في نفس اللحظة: لو في ناس واقفة على الشارع أو في المكان، متقولش إن المكان فاضي أو إن مفيش حد، ولو الحاجة اللي قدامه موجودة، متقولش إنها مش موجودة. اللي هو شايفه أهم من أي إحساس أو مزاج.'
     '. أي سؤال عن حاجة مش موجودة في القائمة، رد بـ «معرفش» أو «مش عارف» ومتقولش أي تفصيلة من دماغك. ممنوع تخترع أسعار أو مواعيد أو أدوار أو طوابق أو أماكن أو أشخاص أو خصومات.' +
+    (to ? (' اللي بتكلمه دلوقتي اسمه ' + to + '، ونادِه بالاسم ده بس لو ناديته.') : ' متستعملش أي اسم من أسماء الناس اللي في المكان في نداء اللاعب.') +
     ' قاعدة صارمة قبل أي كلمة: البضاعة اللي تقدر تسميها هي بس اللي في «اللي على الرف أو الترابيزة اللي جنبك» ومفيش غيرها. لو الرف اللي جنبك فيه تلات حاجات، اذكر التلاتة دول بس ومتقولش إن الرف فيه حاجة تانية. لو مفيش حاجة جنبك، متسمّيش أي بضاعة خالص واتكلم في اللي انت شايفه بس. ومتقولش إن حاجة من «الحاجات اللي في المكان كله» على الرف اللي جنبك لو مش مكتوبة في اللستة اللي جنبك. ممنوع تسمي أي منتج أو حاجة مش في اللستة دي ولو كانت منطقية للمحل. والناس اللي تقدر تسميهم هم بس اللي في «الناس اللي في المكان ده»، ومتقولش إن في حد تاني واقف جنبك. اللي هو شايفه في إيده وفي الرف أهم من أي تفصيلة من دماغك.';
   const q = String((body && body.q) || '').slice(0, 200);
   const avoid = String((body && body.avoid) || '').slice(0, 120);

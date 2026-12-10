@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-58';
+  const BUILD = '2026-12-13-59';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -133,6 +133,57 @@
     return { x: px, y: py };
   }
   // move in small steps so a fast frame can never tunnel through a wall end
+  // A player who cannot move is not a bug report, it is the end of the session: he reloads, decides the
+  // game is broken and closes it. So being held still is treated as a fault of the map, not of his thumb.
+  // Every press that leaves him exactly where he was is counted; when the presses add up to about a
+  // second of no progress, the ground under him is examined, and if he is standing in a pocket too small
+  // to walk out of he is lifted to the nearest ground outside it. Leaning on a wall in the open is not a
+  // pocket, and costs nothing but the check.
+  let pinSince = 0, lastMovePos = null, lastEscapeAt = 0;
+  function pocketExit() {
+    const sc = activeScene();
+    const bx = sc.kind === 'city' ? B : roomInner(sc);
+    const S = 4;
+    const free = (x, y) => x >= bx.x0 && x <= bx.x1 && y >= bx.y0 && y <= bx.y1 && !hits(x, y);
+    // his own feet are not on the grid: the last press eased him to a spot 15 units from a wall, and a
+    // rounded grid point there is inside the wall's clearance. Start from the nearest free grid point.
+    let sx = null, sy = null;
+    for (let r = 0; r <= 32 && sx === null; r += S) {
+      for (let a = 0; a < 16; a++) {
+        const t = (a / 16) * Math.PI * 2;
+        const x = Math.round((pos.x + Math.cos(t) * r) / S) * S, y = Math.round((pos.y + Math.sin(t) * r) / S) * S;
+        if (free(x, y)) { sx = x; sy = y; break; }
+      }
+    }
+    if (sx === null) return null;
+    const seen = new Set([sx + ',' + sy]);
+    const inside = [];
+    const q = [[sx, sy]];
+    while (q.length && inside.length < 4000) {
+      const c = q.shift();
+      inside.push(c);
+      const nb = [[S, 0], [-S, 0], [0, S], [0, -S]];
+      for (const nbv of nb) {
+        const nx = c[0] + nbv[0], ny = c[1] + nbv[1], k = nx + ',' + ny;
+        if (seen.has(k) || Math.abs(nx - pos.x) > 700 || Math.abs(ny - pos.y) > 700) continue;
+        seen.add(k);
+        if (free(nx, ny)) q.push([nx, ny]);
+      }
+    }
+    // roomy ground: he is not in a pocket, he is leaning on a wall. At 4 units a person with room to
+    // walk has thousands of cells; a pocket has a few dozen.
+    if (inside.length >= 900) return null;
+    const has = new Set(inside.map((c) => c[0] + ',' + c[1]));
+    for (let r = 8; r <= 640; r += 8) {
+      for (let a = 0; a < 48; a++) {
+        const t = (a / 48) * Math.PI * 2;
+        const x = Math.round((pos.x + Math.cos(t) * r) / S) * S, y = Math.round((pos.y + Math.sin(t) * r) / S) * S;
+        if (has.has(x + ',' + y) || !free(x, y)) continue;
+        return { x: x, y: y };
+      }
+    }
+    return null;
+  }
   function stepTo(nx, ny) {
     const d = Math.hypot(nx - pos.x, ny - pos.y);
     const n = Math.max(1, Math.ceil(d / 6));
@@ -159,6 +210,23 @@
     pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
     // clamping can leave him standing in the wall band; a wall is not somewhere a person stands
     if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 150); if (f) { pos.x = f.x; pos.y = f.y; } }
+    // no press may leave him exactly where he was for long: a pocket is the map's fault, and the map
+    // loses. The check runs at most once every 1.8 seconds and only after a second of no progress.
+    const nowT = performance.now();
+    const moved = lastMovePos ? Math.hypot(pos.x - lastMovePos.x, pos.y - lastMovePos.y) : 1;
+    lastMovePos = { x: pos.x, y: pos.y };
+    if (moved > 0.4) { pinSince = 0; return; }
+    if (!pinSince) pinSince = nowT;
+    if (nowT - pinSince < 900 || nowT - lastEscapeAt < 1800) return;
+    lastEscapeAt = nowT;
+    const esc = pocketExit();
+    if (!esc) return;
+    pos.x = esc.x; pos.y = esc.y;
+    const e3 = els.get('me');
+    if (e3) place(e3, pos.x, pos.y);
+    centerCam(pos.x, pos.y);
+    bubble(e3 || els.get('me'), 'خرجت من الزحمة.', 2200);
+    pinSince = 0; lastMovePos = { x: pos.x, y: pos.y };
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
@@ -219,7 +287,7 @@
     const quick = fresh.length ? fresh[(n - 1) % fresh.length] : (fallback || 'أهلاً بيك.');
     bubble(el, quick, 6000);
     saidLast.set(id, quick);
-    const body = { staff: id, sid: AI_SID, name: name, job: job, place: aiPlaceName(), facts: aiFacts(readXY(el)), avoid: last, n: n };
+    const body = { staff: id, sid: AI_SID, name: name, job: job, to: (me && me.name) || '', place: aiPlaceName(), facts: aiFacts(readXY(el)), avoid: last, n: n };
     fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json())
       .then((d) => { if (d && d.line && d.line !== last) { bubble(el, d.line, 7000); saidLast.set(id, d.line); } })
@@ -2206,21 +2274,26 @@
     const t = document.createElement('p'); t.textContent = Q.q; qaEl.append(t);
     for (const [label, reply] of Q.a) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-      b.onclick = (e) => { e.stopPropagation(); bubble(el, reply, 7000); closeQa(); };
+      // if the person who asked has walked out of the room, his answer still has to land somewhere:
+      // it goes over the player rather than into a node that is no longer on the page
+      b.onclick = (e) => { e.stopPropagation(); bubble(el.isConnected ? el : els.get('me'), reply, 7000); closeQa(); };
       qaEl.append(b);
     }
     document.body.append(qaEl);
     // the panel used to sit for twenty seconds and stayed through a walk across the room: it is a question
     // asked by someone standing beside you, so it goes when he walks away and it goes on its own quickly
-    setTimeout(() => { if (qaFor === id) closeQa(); }, 8000);
+    // a backstop only, for a panel nobody touched: a minute, not eight seconds
+    setTimeout(() => { if (qaFor === id) closeQa(); }, 60000);
   }
   function askTick() {
     if (!pos) return;
     if (qaEl) {
-      const g = document.querySelector('[data-staff="' + qaFor + '"]');
-      const q = g && readXY(g);
+      // the question belongs to the player, not to the person who asked it. A guard who carried on his
+      // round took the choices off the screen in about a second, and a choice that is on screen for a
+      // second is a choice that does not exist. It now goes when HE picks an answer or when HE walks
+      // away, and not because the person who asked wandered off.
       const walked = qaAt && Math.hypot(pos.x - qaAt.x, pos.y - qaAt.y) > 150;
-      if (!g || !q || walked || Math.hypot(q.x - pos.x, q.y - pos.y) > 175) closeQa();
+      if (walked) closeQa();
       return;
     }
     const now = Date.now();
@@ -2593,7 +2666,7 @@
     const nm = el.querySelector('.nmx'), tg = el.querySelector('.tag');
     const PLACE_AR = { gd: 'الاستقبال', smoke: 'مكان التدخين', aq0: 'الكافيتريا', aq1: 'الكافيتريا', aq2: 'الكافيتريا', ca: 'الكافيتريا', wc: 'دورة المياه' };
     const place = PLACE_AR[el.dataset.stop] || 'المكتب';
-    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: place, facts: aiFacts() };
+    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', to: (me && me.name) || '', place: place, facts: aiFacts() };
     fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json())
       .then((d) => {
