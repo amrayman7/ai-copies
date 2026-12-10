@@ -41,13 +41,32 @@ function drawScene(cv, sheet, sheet2) {
     return true;
   };
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  // a stable per-tile number, so the same floor looks the same every frame but no two tiles match
+  const tileNoise = (i, j) => { let n = (i * 73856093) ^ (j * 19349663) ^ 0x9e3779b9; n = (n ^ (n >>> 13)) >>> 0; return (n % 1000) / 1000; };
   const fillPat = (x, y, w, h, a, b, step, kind) => {
     R(x, y, w, h, a);
     const x0 = ax(x), y0 = ay(y), x1 = ax(x + w), y1 = ay(y + h);
     ctx.fillStyle = b;
+    const cell = (cx, cy, cw, ch, i, j) => {
+      const n = tileNoise(i, j);
+      if (n > 0.58) { ctx.fillStyle = 'rgba(0,0,0,' + (0.030 + (n - 0.58) * 0.16).toFixed(3) + ')'; ctx.fillRect(cx, cy, cw, ch); }
+      else if (n < 0.26) { ctx.fillStyle = 'rgba(255,255,255,' + (0.024 + (0.26 - n) * 0.14).toFixed(3) + ')'; ctx.fillRect(cx, cy, cw, ch); }
+      // the bevel: light along the top and left of every tile, shade along the bottom and right
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(cx, cy, cw, 1); ctx.fillRect(cx, cy, 1, ch);
+      ctx.fillStyle = 'rgba(60,40,20,.13)'; ctx.fillRect(cx, cy + ch - 1, cw, 1); ctx.fillRect(cx + cw - 1, cy, 1, ch);
+    };
     if (kind === 'plank') { for (let yy = y0; yy < y1; yy += 5) { ctx.fillRect(x0, yy, x1 - x0, 1); const off = ((yy - y0) / 5 % 2) * 9; for (let xx = x0 + off; xx < x1; xx += 18) ctx.fillRect(xx, yy, 1, 5); } }
-    else if (kind === 'check') { for (let yy = y0; yy < y1; yy += step) for (let xx = x0; xx < x1; xx += step) if ((((xx - x0) / step | 0) + ((yy - y0) / step | 0)) % 2 === 0) ctx.fillRect(xx, yy, Math.min(step, x1 - xx), Math.min(step, y1 - yy)); }
-    else if (kind === 'grid') { for (let xx = x0; xx < x1; xx += step) ctx.fillRect(xx, y0, 1, y1 - y0); for (let yy = y0; yy < y1; yy += step) ctx.fillRect(x0, yy, x1 - x0, 1); }
+    else if (kind === 'check') {
+      for (let yy = y0, j = 0; yy < y1; yy += step, j++) for (let xx = x0, i = 0; xx < x1; xx += step, i++) {
+        const cw = Math.min(step, x1 - xx), ch = Math.min(step, y1 - yy);
+        if ((i + j) % 2 === 0) { ctx.fillStyle = b; ctx.fillRect(xx, yy, cw, ch); }
+        cell(xx, yy, cw, ch, i, j);
+      }
+    }
+    else if (kind === 'grid') {
+      for (let yy = y0, j = 0; yy < y1; yy += step, j++) for (let xx = x0, i = 0; xx < x1; xx += step, i++) cell(xx, yy, Math.min(step, x1 - xx), Math.min(step, y1 - yy), i, j);
+      ctx.fillStyle = b; for (let xx = x0; xx < x1; xx += step) ctx.fillRect(xx, y0, 1, y1 - y0); for (let yy = y0; yy < y1; yy += step) ctx.fillRect(x0, yy, x1 - x0, 1);
+    }
   };
   ctx.clearRect(0, 0, cv.width, cv.height);
 
@@ -194,6 +213,16 @@ function drawScene(cv, sheet, sheet2) {
     R(x, y, w, h, l); R(x + U, y + U, w - 2 * U, h - 2 * U, fill);
     if (top) R(x + U, y + U, w - 2 * U, U, top);
     if (bot) R(x + U, y + h - 2 * U, w - 2 * U, U, bot);
+    // the same trick every 2D furniture sprite uses: light from above, shade at the foot, a lit left edge
+    const iw = w - 2 * U, ih = h - 2 * U;
+    if (iw > 4 * U && ih > 5 * U) {
+      R(x + U, y + U, iw, Math.max(U, Math.round(ih * 0.16)), 'rgba(255,255,255,.16)');
+      R(x + U, y + h - U - Math.max(U, Math.round(ih * 0.15)), iw, Math.max(U, Math.round(ih * 0.15)), 'rgba(60,40,20,.15)');
+      R(x + U, y + U, Math.max(U, Math.round(iw * 0.08)), ih, 'rgba(255,255,255,.07)');
+      R(x + w - U - Math.max(U, Math.round(iw * 0.08)), y + U, Math.max(U, Math.round(iw * 0.08)), ih, 'rgba(60,40,20,.08)');
+    }
+    R(x + U, y + U, iw, 1, 'rgba(255,255,255,.20)');
+    R(x + U, y + h - U - 1, iw, 1, 'rgba(60,40,20,.18)');
   };
   const chair = (x, y, c = C.blue, d = C.blueD, l = C.blueL) => {
     SEATS.push([x, y + 2]);

@@ -242,7 +242,11 @@ body.lock .maphint{opacity:0}
 /* sprites */
 .wlk{width:80px;height:80px}
 .wfig{transform:none!important;transition:none}
-.spr{display:block;width:80px;height:80px;background:url(/assets/chars.png) 0 0/320px 1440px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(60,45,30,.22))}
+.spr{display:block;width:80px;height:80px;background:url(/assets/chars.png) 0 0/320px 1440px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(60,45,30,.30))}
+/* every character stands on the ground: a soft ellipse under the feet */
+.wlk::before{content:'';position:absolute;left:50%;bottom:-8px;width:64px;height:24px;transform:translateX(-50%);
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(30,20,10,.50) 0%,rgba(30,20,10,.38) 38%,rgba(30,20,10,.18) 60%,rgba(30,20,10,0) 78%)}
 .wnm{margin-bottom:-4px}
 .art .spr1,.art .spr2{opacity:0}
 .desk[data-state=working] .spr0{opacity:0}
