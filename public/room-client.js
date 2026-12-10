@@ -2889,7 +2889,13 @@
       if (actBtn2) {
         if (doorNear && doorNear.name) {
           const lbl = 'ادخل ' + doorNear.name;
-          if (actBtn2.hidden || actBtn2.dataset.want !== 'door') { actBtn2.hidden = false; actBtn2.dataset.want = 'door'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['ادخل'] || ICON_DRAWER) + '</span><span>' + lbl + '</span>'; }
+          // the label names the door it will actually open, so it has to be redrawn when the door changes
+          // and not only when the button changes kind: walking from the pharmacy to the bakery used to
+          // leave the pharmacy's neighbour's name on the button
+          if (actBtn2.hidden || actBtn2.dataset.want !== 'door' || actBtn2.dataset.door !== String(doorNear.id)) {
+            actBtn2.hidden = false; actBtn2.dataset.want = 'door'; actBtn2.dataset.door = String(doorNear.id);
+            actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['ادخل'] || ICON_DRAWER) + '</span><span>' + lbl + '</span>';
+          }
         } else if (talkNear) {
           if (actBtn2.hidden || actBtn2.dataset.want !== 'اتكلم') { actBtn2.hidden = false; actBtn2.dataset.want = 'اتكلم'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['اتكلم'] || ICON_DRAWER) + '</span><span>اتكلم</span>'; }
         } else if (!actBtn2.hidden) actBtn2.hidden = true;
