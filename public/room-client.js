@@ -661,19 +661,19 @@
         shop: {
           // 560x260 is the room shape that a phone frame shows whole at 1.5x: the aspect matches the
           // viewport, so cover crops nothing and every fixture stays inside the frame from the doorway.
-          name: 'الكشك من جوه', w: 560, h: 260, floor: '#e9e0cd', floor2: '#dcd0b6',
+          name: 'الكشك من جوه', w: 560, h: 220, floor: '#e9e0cd', floor2: '#dcd0b6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 40, y: 48, w: 210, h: 86, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 280, y: 44, w: 96, h: 112, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
-            { kind: 'fridge', x: 470, y: 50, w: 68, h: 104, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'crate', x: 52, y: 196, w: 58, h: 52, say: 'كراتين اللبان اللي وصلت النهاردة.' },
-            { kind: 'chair', x: 340, y: 186, w: 38, h: 38 },
-            { kind: 'plant', x: 12, y: 182, w: 34, h: 40 },
+            { kind: 'counter', x: 40, y: 34, w: 210, h: 82, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 280, y: 30, w: 96, h: 108, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
+            { kind: 'fridge', x: 470, y: 36, w: 68, h: 100, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'crate', x: 52, y: 152, w: 58, h: 52, say: 'كراتين اللبان اللي وصلت النهاردة.' },
+            { kind: 'chair', x: 340, y: 140, w: 38, h: 38 },
+            { kind: 'plant', x: 12, y: 140, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم سيد', job: 'صاحب الكشك', x: 140, y: 156, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
-            { name: 'سلمى', job: 'زبونة', x: 432, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+            { name: 'عم سيد', job: 'صاحب الكشك', x: 140, y: 130, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
+            { name: 'سلمى', job: 'زبونة', x: 432, y: 164, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
           ],
         },
       },
@@ -836,7 +836,9 @@
     // indoors the camera covers the viewport and crops: a room scaled to fit becomes a stamp on black.
     // the 2x ceiling is there because a 300x220 kiosk would need 2.8x to cover an 844x390 frame, and at
     // that zoom you lose the counter and the door: past 2x the room's own floor fills the sides in shadow.
-    cam.k = Math.min(2, Math.max(vw / sc.w, vh / sc.h));
+    // the 52 is the two wall bands: cover the frame with the room *and* its walls, so the wall you
+    // came in through is inside the frame too and nothing of the room is cut off.
+    cam.k = Math.min(2, Math.max(vw / (sc.w + 52), vh / (sc.h + 52)));
     centerCam(pos.x, pos.y);
     fitRoomCam(sc);
     paintItems();
