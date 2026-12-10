@@ -518,13 +518,19 @@
     PATHS_EL = null;
     for (const st of STATIONS) st.path = pathOf(st);
   }
-  const DECK = 56;                                                    // one deck, and one lane, wide
+  // How far the deck reaches either side of the centreline is the map's number, not ours: ART_RING
+  // publishes it as `deck`, and the lanes, the platforms, the paths, the pillars and the train all read
+  // it from there, so there is one owner for it and nothing to drift.
+  function deckW() { corridor(); return RING.half; }
+  const DECK_CURVE = 20;                                              // the deck is this much wider through a curve
+  // what the deck actually reaches: the outer lane's centre, half its stroke, and the shadow it throws
+  function deckReach() { const d = deckW(); return d / 2 + (d + DECK_CURVE) / 2 + 8; }
   const LANES = [
-    { id: 'down', d: -DECK / 2, dir: 1, path: null },     // inner lane, beside the platforms
-    { id: 'up', d: DECK / 2, dir: -1, path: null },       // outer lane, the other way round
+    { id: 'down', get d() { return -deckW() / 2; }, dir: 1, path: null },   // inner lane, beside the platforms
+    { id: 'up', get d() { return deckW() / 2; }, dir: -1, path: null },     // outer lane, the other way round
   ];
   const TR = {
-    w: 48, len: 156, gap: 10, cars: 5,
+    get w() { return deckW() - 8; }, len: 156, gap: 10, cars: 5,
     speed: 180, dwell: 4500,
     lane: 0, s: 0, sched: null, riding: false, els: [],
     off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, wasDwell: null, hornFor: null, horns: 0,
@@ -552,7 +558,7 @@
   // the platform a station stands on: a rect against the inner side of the deck, its long side along the leg
   function platformOf(st) {
     corridor();
-    const d = PLAT_D, g = PLAT_GAP, h = PLAT_L / 2, edge = DECK + g;   // DECK: the deck's own half-width
+    const d = PLAT_D, g = PLAT_GAP, h = PLAT_L / 2, edge = deckW() + g;   // deckW(): the deck's own half-width
     if (st.leg === 'west') return { x: RING.x0 + edge, y: st.at - h, w: d, h: PLAT_L };
     if (st.leg === 'east') return { x: RING.x1 - edge - d, y: st.at - h, w: d, h: PLAT_L };
     if (st.leg === 'north') return { x: st.at - h, y: RING.y0 + edge, w: PLAT_L, h: d };
@@ -564,7 +570,7 @@
   // corridor, so nothing here is a fixed rectangle.
   function pathOf(st) {
     corridor();
-    const off = DECK + PLAT_GAP + PLAT_D, reach = RING.half + VERGE, len = reach - off, w = PATH_W / 2;
+    const off = deckW() + PLAT_GAP + PLAT_D, reach = RING.half + VERGE, len = reach - off, w = PATH_W / 2;
     if (st.leg === 'west') return { x: RING.x0 + off, y: st.at - w, w: len, h: PATH_W, dir: 'x' };
     if (st.leg === 'east') return { x: RING.x1 - reach, y: st.at - w, w: len, h: PATH_W, dir: 'x' };
     if (st.leg === 'north') return { x: st.at - w, y: RING.y0 + off, w: PATH_W, h: len, dir: 'y' };
@@ -687,7 +693,7 @@
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     const X = (x) => (x - TRACK_OX) / TRACK_K, Y = (y) => (y - TRACK_OY) / TRACK_K;
-    const w = DECK / TRACK_K;
+    const w = deckW() / TRACK_K;
     g.lineJoin = 'round'; g.lineCap = 'butt';
     // only the pieces we ask for: the deck is wider through the four curves, because a 156-long carriage
     // on a 217-radius bend cuts the corner and its inside corner would cross the parapet
@@ -711,11 +717,11 @@
       if (!kind) path.closePath();
       return path;
     };
-    const WIDE = 20;                    // the deck is 20 wider through each curve, 10 each side
+    const WIDE = DECK_CURVE;            // the deck is this much wider through each curve, 10 each side
     for (const lane of LANES) {
       for (const kind of ['A', 'L']) {
         const path = strokeOf(lane, kind);
-        const ww = (DECK + (kind === 'A' ? WIDE : 0)) / TRACK_K;
+        const ww = (deckW() + (kind === 'A' ? WIDE : 0)) / TRACK_K;
         g.strokeStyle = 'rgba(38,30,20,.15)'; g.lineWidth = ww + 2.6; g.stroke(path);   // what it throws on the street
         g.strokeStyle = '#8e887b'; g.lineWidth = ww + 0.6; g.stroke(path);              // the parapet
         g.strokeStyle = '#b8b2a4'; g.lineWidth = ww - 1.0; g.stroke(path);              // the deck
@@ -757,8 +763,8 @@
       const q = at({ d: 0 }, acc);
       const nx = -Math.sin(q.ang), ny = Math.cos(q.ang);
       for (const side of [-1, 1]) {
-        const px = Math.round(X(q.x + nx * side * (DECK / 2 - 4)));
-        const py = Math.round(Y(q.y + ny * side * (DECK / 2 - 4)));
+        const px = Math.round(X(q.x + nx * side * (deckW() / 2 - 4)));
+        const py = Math.round(Y(q.y + ny * side * (deckW() / 2 - 4)));
         g.fillRect(px - 1, py - 1, 3, 3);
       }
     }
@@ -1203,7 +1209,7 @@
       const ln = LANES[i || 0];
       const p = lanePath(ln);
       const q = at(ln, s == null ? 0 : s);
-      return { id: ln.id, dir: ln.dir, len: p.len, x: +q.x.toFixed(2), y: +q.y.toFixed(2), ang: +q.ang.toFixed(5), deck: DECK, width: TR.w };
+      return { id: ln.id, dir: ln.dir, len: p.len, x: +q.x.toFixed(2), y: +q.y.toFixed(2), ang: +q.ang.toFixed(5), deck: deckW(), width: TR.w };
     },
     // every station's platform and path in the world, and where the ring's deck actually reaches, so a
     // test can hold the drawing against the walk bound and the city without reading the code
@@ -1215,9 +1221,9 @@
     },
     ring: function () {
       const p = lanePath(LANES[0]);
-      return { x0: RING.x0, x1: RING.x1, y0: RING.y0, y1: RING.y1, r: RING.r, deck: DECK,
-        outer: { x0: RING.x0 - DECK / 2 - 20, x1: RING.x1 + DECK / 2 + 20, y0: RING.y0 - DECK / 2 - 20, y1: RING.y1 + DECK / 2 + 20 },
-        inner: { x0: RING.x0 + DECK / 2 + 20, x1: RING.x1 - DECK / 2 - 20, y0: RING.y0 + DECK / 2 + 20, y1: RING.y1 - DECK / 2 - 20 },
+      return { x0: RING.x0, x1: RING.x1, y0: RING.y0, y1: RING.y1, r: RING.r, deck: deckW(), reach: +deckReach().toFixed(1),
+        outer: { x0: RING.x0 - deckReach(), x1: RING.x1 + deckReach(), y0: RING.y0 - deckReach(), y1: RING.y1 + deckReach() },
+        inner: { x0: RING.x0 + deckReach(), x1: RING.x1 - deckReach(), y0: RING.y0 + deckReach(), y1: RING.y1 - deckReach() },
         len: { down: Math.round(lanePath(LANES[0]).len), up: Math.round(lanePath(LANES[1]).len) } };
     },
     // the palette and the grid, so anything drawing beside a vehicle matches it

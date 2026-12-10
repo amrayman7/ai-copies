@@ -21,14 +21,33 @@ const CORE = { x: -5105, y: -3155, w: 13180, h: 7380 };
 // Sixteen times the original area, same centre (1485, 535). Four new regions sit outside CORE: coast
 // west, desert east, forest north, parkland south.
 const EXT = { x: -11695, y: -6845, w: 26360, h: 14760 };
-const RING = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 400, deck: 48 };
+// The rectangle the railway takes. It is the city's, not the world's: the town and its four districts,
+// inset 200 from the core canvas, so the train runs round the city on the ring boulevard and not round
+// the whole map through the sea and the sand. The whole-map rectangle 0024 published is kept below as
+// RING_OUTER, published under its own name, and nothing in this file reads it.
+const RING = { x: CORE.x + 200, y: CORE.y + 200, w: CORE.w - 400, h: CORE.h - 400, deck: 48 };
+const RING_OUTER = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 400, deck: 48 };
 // The edge of the world: a 96-wide hedge band on every side, a fence along its inner face, and a walk
 // bound a step inside that. These live here, at the top, rather than inside the drawing, because the
 // clamp needs them before the first frame: a boundary the art draws and the movement clamps have to be
 // one boundary, and a copy of it kept in another file goes stale the next time the map grows.
+// A perimeter road just inside the walk bound, so no road runs off the edge of the world: 320 wide, its
+// centreline 412 in from the hedge on the north and south and 312 in on the east. There is no west leg
+// because the west edge is sea; the coast road is that side of the loop.
+const PERIM = { n: EXT.y + 412, s: EXT.y + EXT.h - 412, e: EXT.x + EXT.w - 312 };
 const EDGE = 96;
 const FENCE = { x0: EXT.x + EDGE, y0: EXT.y + EDGE, x1: EXT.x + EXT.w - EDGE, y1: EXT.y + EXT.h - EDGE };
 window.ART_WALK = { x0: FENCE.x0 + 16, y0: FENCE.y0 + 16, x1: FENCE.x1 - 16, y1: FENCE.y1 - 16 };
+// Both ring rectangles are published here, the moment this script loads, because the railway builds its
+// track from them and must not wait for the ground to be drawn. ART_RING is the city's ring - the one
+// the train runs round. ART_RING_OUTER is the whole-map rectangle, kept for anything that still reads it.
+const ringBox = (r) => ({
+  x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h, deck: r.deck,
+  outer: { x0: r.x - r.deck, y0: r.y - r.deck, x1: r.x + r.w + r.deck, y1: r.y + r.h + r.deck },
+  inner: { x0: r.x + r.deck, y0: r.y + r.deck, x1: r.x + r.w - r.deck, y1: r.y + r.h - r.deck },
+});
+window.ART_RING = ringBox(RING);
+window.ART_RING_OUTER = ringBox(RING_OUTER);
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -118,6 +137,8 @@ function drawScene(cv, sheet, sheet2) {
     const VERGE = 260;
     // The ring this canvas was drawn with, not RING: RING now measures the whole map and sits four
     // regions away, and reading it here would lay the districts across the coast and the desert.
+    // The rectangle this canvas was drawn with. It is the same rectangle ART_RING publishes, written out
+    // here so the drawing does not depend on a name another file may change.
     const CRING = { x: CORE.x + 200, y: CORE.y + 200, w: CORE.w - 400, h: CORE.h - 400 };
     const RG = { x0: CRING.x + RING.deck + VERGE, y0: CRING.y + RING.deck + VERGE, x1: CRING.x + CRING.w - RING.deck - VERGE, y1: CRING.y + CRING.h - RING.deck - VERGE };
     // the map as it stood before the enlargement. The boulevard runs on this line and the old margin
@@ -128,7 +149,7 @@ function drawScene(cv, sheet, sheet2) {
     const hRoad = (xa, xb, yc, w, main) => HR.push({ xa, xb, yc, w, main });
     const vRoad = (ya, yb, xc, w, main) => VR.push({ ya, yb, xc, w, main });
     // the boulevard round the old town, on the old margin line: 260 wide with a pavement each side
-    const BW = 130;
+    const BW = 160;
     hRoad(OLD.x0 - BW, OLD.x1 + BW, OLD.y0, BW * 2, true);
     hRoad(OLD.x0 - BW, OLD.x1 + BW, OLD.y1, BW * 2, true);
     vRoad(OLD.y0 - BW, OLD.y1 + BW, OLD.x0, BW * 2, true);
@@ -141,28 +162,43 @@ function drawScene(cv, sheet, sheet2) {
     const SB = { x0: WB.x1, x1: EB.x0, y0: OLD.y1 + BW + PAVE, y1: RG.y1 };
     // the commercial district: three streets north to south, eight across, and the blocks between them
     // are not one size. A grid of identical squares reads as graph paper from the pavement.
-    const wV = [{ c: -4200, w: 150 }, { c: -3400, w: 240, main: true }, { c: -2450, w: 150 }];
-    const wH = [{ c: -2750, w: 150 }, { c: -1870, w: 150 }, { c: -990, w: 240, main: true }, { c: -110, w: 150 },
-      { c: 770, w: 150 }, { c: 1650, w: 150 }, { c: 2530, w: 150 }, { c: 3410, w: 150 }];
-    for (const r of wV) vRoad(NB.y0, SB.y1, r.c, r.w, !!r.main);
+    const wV = [{ c: -4200, w: 200 }, { c: -3400, w: 320, main: true }, { c: -2450, w: 200 }];
+    const wH = [{ c: -2750, w: 200 }, { c: -1870, w: 200 }, { c: -990, w: 320, main: true }, { c: -110, w: 200 },
+      { c: 770, w: 200 }, { c: 1650, w: 200 }, { c: 2530, w: 200 }, { c: 3410, w: 200 }];
+    for (const r of wV) vRoad(wH[0].c, wH[wH.length - 1].c, r.c, r.w, !!r.main);
     for (const r of wH) hRoad(WB.x0, WB.x1, r.c, r.w, !!r.main);
     // the service district: fewer streets, bigger blocks, room for yards and parking
-    const eV = [{ c: 5350, w: 150 }, { c: 6200, w: 240, main: true }, { c: 7050, w: 150 }];
-    const eH = [{ c: -2750, w: 150 }, { c: -1550, w: 150 }, { c: -350, w: 150 }, { c: 850, w: 240, main: true },
-      { c: 2050, w: 150 }, { c: 3250, w: 150 }];
-    for (const r of eV) vRoad(NB.y0, SB.y1, r.c, r.w, !!r.main);
+    const eV = [{ c: 5350, w: 200 }, { c: 6200, w: 320, main: true }, { c: 7050, w: 200 }];
+    const eH = [{ c: -2750, w: 200 }, { c: -1550, w: 200 }, { c: -350, w: 200 }, { c: 850, w: 320, main: true },
+      { c: 2050, w: 200 }, { c: 3250, w: 200 }];
+    for (const r of eV) vRoad(eH[0].c, eH[eH.length - 1].c, r.c, r.w, !!r.main);
     for (const r of eH) hRoad(EB.x0, EB.x1, r.c, r.w, !!r.main);
     // north and south: one avenue each way and a row of side streets, the quiet halves of the town
-    const nV = [{ c: -1000, w: 150 }, { c: 200, w: 150 }, { c: 1400, w: 150 }, { c: 2600, w: 150 }, { c: 3800, w: 150 }];
+    const nV = [{ c: -1000, w: 200 }, { c: 200, w: 200 }, { c: 1400, w: 200 }, { c: 2600, w: 200 }, { c: 3800, w: 200 }];
     for (const r of nV) vRoad(NB.y0, NB.y1, r.c, r.w, false);
-    hRoad(NB.x0, NB.x1, -2200, 240, true);
+    hRoad(NB.x0, NB.x1, -2200, 320, true);
     for (const r of nV) vRoad(SB.y0, SB.y1, r.c, r.w, false);
-    hRoad(SB.x0, SB.x1, 3200, 240, true);
+    hRoad(SB.x0, SB.x1, 3200, 320, true);
     // and out to the edge of this canvas: the region beyond runs the same street on from the same
     // number, so the two canvases meet at a street and not at a seam
     for (const r of wH) hRoad(CORE.x, WB.x0, r.c, r.w, !!r.main);
     for (const r of eH) hRoad(EB.x1, CORE.x + CORE.w, r.c, r.w, !!r.main);
     for (const r of nV) { vRoad(CORE.y, NB.y0, r.c, r.w, false); vRoad(SB.y1, CORE.y + CORE.h, r.c, r.w, false); }
+    // the cross streets of the west and east bands ran out to the band edge and stopped there; these four
+    // short streets run along that edge, from the first cross street to the boulevard and back, so every
+    // one of them now ends at a junction
+    // alleys cut through some of the big blocks, so the four districts are not four even grids: narrow,
+    // and every one of them runs from a street to a street
+    for (const c of [-500, 2000]) {
+      vRoad(-2200, OLD.y0 - BW - PAVE, c, 140, false);
+      vRoad(OLD.y1 + BW + PAVE, 3200, c, 140, false);
+    }
+    hRoad(wV[0].c, wV[wV.length - 1].c, 300, 140, false);
+    hRoad(eV[0].c, eV[eV.length - 1].c, 1450, 140, false);
+    vRoad(wH[0].c, OLD.y0 - BW, WB.x1, 200, false);
+    vRoad(OLD.y1 + BW, wH[wH.length - 1].c, WB.x1, 200, false);
+    vRoad(eH[0].c, OLD.y0 - BW, EB.x0, 200, false);
+    vRoad(OLD.y1 + BW, eH[eH.length - 1].c, EB.x0, 200, false);
 
     // ---- the surfaces a block can be ----
     const speck = (x, y, w, h, n, c) => {
@@ -170,6 +206,7 @@ function drawScene(cv, sheet, sheet2) {
       ctx.fillStyle = c; for (let i = 0; i < n; i++) ctx.fillRect(X0 + ((rnd() * (X1 - X0)) | 0), Y0 + ((rnd() * (Y1 - Y0)) | 0), 2, 1);
     };
     const kerbRing = (x, y, w, h) => { R(x, y, w, h, C.walkD); R(x + 5, y + 5, w - 10, h - 10, C.walk); };
+    const canopy = (tx, ty, s) => { R(tx - s, ty - s * 0.6, s * 2, s * 1.2, '#3f6638'); R(tx - s * 0.7, ty - s * 0.9, s * 1.4, s * 0.7, '#4f8a52'); R(tx - 5, ty + s * 0.5, 10, s * 0.5, '#6b4a33'); };
     // dense commercial: stone paving, joints running bond, plots marked off, a strip of kerb all round
     const STONE = ['#dfd0ae', '#e3d6b8', '#d9cba9'];
     const stone = (x, y, w, h, n) => {
@@ -187,6 +224,18 @@ function drawScene(cv, sheet, sheet2) {
       if (n % 4 === 0) return;
       ctx.fillStyle = 'rgba(90,74,52,.20)';
       for (let i = X0 + 10; i < X1 - 6; i += 34) ctx.fillRect(i, Y0, 1, Y1 - Y0);
+      // a row of identical rectangles reads as a drawing of a city. Some blocks are not one plot: a
+      // courtyard with trees in the middle, or a lane cut straight through
+      if (n % 7 === 1 && w > 420 && h > 420) {
+        const cw = w * 0.44, ch = h * 0.44, cx = x + (w - cw) / 2, cy = y + (h - ch) / 2;
+        R(cx - 10, cy - 10, cw + 20, ch + 20, C.walkD);
+        R(cx, cy, cw, ch, '#8fbd74');
+        R(cx + cw / 2 - 22, cy, 44, ch, C.walk); R(cx, cy + ch / 2 - 22, cw, 44, C.walk);
+        for (let k = 0; k < 5; k++) canopy(cx + 34 + rnd() * (cw - 68), cy + 34 + rnd() * (ch - 68), 15 + rnd() * 13);
+      } else if (n % 7 === 4) {
+        R(x + w * 0.5 - 22, y + 4, 44, h - 8, C.walk); R(x + w * 0.5 - 22, y + 4, 44, 4, C.walkD);
+        R(x + w * 0.5 - 22, y + h - 8, 44, 4, C.walkD);
+      }
     };
     // service: gravel yard, bay markings along one edge, a paved apron where the traffic runs
     const YARD = ['#b6b0a1', '#aea896', '#bcb6a6'];
@@ -213,6 +262,17 @@ function drawScene(cv, sheet, sheet2) {
       R(x, y + h - 120, w, 120, '#a8a294');
       speck(x, y + h - 120, w, 120, Math.round(w / 2), 'rgba(255,255,255,.12)');
       R(x, y + h - 124, w, 4, C.walkD);
+      // a fenced compound in some yards, hatching and oil stains in the rest, so they are not all one field
+      if ((n || 0) % 3 === 0 && w > 420 && h > 420) {
+        const cw = w * 0.4, ch = h * 0.34, cx = x + w * 0.08, cy = y + h * 0.14;
+        R(cx, cy, cw, ch, '#c2bcac');
+        for (let i = 0; i < cw; i += 26) R(cx + i, cy, 8, ch, 'rgba(120,116,104,.35)');
+        R(cx, cy, cw, 5, '#8d8778'); R(cx, cy + ch - 5, cw, 5, '#8d8778');
+        R(cx, cy, 5, ch, '#8d8778'); R(cx + cw - 5, cy, 5, ch, '#8d8778');
+        for (let i = 0; i < 5; i++) { const px = cx + 20 + rnd() * (cw - 40), py = cy + 20 + rnd() * (ch - 40); R(px, py, 26, 14, 'rgba(40,40,36,.18)'); }
+      } else {
+        for (let i = 0; i < 7; i++) { const px = x + 30 + rnd() * (w - 60), py = y + 30 + rnd() * (h - 60); R(px, py, 34, 18, 'rgba(40,40,36,.15)'); }
+      }
     };
     // quiet residential: grass, a low hedge along the street, a path to each plot, a tree in some
     const gardens = (x, y, w, h, n) => {
@@ -1940,10 +2000,10 @@ const REGIONS = {
   park: { x: CORE.x, y: CORE.y + CORE.h, w: CORE.w, h: EXT.y + EXT.h - CORE.y - CORE.h },
 };
 // the streets that leave the town, so the regions meet it at the same numbers on both canvases
-const OUT_W = [{ y: -2750, w: 150 }, { y: -1870, w: 150 }, { y: -990, w: 240, main: true }, { y: -110, w: 150 },
-  { y: 770, w: 150 }, { y: 1650, w: 150 }, { y: 2530, w: 150 }, { y: 3410, w: 150 }];
-const OUT_E = [{ y: -2750, w: 150 }, { y: -1550, w: 150 }, { y: -350, w: 150 }, { y: 850, w: 240, main: true },
-  { y: 2050, w: 150 }, { y: 3250, w: 150 }];
+const OUT_W = [{ y: -2750, w: 200 }, { y: -1870, w: 200 }, { y: -990, w: 320, main: true }, { y: -110, w: 200 },
+  { y: 770, w: 200 }, { y: 1650, w: 200 }, { y: 2530, w: 200 }, { y: 3410, w: 200 }];
+const OUT_E = [{ y: -2750, w: 200 }, { y: -1550, w: 200 }, { y: -350, w: 200 }, { y: 850, w: 320, main: true },
+  { y: 2050, w: 200 }, { y: 3250, w: 200 }];
 const OUT_N = [{ x: -1000 }, { x: 200 }, { x: 1400 }, { x: 2600 }, { x: 3800 }];
 
 function groundScene(cv, rect, kind) {
@@ -1966,6 +2026,61 @@ function groundScene(cv, rect, kind) {
     R(tx - s * 0.45, ty - s * 0.7, s * 0.9, s * 0.4, '#4f8a52'); R(tx - 6, ty + s * 0.5, 12, s * 0.5, '#5a4430');
   };
   const rock = (rx, ry, s) => { R(rx - s, ry - s * 0.5, s * 2, s, '#9b8f7c'); R(rx - s * 0.6, ry - s * 0.8, s * 1.2, s * 0.5, '#b0a48f'); R(rx - s * 0.4, ry - s * 0.2, s * 0.8, s * 0.3, '#877d6c'); };
+  // ---- painted detail: none of this is solid, so none of it can break the walker ----
+  const tuft = (x, y, s) => { R(x - s, y - s * 0.5, s * 2, s, '#6d9455'); R(x - s * 0.6, y - s * 1.2, s * 1.1, s * 0.9, '#7ba862'); R(x + s * 0.2, y - s, s * 0.8, s * 0.8, '#5e8449'); };
+  const shingle = (x, y, w, h, n) => { for (let i = 0; i < n; i++) { const px = x + rnd() * w, py = y + rnd() * h, s = 5 + rnd() * 9; R(px, py, s, s * 0.6, rnd() < 0.5 ? '#bab1a1' : '#a49b8b'); } };
+  const shells = (x, y, w, h, n) => { for (let i = 0; i < n; i++) { const px = x + rnd() * w, py = y + rnd() * h; R(px, py, 7, 5, '#f4eee1'); R(px + 2, py + 1, 3, 3, '#ded4c0'); } };
+  const drift = (x, y, len) => { R(x, y, len, 9, '#9a8465'); R(x + 8, y + 9, len - 26, 7, '#8a7357'); R(x + 16, y - 7, 7, 8, '#8a7357'); R(x + len * 0.6, y + 2, 5, 12, '#7d684d'); };
+  const bollard = (x, y) => { R(x - 8, y - 26, 16, 26, '#3b3f3e'); R(x - 11, y - 33, 22, 9, '#55595a'); R(x - 5, y - 24, 4, 16, 'rgba(255,255,255,.16)'); R(x - 13, y - 1, 26, 4, '#2c2f2e'); };
+  const crate = (x, y, s) => { R(x, y, s, s, '#a87f52'); R(x + 3, y + 3, s - 6, s - 6, '#c79a66'); R(x, y + s / 2 - 2, s, 4, '#8d6942'); R(x + s / 2 - 2, y, 4, s, '#8d6942'); };
+  const netPile = (x, y, w) => { R(x, y, w, w * 0.45, '#5e6b58'); for (let i = 0; i < 7; i++) R(x + 4 + i * (w - 8) / 7, y - 5, 3, w * 0.55, 'rgba(226,226,206,.34)'); R(x + 8, y + w * 0.36, w - 16, 6, '#4c5850'); };
+  const lampPost = (x, y) => { R(x - 4, y - 96, 8, 96, '#4a4f4e'); R(x - 18, y - 112, 36, 18, '#3b3f3e'); R(x - 13, y - 107, 26, 9, '#f2e6bd'); R(x - 6, y - 4, 12, 6, '#2c2f2e'); };
+  const slipway = (x, y, w, h) => { R(x, y, w, h, '#c2bba8'); for (let i = 0; i < h; i += 44) R(x, y + i, w, 3, 'rgba(90,84,70,.30)'); R(x, y, 9, h, C.walkD); R(x + w - 9, y, 9, h, C.walkD); };
+  const reeds = (x, y, n) => { for (let i = 0; i < n; i++) { const px = x + (rnd() - 0.5) * 44, py = y + (rnd() - 0.5) * 34; R(px, py - 20, 3, 20, '#5e8449'); R(px - 2, py - 26, 7, 8, '#8a9a5e'); } };
+  const benchP = (x, y) => { R(x, y - 2, 62, 9, '#b48a5c'); R(x, y + 7, 62, 6, '#9a7448'); R(x + 5, y + 13, 6, 12, '#5a4430'); R(x + 51, y + 13, 6, 12, '#5a4430'); };
+  const binP = (x, y) => { R(x, y, 24, 30, '#4a4f4e'); R(x + 2, y + 2, 20, 7, '#6b7270'); R(x + 2, y + 14, 20, 3, 'rgba(255,255,255,.14)'); };
+  const bedP = (x, y, w, h) => {
+    R(x, y, w, h, '#8a6b4a'); R(x + 5, y + 5, w - 10, h - 10, '#6b4a33');
+    for (let i = 0; i < 16; i++) { const px = x + 8 + rnd() * (w - 18), py = y + 8 + rnd() * (h - 18); R(px, py, 8, 8, ['#c0503f', '#e0b64a', '#d98ca6', '#e8e2d4', '#c97f4f'][(rnd() * 5) | 0]); R(px + 2, py + 2, 4, 4, '#5f9a63'); }
+  };
+  const fernP = (x, y, s) => { for (let i = 0; i < 5; i++) R(x + (i - 2) * s * 0.55, y - s * 0.7, s * 0.35, s, i % 2 ? '#4f8a52' : '#43703c'); };
+  const logP = (x, y, len) => { R(x, y, len, 13, '#6b4a33'); R(x, y, len, 5, '#8a6444'); R(x + len - 11, y + 2, 11, 9, '#a07a52'); R(x + 4, y + 13, len - 8, 4, 'rgba(0,0,0,.18)'); };
+  const scrub = (x, y, s) => { R(x - s, y - s * 0.5, s * 2, s, '#8a8a5e'); R(x - s * 0.5, y - s, s * 1.1, s * 0.8, '#9a9a68'); R(x + s * 0.3, y - s * 0.8, s * 0.7, s * 0.6, '#7a7a52'); };
+  const palm = (x, y, s) => {
+    R(x - 5, y - 96 * s, 10, 96 * s, '#8a6b4a'); R(x - 8, y - 6, 16, 6, '#6b4a33');
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI / 2 + (i - 3) * 0.40, L = 66 * s;
+      for (let k = 1; k <= 4; k++) {
+        const t = k / 4, px = x + Math.cos(a) * L * t, py = y - 96 * s + Math.sin(a) * L * t + 22 * t * t;
+        R(px - 7, py - 3, 14, 6, k > 2 ? '#3d7145' : '#4f8a52');
+      }
+    }
+    R(x - 6, y - 100 * s, 12, 10, '#6b4a33');
+  };
+  // a worn path: a dirt trail that wanders, drawn as overlapping steps rather than a straight strip
+  const wornPath = (x0, y0, x1, y1, w, seedA) => {
+    const steps = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 60));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, wob = Math.sin(t * 7 + seedA) * 90 * Math.sin(t * Math.PI);
+      const px = x0 + (x1 - x0) * t + wob, py = y0 + (y1 - y0) * t;
+      R(px - w / 2, py - w / 2, w, w, '#b3a888');
+      if (i % 2 === 0) R(px - w / 2 + 6, py - w / 2 + 6, w - 12, w - 12, '#a89d7d');
+    }
+  };
+  // a curved park path: stepping round a quadratic so it reads as a path and not as a grid line
+  const curvePath = (x0, y0, cx, cy, x1, y1, w) => {
+    const steps = Math.max(6, Math.round((Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy)) / 50));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      R(px - w / 2, py - w / 2, w, w, C.walk);
+    }
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps, u = 1 - t;
+      const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      R(px - w / 2, py - w / 2, 6, w, 'rgba(150,130,96,.18)');
+    }
+  };
 
   if (kind === 'coast') {
     // open water west of a shoreline that wanders, then beach, then land
@@ -1995,7 +2110,11 @@ function groundScene(cv, rect, kind) {
     speck(X0 + 2900, Y0, 900, rect.h, 1500, 'rgba(150,120,70,.14)');
     // the coast road, north to south, with a promenade on the sea side
     const CR = X0 + 3900;
-    vRoad(Y0 + 200, Y1 - 200, CR, 240, true);
+    vRoad(PERIM.n, PERIM.s, CR, 320, true);
+    hRoad(CR, CORE.x, PERIM.n, 320, true);            // the perimeter, west leg to the forest
+    hRoad(CR, CORE.x, PERIM.s, 320, true);            // the perimeter, west leg to the parkland
+    hRoad(CR, CORE.x, Y0 + 1700, 320, true);          // the wood's spine carried west to the coast road
+    hRoad(CR, CORE.x, Y0 + 12820, 320, true);         // the park's spine carried west to the coast road
     R(CR - 400, Y0 + 200, 200, rect.h - 400, C.walk); speck(CR - 400, Y0 + 200, 200, rect.h - 400, 900, 'rgba(150,120,70,.12)');
     for (const r of OUT_W) hRoad(CR, CORE.x, r.y, r.w, !!r.main);
     // blocks between the coast road and the town: quay paving and small plots, of different sizes
@@ -2026,67 +2145,189 @@ function groundScene(cv, rect, kind) {
       R(bx - 4, by - 300 * s, 8, 220 * s, '#8a6444');
       R(bx - 60 * s, by - 290 * s, 60 * s, 40 * s, '#f6f2e6');
     }
+    // ---- the beach has texture: a flat band of sand is a flat band of sand ----
+    // every one of these is placed off the shoreline itself, so nothing lands on the promenade or the road
+    for (let y = Y0; y < Y1; y += 40) {
+      const edge = shoreAt(y);
+      R(edge + 300, y, 140, 40, '#d9c79b');
+      R(edge + 296, y, 12, 40, 'rgba(255,255,255,.28)');
+    }
+    for (let i = 0; i < 150; i++) {                     // shingle and shells in patches, not in a stripe
+      const sy = Y0 + rnd() * (rect.h - 160), sx = shoreAt(sy) + 30 + rnd() * 120;
+      shingle(sx, sy, 200, 120, 90); shells(sx + 14, sy + 10, 180, 100, 30);
+    }
+    for (let i = 0; i < 420; i++) {                    // dune ripples behind the beach
+      const ry = Y0 + 80 + rnd() * (rect.h - 160), rx = shoreAt(ry) + 60 + rnd() * 120;
+      R(rx, ry, 90 + rnd() * 130, 7, '#d5c396'); R(rx + 8, ry + 7, 70 + rnd() * 110, 4, 'rgba(120,96,60,.12)');
+    }
+    for (let i = 0; i < 160; i++) {                    // stones at the waterline and up the sand
+      const ry = Y0 + 100 + rnd() * (rect.h - 200);
+      rock(shoreAt(ry) + 40 + rnd() * 260, ry, 14 + rnd() * 20);
+    }
+    for (let i = 0; i < 70; i++) {                     // driftwood, lying where the tide left it
+      const ry = Y0 + 200 + rnd() * (rect.h - 400);
+      drift(shoreAt(ry) + 30 + rnd() * 220, ry, 80 + rnd() * 70);
+    }
+    // and the grass between the sand and the promenade, which is a verge and not a lawn
+    for (let i = 0; i < 1300; i++) {
+      const ty = Y0 + 80 + rnd() * (rect.h - 160), tx = shoreAt(ty) + 360 + rnd() * 560;
+      if (tx < CR - 460) tuft(tx, ty, 10 + rnd() * 12);
+    }
+    // ---- the harbour: what a harbour has ----
+    for (let y = Y0 + 300; y < Y1 - 300; y += 300) bollard(CR - 215, y);
+    for (let y = Y0 + 500; y < Y1 - 300; y += 520) lampPost(CR - 300, y);
+    for (const jy of [Y0 + 1800, Y0 + 5200, Y0 + 9200, Y0 + 12400]) {
+      for (let x = CR - 1700; x < CR - 300; x += 260) { R(x - 4, jy - 34, 8, 34, '#7a5a3f'); R(x - 8, jy - 40, 16, 8, '#a97e58'); }
+    }
+    slipway(CR - 1900, Y0 + 5200 - 60, 320, 260);
+    for (const [cx2, cy2] of [[X0 + 3500, Y0 + 1500], [X0 + 3550, Y0 + 4900], [X0 + 3450, Y0 + 8900], [X0 + 3520, Y0 + 12100]]) {
+      crate(cx2, cy2, 54); crate(cx2 + 60, cy2 + 8, 46); crate(cx2 + 14, cy2 + 60, 42);
+      netPile(cx2 + 90, cy2 + 70, 150);
+    }
+    for (let i = 0; i < 120; i++) tuft(X0 + 3030 + rnd() * 400, Y0 + 200 + rnd() * (rect.h - 400), 10 + rnd() * 8);
   } else if (kind === 'desert') {
     R(X0, Y0, rect.w, rect.h, '#dcc48f');
-    for (let i = 0; i < 70; i++) {                     // dunes: long shallow bands, not a flat sheet
-      const dy = Y0 + rnd() * rect.h, dh = 90 + rnd() * 260, dx = X0 + rnd() * rect.w * 0.6, dw = 900 + rnd() * 2600;
-      R(dx, dy, dw, dh, rnd() < 0.5 ? '#e6d1a0' : '#cfb683');
-      R(dx, dy + dh - 12, dw, 12, 'rgba(120,96,60,.10)');
+    // dunes with a direction: every one is lit on the north-west face and shadows on the south-east, so
+    // the sand reads as shaped by wind and not as a flat sheet with rectangles on it
+    for (let i = 0; i < 220; i++) {
+      const dy = Y0 + rnd() * rect.h, dh = 120 + rnd() * 300, dx = X0 + rnd() * rect.w * 0.7, dw = 900 + rnd() * 2600;
+      R(dx, dy, dw, dh, '#d8bf8b');
+      R(dx, dy, dw, 26, '#e8d5a6');
+      R(dx + 40, dy + 26, dw - 80, 14, '#efdfb4');
+      R(dx, dy + dh - 30, dw, 30, 'rgba(140,110,64,.16)');
+      R(dx + dw - 60, dy + 30, 60, dh - 40, 'rgba(140,110,64,.10)');
     }
-    speck(X0, Y0, rect.w, rect.h, 5200, 'rgba(150,120,70,.16)');
+    for (let i = 0; i < 1500; i++) {                   // wind lines: long, thin, and all one way
+      const wy = Y0 + 60 + rnd() * (rect.h - 120), wx = X0 + rnd() * rect.w;
+      R(wx, wy, 200 + rnd() * 420, 5, 'rgba(255,246,214,.50)');
+    }
+    for (let i = 0; i < 1700; i++) scrub(X0 + 200 + rnd() * (rect.w - 400), Y0 + 200 + rnd() * (rect.h - 400), 11 + rnd() * 16);
+    for (let i = 0; i < 2800; i++) { const px = X0 + rnd() * rect.w, py = Y0 + rnd() * rect.h; R(px, py, 9 + rnd() * 14, 7, rnd() < 0.5 ? '#b8a377' : '#a8956a'); }
+
+    speck(X0, Y0, rect.w, rect.h, 16000, 'rgba(150,120,70,.16)');
     const HW = X0 + 3400;                              // the highway north to south through the sand
-    vRoad(Y0 + 300, Y1 - 300, HW, 240, true);
+    vRoad(PERIM.n, PERIM.s, HW, 320, true);
+    hRoad(X0, PERIM.e, PERIM.n, 320, true);
+    hRoad(X0, PERIM.e, PERIM.s, 320, true);
+    vRoad(PERIM.n, PERIM.s, PERIM.e, 320, true);
     for (const r of OUT_E) hRoad(CORE.x + CORE.w, HW, r.y, r.w, !!r.main);
+    // the wood's spine and the park's spine carried on across the sand to the highway, so the north and
+    // the south of the map are joined to the desert and not left ending at a canvas edge
+    hRoad(X0, HW, Y0 + 1700, 320, true);
+    hRoad(X0, HW, Y0 + 12820, 320, true);
     // an oasis and a few rocks, so the sand has places in it
     const ox = HW + 2100, oy = Y0 + 5200;
     R(ox - 260, oy - 180, 520, 360, '#cbb078'); R(ox - 200, oy - 130, 400, 260, '#6f9ec4'); R(ox - 180, oy - 110, 360, 220, '#8bb6d2');
     (window.ART_WATER_RECTS || (window.ART_WATER_RECTS = [])).push([ox - 200, oy - 130, 400, 260]);
-    for (let k = 0; k < 9; k++) { const px = ox - 380 + k * 90, py = oy - 240 + (k % 3) * 30; R(px - 8, py, 16, 150, '#7a6242'); R(px - 50, py - 40, 100, 26, '#4f8a52'); R(px - 34, py - 56, 68, 22, '#5f9a63'); }
-    for (let k = 0; k < 26; k++) rock(X0 + 400 + rnd() * (rect.w - 800), Y0 + 400 + rnd() * (rect.h - 800), 26 + rnd() * 34);
+    for (let k = 0; k < 9; k++) { const px = ox - 400 + k * 100, py = oy - 190 + (k % 3) * 40; palm(px, py + 40, 0.55 + (k % 3) * 0.1); }
+    for (let k = 0; k < 26; k++) tuft(ox - 320 + rnd() * 640, oy - 130 + rnd() * 300, 10 + rnd() * 10);
+    for (let k = 0; k < 12; k++) rock(ox - 300 + rnd() * 600, oy + 120 + rnd() * 120, 14 + rnd() * 18);
+    for (let k = 0; k < 130; k++) rock(X0 + 400 + rnd() * (rect.w - 800), Y0 + 400 + rnd() * (rect.h - 800), 26 + rnd() * 34);
     // a track loop out to the east and a yard at the end of it, so the highway is not the only road here
-    const LX = HW + 3200;
-    vRoad(Y0 + 1400, Y1 - 1400, LX, 150, false);
-    hRoad(HW, LX, Y0 + 1400, 150, false);
-    hRoad(HW, LX, Y1 - 1400, 150, false);
+    const LX = PERIM.e;
+
+    hRoad(HW, LX, Y0 + 1400, 200, false);
+    hRoad(HW, LX, Y1 - 1400, 200, false);
     R(LX - 900, Y0 + 3400, 900, 700, '#b6b0a1');
     speck(LX - 900, Y0 + 3400, 900, 700, 500, 'rgba(90,86,76,.20)');
     R(LX - 900, Y0 + 3400, 900, 8, C.walkD); R(LX - 900, Y0 + 3400, 8, 700, C.walkD);
     R(LX - 900, Y0 + 4092, 900, 8, C.walkD);
+    // camel tracks across the sand, drawn after the roads exist so they can meet them
+    wornPath(X0 + 400, Y0 + 2400, HW - 200, Y0 + 2600, 46, 1.7);
+    wornPath(X0 + 600, Y1 - 2200, LX - 300, Y1 - 2600, 40, 2.9);
+    wornPath(HW + 300, Y0 + 3400, LX - 900, Y0 + 3600, 42, 3.4);
   } else if (kind === 'forest') {
     R(X0, Y0, rect.w, rect.h, '#6f9455');
-    for (let i = 0; i < 60; i++) {                     // clearings first, so the trees leave them open
+    const CLR = [];
+    for (let i = 0; i < 22; i++) {                     // clearings first, so the trees leave them open
       const cx = X0 + rnd() * rect.w, cy = Y0 + rnd() * rect.h, cw = 500 + rnd() * 1400, ch = 300 + rnd() * 700;
+      CLR.push([cx, cy, cw, ch]);
       R(cx, cy, cw, ch, '#87b46b');
+      R(cx, cy, cw, 16, 'rgba(255,255,255,.05)');
     }
-    speck(X0, Y0, rect.w, rect.h, 3000, 'rgba(60,90,50,.22)');
+    speck(X0, Y0, rect.w, rect.h, 14000, 'rgba(60,90,50,.22)');
     const SPINE = Y0 + 1700;
-    hRoad(X0 + 200, X1 - 200, SPINE, 240, true);
-    for (const r of OUT_N) vRoad(CORE.y, SPINE, r.x, 150, false);
-    for (let i = 0; i < 1400; i++) {
-      const tx = X0 + 150 + rnd() * (rect.w - 300), ty = Y0 + 150 + rnd() * (rect.h - 300);
-      const onRoad = OUT_N.some((r) => Math.abs(tx - r.x) < 190) || Math.abs(ty - SPINE) < 200;
-      if (onRoad) continue;
-      tree(tx, ty, 34 + rnd() * 34);
+    hRoad(X0, X1, SPINE, 320, true);
+    hRoad(X0, X1, PERIM.n, 320, true);
+    vRoad(PERIM.n, SPINE, X0 + 300, 200, false);
+    vRoad(PERIM.n, SPINE, X1 - 300, 200, false);
+    for (const r of OUT_N) vRoad(CORE.y, SPINE, r.x, 200, false);
+    // stands and gaps, not an even sprinkle: trees come in clumps with open ground between them, and the
+    // wood thins out towards its edge
+    const clump = [];
+    for (let i = 0; i < 165; i++) clump.push([X0 + 200 + rnd() * (rect.w - 400), Y0 + 200 + rnd() * (rect.h - 400), 260 + rnd() * 760]);
+    for (const c of clump) {
+      const n = 20 + Math.round(c[2] / 16);
+      for (let k = 0; k < n; k++) {
+        const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * c[2];
+        const tx = c[0] + Math.cos(a) * d, ty = c[1] + Math.sin(a) * d;
+        if (tx < X0 + 140 || tx > X1 - 140 || ty < Y0 + 140 || ty > Y1 - 140) continue;
+        if (OUT_N.some((r) => Math.abs(tx - r.x) < 200) || Math.abs(ty - SPINE) < 210) continue;
+        if (CLR.some((q) => tx > q[0] && tx < q[0] + q[2] && ty > q[1] && ty < q[1] + q[3])) continue;
+        tree(tx, ty, 24 + rnd() * 36);
+      }
     }
+    for (let i = 0; i < 520; i++) {                    // the thin edge: small trees, wide apart
+      const tx = X0 + 160 + rnd() * (rect.w - 320), ty = Y0 + 140 + rnd() * 420;
+      if (OUT_N.some((r) => Math.abs(tx - r.x) < 200) || CLR.some((q) => tx > q[0] && tx < q[0] + q[2] && ty > q[1] && ty < q[1] + q[3])) continue;
+      tree(tx, ty, 16 + rnd() * 18);
+    }
+    for (const q of CLR) {                             // what is in a clearing: grass, ferns, a log
+      for (let k = 0; k < 70; k++) tuft(q[0] + 20 + rnd() * (q[2] - 40), q[1] + 20 + rnd() * (q[3] - 40), 9 + rnd() * 9);
+      for (let k = 0; k < 16; k++) fernP(q[0] + 20 + rnd() * (q[2] - 40), q[1] + 20 + rnd() * (q[3] - 40), 22 + rnd() * 16);
+      if (rnd() < 0.5) logP(q[0] + 30 + rnd() * (q[2] - 160), q[1] + 30 + rnd() * (q[3] - 60), 90 + rnd() * 70);
+    }
+    for (let i = 0; i < 300; i++) {                     // fallen logs and ferns through the wood
+      const lx = X0 + 200 + rnd() * (rect.w - 400), ly = Y0 + 200 + rnd() * (rect.h - 400);
+      if (OUT_N.some((r) => Math.abs(lx - r.x) < 190) || Math.abs(ly - SPINE) < 200) continue;
+      if (rnd() < 0.45) logP(lx, ly, 100 + rnd() * 90); else fernP(lx, ly, 24 + rnd() * 18);
+    }
+    wornPath(X0 + 900, SPINE - 60, X0 + 2600, Y0 + 500, 54, 0.6);
+    wornPath(X0 + 6400, SPINE - 60, X0 + 8600, Y0 + 900, 50, 2.2);
   } else {
     R(X0, Y0, rect.w, rect.h, '#8fbd74');
     for (let i = 0; i < rect.w; i += 160) R(X0 + i, Y0, 80, rect.h, 'rgba(255,255,255,.04)');
     speck(X0, Y0, rect.w, rect.h, 4200, C.grassD);
     const SPINE = Y0 + 1750;
-    hRoad(X0 + 200, X1 - 200, SPINE, 240, true);
-    for (const r of OUT_N) vRoad(CORE.y + CORE.h, SPINE, r.x, 150, false);
+    hRoad(X0, X1, SPINE, 320, true);
+    hRoad(X0, X1, PERIM.s, 320, true);
+    vRoad(SPINE, PERIM.s, X0 + 300, 200, false);
+    vRoad(SPINE, PERIM.s, X1 - 300, 200, false);
+    for (const r of OUT_N) vRoad(CORE.y + CORE.h, SPINE, r.x, 200, false);
     // two lakes, a marked field and a path round each of them
     (window.ART_WATER_RECTS || (window.ART_WATER_RECTS = [])).push([X0 + 1600, Y0 + 420, 2200, 800], [X0 + 7600, Y0 + 260, 2600, 900]);
     for (const [lx, ly, lw, lh] of [[X0 + 1600, Y0 + 420, 2200, 800], [X0 + 7600, Y0 + 260, 2600, 900]]) {
       R(lx - 40, ly - 40, lw + 80, lh + 80, C.walkD); R(lx, ly, lw, lh, '#6f9ec4'); R(lx + 20, ly + 20, lw - 40, lh - 40, '#8bb6d2');
-      R(lx - 140, ly - 100, lw + 280, 60, C.walk); R(lx - 140, ly + lh + 40, lw + 280, 60, C.walk);
+      // a bank line and reeds round the water, and a path that curves round it instead of two straight strips
+      for (let i = 0; i < 40; i++) reeds(lx + rnd() * lw, ly + (rnd() < 0.5 ? 4 : lh - 4), 3);
+      curvePath(lx - 220, ly - 120, lx + lw / 2, ly - 260, lx + lw + 220, ly - 120, 56);
+      curvePath(lx - 220, ly + lh + 120, lx + lw / 2, ly + lh + 260, lx + lw + 220, ly + lh + 120, 56);
+      curvePath(lx - 220, ly - 120, lx - 320, ly + lh / 2, lx - 220, ly + lh + 120, 56);
+      curvePath(lx + lw + 220, ly - 120, lx + lw + 320, ly + lh / 2, lx + lw + 220, ly + lh + 120, 56);
+      for (let k = 0; k < 4; k++) { benchP(lx - 120 + k * (lw + 200) / 4, ly - 190); binP(lx - 60 + k * (lw + 200) / 4, ly + lh + 90); }
     }
     const fx = X0 + 4800, fy = Y0 + 2300;
     R(fx, fy, 3000, 1100, '#87b86d');
     R(fx, fy, 3000, 5, 'rgba(255,255,255,.4)'); R(fx, fy + 1095, 3000, 5, 'rgba(255,255,255,.4)');
     R(fx, fy, 5, 1100, 'rgba(255,255,255,.4)'); R(fx + 2995, fy, 5, 1100, 'rgba(255,255,255,.4)');
     R(fx + 1497, fy, 5, 1100, 'rgba(255,255,255,.3)');
-    for (let i = 0; i < 150; i++) tree(X0 + 200 + rnd() * (rect.w - 400), Y0 + 100 + rnd() * (rect.h - 200), 26 + rnd() * 26);
+    // tree clusters of different sizes, not an even sprinkle, and a bed of flowers where the paths meet
+    for (let i = 0; i < 80; i++) {
+      const cx = X0 + 300 + rnd() * (rect.w - 600), cy = Y0 + 200 + rnd() * (rect.h - 400), cr = 160 + rnd() * 320;
+      const n = 3 + Math.round(cr / 90);
+      for (let k = 0; k < n; k++) {
+        const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * cr;
+        const tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
+        if (OUT_N.some((r) => Math.abs(tx - r.x) < 190) || Math.abs(ty - SPINE) < 210) continue;
+        if (tx < X0 + 120 || tx > X1 - 120 || ty < Y0 + 100 || ty > Y1 - 100) continue;
+        tree(tx, ty, 20 + rnd() * 32);
+      }
+    }
+    for (let i = 0; i < 60; i++) benchP(X0 + 400 + rnd() * (rect.w - 900), Y0 + 300 + rnd() * (rect.h - 600));
+    for (let i = 0; i < 34; i++) binP(X0 + 400 + rnd() * (rect.w - 900), Y0 + 300 + rnd() * (rect.h - 600));
+    bedP(X0 + 4300, Y0 + 760, 380, 200); bedP(X0 + 4820, Y0 + 760, 300, 200);
+    for (let i = 0; i < 220; i++) tuft(X0 + 200 + rnd() * (rect.w - 400), Y0 + 100 + rnd() * (rect.h - 200), 9 + rnd() * 9);
+    speck(X0, Y0, rect.w, rect.h, 12000, 'rgba(255,255,255,.10)');
   }
 
   // ---- the streets, in two passes so a junction is clean asphalt ----
@@ -2154,6 +2395,7 @@ function groundScene(cv, rect, kind) {
 }
 
 function makePlan() {
+  const t0 = performance.now();
   const mk = (rect) => {
     const cv = document.createElement('canvas');
     cv.width = Math.round(rect.w / PX); cv.height = Math.round(rect.h / PX); cv.className = 'plan';
@@ -2171,5 +2413,7 @@ function makePlan() {
     out.push(rc);
   }
   cv.dataset.chunk = 'core';
+  // what the ground actually cost to paint, so it can be read off the page and not guessed at
+  window.ART_PAINT_MS = Math.round(performance.now() - t0);
   return out;
 }

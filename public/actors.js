@@ -476,4 +476,29 @@
     const beat = function () { tick(performance.now()); LOOP = requestAnimationFrame(beat); };
     LOOP = requestAnimationFrame(beat);
   }
+
+  // ---- the character system ------------------------------------------------------------------
+  // chars.js draws the people and chars.css puts the body in the same 96px box the sprites use. Both
+  // are loaded from here, so the character work stays in three files - actors.js, chars.js, chars.css -
+  // and index.html and room-client.js never have to change. This script is a plain parser-inserted
+  // <script>, so a document.write here runs before the next script in the page: room-client always
+  // finds the bodies already defined.
+  (function () {
+    if (window.CHARS || document.getElementById('charsjs')) return;
+    var v = 'chars1';
+    try {
+      if (!document.getElementById('charscss')) {
+        var l = document.createElement('link');
+        l.id = 'charscss'; l.rel = 'stylesheet'; l.href = '/chars.css?v=' + v;
+        document.head.appendChild(l);
+      }
+      if (document.readyState === 'loading') {
+        document.write('<scr' + 'ipt id="charsjs" src="/chars.js?v=' + v + '"></scr' + 'ipt>');
+      } else {
+        var s = document.createElement('script');
+        s.id = 'charsjs'; s.src = '/chars.js?v=' + v;
+        document.head.appendChild(s);
+      }
+    } catch (e) {}
+  })();
 })();

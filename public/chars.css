@@ -1,0 +1,36 @@
+/* chars.css — the drawn people. chars.js owns the art; this file only sizes the canvas it draws into
+   and lifts the name and the speech bubble over the taller figure.
+
+   Nothing here touches the city: every body is still a .wlk element in the same 96px box, placed with
+   the same translate3d the walker writes, so paths, seats, doors, shadows and the talk button all keep
+   working exactly as they did.
+
+   The canvas lives inside the .wfig wrapper, next to the old .spr sprite, so every rule below is a
+   descendant rule. A child rule (> canvas) misses it and the canvas falls back into the text flow,
+   one sprite-height below its own feet. */
+
+.wlk.ch .chcv {
+  position: absolute; left: 0; bottom: 0;
+  width: 96px; height: 96px;
+  image-rendering: pixelated;
+  display: block;
+  filter: drop-shadow(0 3px 2px rgba(60, 45, 30, .26));
+}
+.wlk.ch.me .chcv {
+  filter: drop-shadow(0 0 2px rgba(22, 18, 14, .55)) drop-shadow(0 3px 2px rgba(60, 45, 30, .3));
+}
+/* the city still writes a background-position onto the element's .spr; the canvas draws the frame, so
+   that leftover sprite must not show through behind it */
+.wlk.ch .spr { display: none !important; }
+/* the city puts a hue-rotate / saturate / brightness filter on a pedestrian's .wfig to make two
+   sprites look different, and a brightness filter on the player's. A drawn person is already his own
+   person - height, build, skin, hair, clothes - and the filter sits on the canvas's own parent, so it
+   would recolour the body instead. !important is the only thing that outranks the inline style. */
+.wlk.ch .wfig { filter: none !important; }
+/* the name and the line sit above the head, not through it */
+.wlk.ch > .wnm { bottom: auto; top: -30px; margin: 0; }
+.wlk.ch > .rbub { bottom: auto; top: -62px; }
+.wlk.ch > .rbub::after { top: auto; bottom: -10px; border-top-color: transparent; border-bottom-color: #fffdf5; }
+/* the rig draws its own seated pose, so the old clip that cut the walking legs off must not apply */
+.wlk.ch.pose-sit .chcv, .wlk.ch.pose-eat .chcv { clip-path: none; }
+.wlk.ch .hand { display: none !important; }
