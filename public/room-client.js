@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-24';
+  const BUILD = '2026-12-13-25';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2291,10 +2291,18 @@
       .then((r) => r.json())
       .then((d) => {
         if (d && d.line) { aiState.set(id, 'ok'); bubble(el, d.line, 6000); return; }
-        if (d && AI_SOFT.has(d.why)) return;
-        aiState.set(id, 'dead');
+        // the model has a cost guard (one line every few seconds, a few lines per visit, a daily cap).
+        // A guard is invisible from the player's side: the sixth line of a visit is not silence, it is
+        // this person saying something in their own voice from the script they always had.
+        aiState.set(id, 'script');
+        const pool = LINES[id] || [];
+        if (pool.length) bubble(el, pool[Math.floor(Math.random() * pool.length)], 5000);
       })
-      .catch(() => aiState.set(id, 'dead'));
+      .catch(() => {
+        aiState.set(id, 'script');
+        const pool = LINES[id] || [];
+        if (pool.length) bubble(el, pool[Math.floor(Math.random() * pool.length)], 5000);
+      });
   }
   function greetTick() {
     const meEl = els.get('me'); if (!meEl) return;
