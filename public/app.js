@@ -186,7 +186,8 @@ function buildMap() {
   desks = new Map(); actors = new Map(); spotOf = new Map(); slotEl = null;
   const ctl = (label, title, fn, cls = '') => h('button', { type: 'button', class: 'cbtn ' + cls, title, 'aria-label': title, onclick: fn }, label);
   worldEl = h('div', { class: 'world', style: 'width:1px;height:1px' });
-  worldEl.append(makePlan());
+  // the ground is five canvases now, not one: the town and one per region
+  worldEl.append(...makePlan());
   // The office floor labels used to be painted into the same .world the city draws on, so a player
   // standing on the street read «غرفة الاجتماعات، الاستقبال، الممر، المطبخ» over the pavement as rooms
   // he could walk into. There is no office door in the city: those rooms are the old office map, not

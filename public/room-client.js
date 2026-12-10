@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-84';
+  const BUILD = '2026-12-13-85';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -77,6 +77,12 @@
     // wall: the only way out was the home button. Walls, props and cars are solid; people are not, and a
     // body he walks into steps aside (the NPC layer's make-room and shove handle that).
 
+    // water is solid: the sea is the edge of the map, and a lake is a lake. pixel.js publishes where
+    // the water is, so the surface the player sees and the surface he cannot cross are one thing.
+    if (window.ART_WATER && window.ART_WATER(x, y)) return true;
+    if (window.ART_WATER_RECTS) for (const w of window.ART_WATER_RECTS) {
+      if (x > w[0] && x < w[0] + w[2] && y > w[1] && y < w[1] + w[3]) return true;
+    }
     // a car is solid: you walk up to it and round it, not through it
     if (window.Vehicles && window.Vehicles.hit(x, y, R)) return true;
     for (const w of sceneWalls()) {
@@ -405,9 +411,30 @@
     const cv = document.createElement('canvas');
     cv.className = 'live';
     cv.style.cssText = 'position:absolute;image-rendering:pixelated;pointer-events:none';
-    plan.parentNode.insertBefore(cv, plan.nextSibling);
+    // above every chunk of the ground, below anything the room appends later
+    const chunks = plan.parentNode.querySelectorAll('.plan');
+    plan.parentNode.insertBefore(cv, chunks[chunks.length - 1].nextSibling);
     liveCv = cv; liveCtx = cv.getContext('2d');
     return cv;
+  }
+  // five canvases cover the ground now: the town and one per region. Only the ones the camera can see are
+  // worth compositing, so the rest are hidden until the camera comes back to them.
+  let chunks = null, cullKey = '';
+  function cullChunks() {
+    if (!chunks) chunks = [...document.querySelectorAll('.plan:not(.rplan)')];
+    if (!chunks.length) return;
+    const k = cam.k || 1, [vw, vh] = view$();
+    const x0 = -cam.x / k, y0 = -cam.y / k, x1 = x0 + vw / k, y1 = y0 + vh / k;
+    const city = inCity();
+    const key = Math.round(x0) + '|' + Math.round(y0) + '|' + Math.round(k * 100) + '|' + (city ? 1 : 0);
+    if (key === cullKey) return;
+    cullKey = key;
+    for (const el of chunks) {
+      const w = parseFloat(el.style.width) || 0, h = parseFloat(el.style.height) || 0;
+      const ex = parseFloat(el.style.left) || 0, ey = parseFloat(el.style.top) || 0;
+      const v = city && !(ex > x1 || ey > y1 || ex + w < x0 || ey + h < y0) ? '' : 'hidden';
+      if (el.style.visibility !== v) el.style.visibility = v;
+    }
   }
   function liveTick(now) {
     const cv = liveLayer(); if (!cv) return;
@@ -3136,6 +3163,7 @@
     const nowMs = performance.now();
     let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
     dt = Math.min(Math.max(dt, 0.001), 0.05);
+    cullChunks();
     liveTick(nowMs);
     // the animation layer and the character layer advance here, on the same clock as everything else
     if (window.Actors) Actors.tick(nowMs);
