@@ -581,7 +581,11 @@
     { id: 'st-gardens', name: 'محطة الحدائق', leg: 'north', at: -2285 },
     { id: 'st-hosp', name: 'محطة المستشفى', leg: 'north', at: 3354 },
     { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400 },
-    { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200 },
+    // The administrative district's station, moved south along the east leg: at y 1200 it stood 800 units
+    // from الجامعة, which a rider reads as one stop with a hiccup in it. The university is the named place
+    // and stays where its own line is; this one goes to the middle of الحي الإداري, so the east leg carries
+    // two stops 2,200 units apart and the run to the market is 7,800 units shorter.
+    { id: 'st-street', name: 'محطة الحي الإداري', leg: 'east', at: 2600 },
     { id: 'st-end', name: 'محطة النهاية', leg: 'south', at: 20 },
     // The three that put a platform out on the margins the city is going to grow into, one on each side
     // the user named: the sea on the west leg, the sand at the north-east corner, the popular market on
