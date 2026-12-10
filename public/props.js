@@ -293,7 +293,7 @@
     el.className = 'prop ball'; el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
     el.append(cv);
     (opts.layer || layerFor()).append(el);
-    const b = { id: id, x: x, y: y, home: { x: x, y: y }, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, el: el, g: cv.getContext('2d'), cv: cv, goal: opts.goal || null, onGoal: opts.onGoal || null, scored: false };
+    const b = { id: id, x: x, y: y, home: { x: x, y: y }, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, el: el, g: cv.getContext('2d'), cv: cv, goal: opts.goal || null, onGoal: opts.onGoal || null, bounds: opts.bounds || null, scored: false };
     BALLS.set(id, b);
     paintBall(b);
     return id;
@@ -379,6 +379,23 @@
           crowd();
           cheer(b);
           if (b.onGoal) b.onGoal(b.id);
+        }
+      }
+      // a ball that can be kicked off the pitch and lost is worse than no ball: it stays on the grass
+      // it belongs to, bounces off the touchline instead of rolling away, and if anything ever puts it
+      // beyond the lines it comes back to the centre spot.
+      if (b.bounds && !b.scored) {
+        const B = b.bounds, x0 = B.x, y0 = B.y, x1 = B.x + B.w, y1 = B.y + B.h, r = 12, M = 30;
+        if (b.x < x0 - M || b.x > x1 + M || b.y < y0 - M || b.y > y1 + M) {
+          b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0; b.spin = 0;
+          sfx('bounce');
+        } else {
+          let out = false;
+          if (b.x < x0 + r) { b.x = x0 + r; b.vx = Math.abs(b.vx) * 0.62; out = true; }
+          else if (b.x > x1 - r) { b.x = x1 - r; b.vx = -Math.abs(b.vx) * 0.62; out = true; }
+          if (b.y < y0 + r) { b.y = y0 + r; b.vy = Math.abs(b.vy) * 0.62; out = true; }
+          else if (b.y > y1 - r) { b.y = y1 - r; b.vy = -Math.abs(b.vy) * 0.62; out = true; }
+          if (out) sfx('bounce');
         }
       }
       paintBall(b);
@@ -985,8 +1002,11 @@
     const sc = window.__room && window.__room.scene ? window.__room.scene() : null;
     if (!stage || !sc || sc.kind !== 'city') { setTimeout(worldStart, 700); return; }
     worldStart.done = true;
-    const goal = pitch({ x: 2860, y: -250, w: 640, h: 340 });
-    ball(3180, -80, { goal: goal });
+    const P = { x: 2860, y: -250, w: 640, h: 340 };
+    const goal = pitch(P);
+    // the ball is given the pitch itself as its bounds, so a kick that would take it over the line
+    // bounces back into play instead of rolling off into the park and out of reach
+    ball(3180, -80, { goal: goal, bounds: P });
   }
   setTimeout(worldStart, 900);
 
