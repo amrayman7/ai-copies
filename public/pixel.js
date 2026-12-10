@@ -1085,10 +1085,10 @@ function drawScene(cv, sheet, sheet2) {
   R(1930, -380, 100, 280, C.walk); fillPat(1930, -380, 100, 280, C.walk, C.walkD, 8, 'grid');
   R(1924, -380, 6, 280, C.walkD); R(2030, -380, 6, 280, C.walkD);
   // the front: a step, four columns with a light edge, a glazed entrance, a sign over the door
-  R(1896, -392, 168, 14, '#d8d3c4');
+  R(1896, -392, 168, 14, '#bdb6a3');
   for (let i = 0; i < 4; i++) {
     const cx0 = 1720 + i * 140;
-    R(cx0, -770, 24, 340, '#ded9cc'); R(cx0, -770, 24, 8, '#f2eee2'); R(cx0, -770, 6, 340, '#c9c3b2');
+    R(cx0, -770, 24, 340, '#c4bda9'); R(cx0, -770, 24, 8, '#ded8c8'); R(cx0, -770, 6, 340, '#a29b88');
   }
   R(1930, -424, 100, 44, '#3d4548'); R(1936, -418, 88, 26, '#9fd0e0');
   R(1830, -472, 300, 40, C.out); R(1838, -466, 284, 26, '#3d3935'); R(1860, -460, 240, 8, '#e0b64a');
