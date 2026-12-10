@@ -630,7 +630,7 @@
       };
       const d = document.createElement('button');
       d.type = 'button'; d.className = 'ridrop'; d.textContent = 'حطها';
-      d.onclick = () => { dropItem(n); openBag(); };
+      d.onclick = () => { dropItem(n); closeContainer(); drawBag(); };
       row.append(b, d);
       list.append(row);
     });
@@ -760,7 +760,17 @@
   function dropItem(name) {
     if (!INV[name]) return;
     INV[name]--; if (INV[name] <= 0) delete INV[name];
-    const it = { id: 'wi' + Date.now().toString(36), name: name, x: Math.round(pos.x + (Math.random() * 24 - 12)), y: Math.round(pos.y + 6) };
+    // put it down in front of his feet, never on them: dropped on his own boots the sprite sat behind his
+    // body, and the bag panel reopened over the spot, so a thing he had just put down was never on screen
+    const spots = [
+      { x: Math.round(pos.x), y: Math.round(pos.y + 30) },
+      { x: Math.round(pos.x + 18), y: Math.round(pos.y + 26) },
+      { x: Math.round(pos.x - 18), y: Math.round(pos.y + 26) },
+      { x: Math.round(pos.x), y: Math.round(pos.y - 30) },
+      { x: Math.round(pos.x), y: Math.round(pos.y + 6) },
+    ];
+    const at = spots.find((c) => !hits(c.x, c.y)) || spots[spots.length - 1];
+    const it = { id: 'wi' + Date.now().toString(36), name: name, x: at.x, y: at.y };
     itemsOf(sceneKey()).push(it);
     saveInv(); saveItems(); drawBag(); paintItems();
     const meEl = els.get('me');
@@ -811,21 +821,23 @@
           name: 'صالة السوق', w: 580, h: 360, floor: '#efe7d6', floor2: '#e3d8c2',
           doors: [{ side: 's', at: 0.5 }, { side: 'w', at: 0.7, to: 'store', label: 'المخزن' }],
           furn: [
-            { kind: 'rug', x: 120, y: 90, w: 240, h: 110 },
+            { kind: 'rug', x: 110, y: 170, w: 240, h: 110 },
             { kind: 'shelf', x: 40, y: 26, w: 130, h: 118, id: 'rm-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف البسكوت والشاي', items: ['بسكوتة', 'شاي', 'بسكوتة'] },
             { kind: 'shelf', x: 186, y: 26, w: 130, h: 118, id: 'rm-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'ورقة', 'ملف'] },
-            { kind: 'shelf', x: 332, y: 26, w: 130, h: 118, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'جرايد ولبان', items: ['جرنال', 'لبان'] },
+            { kind: 'shelf', x: 332, y: 26, w: 130, h: 118, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'رف الجرايد واللبان', items: ['جرنال', 'لبان'] },
             { kind: 'fridge', x: 470, y: 26, w: 96, h: 118, id: 'rm-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'counter', x: 460, y: 148, w: 110, h: 82, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
-            { kind: 'table', x: 200, y: 120, w: 120, h: 54 },
-            { kind: 'chair', x: 212, y: 180, w: 36, h: 36 },
-            { kind: 'chair', x: 258, y: 180, w: 36, h: 36 },
-            { kind: 'crate', x: 60, y: 172, w: 66, h: 56, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
-            { kind: 'plant', x: 10, y: 150, w: 34, h: 40 },
+            // the till sat right across the drinks fridge with the keeper standing on it, so the fridge was
+            // in the room and on the map and no player could reach it or read its name
+            { kind: 'counter', x: 300, y: 210, w: 150, h: 82, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
+            { kind: 'table', x: 150, y: 220, w: 120, h: 54 },
+            { kind: 'chair', x: 162, y: 278, w: 36, h: 36 },
+            { kind: 'chair', x: 208, y: 278, w: 36, h: 36 },
+            { kind: 'crate', x: 60, y: 296, w: 66, h: 52, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
+            { kind: 'plant', x: 536, y: 300, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم صابر', job: 'صاحب السوق', x: 500, y: 128, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
-            { name: 'أم خليل', job: 'زبونة', x: 105, y: 168, say: 'محتاجة بسكوتة للعيال، الرف اللي ورايا فيه بسكوت وشاي.' },
+            { name: 'عم صابر', job: 'صاحب السوق', x: 375, y: 244, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+            { name: 'أم خليل', job: 'زبونة', x: 105, y: 190, say: 'محتاجة بسكوتة للعيال، الرف اللي ورايا فيه بسكوت وشاي.' },
           ],
         },
         store: {
@@ -1219,7 +1231,10 @@
     for (const f of (r.furn || [])) {
       if (f.box) {
         if (!BOXES[f.id]) BOXES[f.id] = (f.items || ['قلم']).slice();
-        targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label || 'افتح', label2: f.label2 || 'الرف', x: f.x + f.w / 2, y: f.y + f.h - 16 });
+        // the button carries the name of the thing, not its type: a shop's three shelves all said
+        // «افتح الرف», so a player could not tell which shelf the button meant, and the shelf next door
+        // was near enough to hold the button while the one in front of him was already open
+        targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label2 ? 'افتح ' + f.label2 : (f.label || 'افتح'), label2: f.label2 || 'الرف', hw: f.w / 2, x: f.x + f.w / 2, y: f.y + f.h - 16 });
       }
       if (f.kind === 'chair') targets.push({ id: 'rmc' + targets.length, kind: 'sit', label: 'اقعد', x: f.x + f.w / 2, y: f.y + f.h - 8 });
       // a stove and a sink are things you press, so they have to answer when you press them
@@ -2764,7 +2779,13 @@
         // a thing lying on the floor he is standing on gets the same arm as a drawer. It used to get none,
         // so a bottle put down beside a shop's door lost the button to «اطلع للمدينة» and the player lost
         // the thing he had just put there
-        const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
+        // a shelf answers the person standing in front of it, not the nearest corner of it: four boxes
+        // along one wall sit 60px apart, so by plain distance the neighbour always won the button and the
+        // drinks fridge the shopkeeper talks about could never be the thing the button named
+        const ox = f.hw ? Math.max(0, Math.abs(pos.x - f.x) - f.hw) : 0;
+        let d = Math.hypot(ox, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
+        // the box he already has open stays the button until he walks away from it
+        if (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) d -= 40;
         // talking starts further out than touching: at 0.78 an 80px reach meant walking into someone's
         // chest before the button offered a conversation
         // a room is small and its furniture is along the walls: at the street's reach a player standing
