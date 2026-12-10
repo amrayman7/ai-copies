@@ -1075,6 +1075,26 @@ function drawScene(cv, sheet, sheet2) {
   R(-620, 800, 26, 40, '#9aa3a2');
   R(-800, 700, 200, 34, C.out); R(-792, 706, 184, 20, '#3d3935'); R(-780, 712, 120, 6, '#9fd0e0');
 
+  // ---------- the bank, on the open field north of the office: a front of four columns and a glazed
+  // door, a path down to the yard, and three rooms behind it ----------
+  const BX = 1700, BY = -800, BW = 560, BH = 420;
+  R(BX - 40, BY - 36, BW + 80, BH + 76, C.shade);
+  R(BX, BY, BW, BH, C.out); R(BX + 12, BY + 12, BW - 24, BH - 24, '#ece9df');
+  fillPat(BX + 12, BY + 12, BW - 24, BH - 24, '#f0ede3', '#e2ded1', 8, 'grid');
+  // the path from the yard up to the door, kerbed on both sides like the other walks
+  R(1930, -380, 100, 280, C.walk); fillPat(1930, -380, 100, 280, C.walk, C.walkD, 8, 'grid');
+  R(1924, -380, 6, 280, C.walkD); R(2030, -380, 6, 280, C.walkD);
+  // the front: a step, four columns with a light edge, a glazed entrance, a sign over the door
+  R(1896, -392, 168, 14, '#d8d3c4');
+  for (let i = 0; i < 4; i++) {
+    const cx0 = 1720 + i * 140;
+    R(cx0, -770, 24, 340, '#ded9cc'); R(cx0, -770, 24, 8, '#f2eee2'); R(cx0, -770, 6, 340, '#c9c3b2');
+  }
+  R(1930, -424, 100, 44, '#3d4548'); R(1936, -418, 88, 26, '#9fd0e0');
+  R(1830, -472, 300, 40, C.out); R(1838, -466, 284, 26, '#3d3935'); R(1860, -460, 240, 8, '#e0b64a');
+  for (const wx of [1750, 2100]) { R(wx, -700, 90, 70, C.out); R(wx + 6, -694, 78, 58, C.glass); R(wx + 6, -694, 78, 3, 'rgba(255,255,255,.5)'); R(wx + 42, -694, 3, 58, C.out); }
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'bank', name: 'بنك النور', x: 1980, y: -380, r: 110 });
+
   // one source of truth for walls: the art draws these and the room collision reads the same numbers
   const AW = {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],
@@ -1089,11 +1109,14 @@ function drawScene(cv, sheet, sheet2) {
     h: [[240, 2700, 4180], [1000, 2700, 4180],
         [-900, 2700, 4000], [-420, 2700, 3272], [-420, 3404, 4000],
         [-200, -1400, -500], [600, -1400, -500], [300, -1400, -1160], [552, -1400, -1160],
-        [720, -1000, -806], [720, -674, -560], [1100, -1000, -560]],
+        [720, -1000, -806], [720, -674, -560], [1100, -1000, -560],
+        // the bank on the north field: a south wall with its own doorway in it, and three sides
+        [-380, 1700, 1930], [-380, 2030, 2260], [-800, 1700, 2260]],
     v: [[2700, 240, 556], [2700, 704, 1000], [4180, 240, 1000], [3060, 240, 520], [3060, 740, 1000], [3700, 240, 560], [3700, 780, 1000],
         [2700, -900, -420], [4000, -900, -420], [3200, -900, -580], [3200, -520, -420],
         [-1400, -200, 600], [-500, -200, 150], [-500, 290, 600], [-1150, 300, 420], [-1150, 500, 600],
-        [-1000, 720, 1100], [-560, 720, 1100]],
+        [-1000, 720, 1100], [-560, 720, 1100],
+        [1700, -800, -380], [2260, -800, -380]],
   };
   // the far row is solid along its front line and nowhere else: a wall you can walk through is the same
   // lie as a door that will not open, and it is the worse half, because the player ends up standing

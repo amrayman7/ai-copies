@@ -1340,6 +1340,60 @@
         },
       },
     },
+    // ---------- the bank, on the open field north of the office: a hall with two tellers, the vault
+    // behind a door on the west wall and the manager's office on the east. Its door is at (1980,-380),
+    // at the bottom of the path from the yard.
+    'bank': {
+      name: 'بنك النور', start: 'hall',
+      rooms: {
+        hall: {
+          name: 'صالة البنك', w: 640, h: 420, floor: '#ece9df', floor2: '#ded9cc',
+          doors: [
+            { side: 's', at: 0.5 },
+            { side: 'w', at: 0.5, to: 'vault', label: 'الخزنة' },
+            { side: 'e', at: 0.5, to: 'office', label: 'مكتب المدير' },
+          ],
+          furn: [
+            { kind: 'counter', x: 40, y: 30, w: 200, h: 100, id: 'bk-c1', box: 'desk', label: 'افتح الكاشير', label2: 'شباك التلر الأول', items: ['فكة', 'ورقة'] },
+            { kind: 'counter', x: 280, y: 30, w: 200, h: 100, id: 'bk-c2', box: 'desk', label: 'افتح الكاشير', label2: 'شباك التلر التاني', items: ['فكة', 'ختم'] },
+            { kind: 'shelf', x: 500, y: 26, w: 110, h: 110, id: 'bk-forms', box: 'pantry', label: 'افتح الرف', label2: 'رف الاستمارات', items: ['ورقة', 'ورقة', 'قلم'] },
+            { kind: 'bench', x: 40, y: 250, w: 200, h: 40, say: 'المقاعد للانتظار، والرقم بيتنده من الشباك.' },
+            { kind: 'chair', x: 280, y: 250, w: 36, h: 36 },
+            { kind: 'chair', x: 340, y: 250, w: 36, h: 36 },
+            { kind: 'plant', x: 592, y: 300, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أ. سامية', job: 'تلر البنك', x: 140, y: 92, say: 'اتفضل، الإيداع ولا السحب؟ الاستمارة على الرف اللي جنبك.' },
+            { name: 'فؤاد', job: 'عميل', x: 400, y: 200, say: 'أنا مستني الرقم، جاي أودع شيك.' },
+          ],
+        },
+        vault: {
+          name: 'خزنة البنك', w: 420, h: 300, floor: '#e6e3d8', floor2: '#d6d2c4',
+          doors: [{ side: 'e', at: 0.5, to: 'hall', label: 'الصالة' }],
+          furn: [
+            { kind: 'counter', x: 40, y: 30, w: 160, h: 110, id: 'bk-safe', box: 'pantry', label: 'افتح الخزنة', label2: 'خزنة البنك', items: ['فلوس', 'فلوس', 'مستندات'] },
+            { kind: 'shelf', x: 290, y: 30, w: 90, h: 100, id: 'bk-ledger', box: 'pantry', label: 'افتح الرف', label2: 'رف الدفاتر', items: ['ملف', 'دفتر'] },
+            { kind: 'crate', x: 60, y: 200, w: 66, h: 54, say: 'صناديق فاضية من نقل الفلوس الصبح.' },
+          ],
+          people: [
+            { name: 'أمين الخزنة', job: 'حارس', x: 220, y: 220, say: 'الخزنة مفتوحة للبنك بس، لو محتاج حاجة كلم الشباك.' },
+          ],
+        },
+        office: {
+          name: 'مكتب المدير', w: 480, h: 340, floor: '#eae6da', floor2: '#dad5c6',
+          doors: [{ side: 'w', at: 0.5, to: 'hall', label: 'الصالة' }],
+          furn: [
+            { kind: 'desk', x: 40, y: 30, w: 170, h: 90, id: 'bk-mdesk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب المدير', items: ['ملف', 'قلم'] },
+            { kind: 'chair', x: 60, y: 150, w: 34, h: 34 },
+            { kind: 'shelf', x: 260, y: 26, w: 130, h: 110, id: 'bk-files', box: 'pantry', label: 'افتح الرف', label2: 'رف الملفات', items: ['ملف', 'ملف', 'ختم'] },
+            { kind: 'plant', x: 430, y: 40, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أ. مديحة', job: 'مديرة البنك', x: 400, y: 210, say: 'اتفضل اقعد، موضوع القرض بياخد يومين وبيتكتب هنا.' },
+          ],
+        },
+      },
+    },
   };
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 
