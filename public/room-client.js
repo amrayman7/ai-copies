@@ -2786,7 +2786,11 @@
         // a shelf answers the person standing in front of it, not the nearest corner of it: four boxes
         // along one wall sit 60px apart, so by plain distance the neighbour always won the button and the
         // drinks fridge the shopkeeper talks about could never be the thing the button named
-        const ox = f.hw ? Math.max(0, Math.abs(pos.x - f.x) - f.hw) : 0;
+        // the horizontal gap, measured from the near edge of a box and from the point of anything else:
+        // a target with no width used to fall to ox = 0, which threw the sideways distance away and let a
+        // chair or a person answer from the far end of the room as long as they shared the player's height
+        const fdx = Math.abs(pos.x - f.x);
+        const ox = f.hw ? Math.max(0, fdx - f.hw) : fdx;
         let d = Math.hypot(ox, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
         // the box he already has open stays the button until he walks away from it
         if (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) d -= 40;
