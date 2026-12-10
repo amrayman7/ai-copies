@@ -94,7 +94,9 @@
       return false;
     };
     if (busy(HAND.state)) return true;
-    return busy(() => window.Quests && window.Quests.state && window.Quests.state());
+    // the city keeps its own chain in localStorage and no longer hands it over, so read it where it lives.
+    // Read only: nothing here writes that key.
+    return busy(() => load('room-quests', {}));
   }
 
   // ---------- the world, read only ----------
@@ -186,9 +188,9 @@
         p.name = nm; p.job = personJob(t.id) || p.job || '';
         p.x = t.x; p.y = t.y; p.at = now();
         atlasDirty = true;
-      } else if (t.kind === 'sit' || t.kind === 'water' || t.kind === 'print' || t.kind === 'board' || t.kind === 'car') {
+      } else if (t.kind === 'sit' || t.kind === 'water' || t.kind === 'print' || t.kind === 'board' || t.kind === 'car' || t.kind === 'station') {
         const sp = A.spots || (A.spots = {});
-        sp[t.id] = { kind: t.kind, label: t.label || '', x: t.x, y: t.y, at: now() };
+        sp[t.id] = { kind: t.kind, label: t.label || '', name: t.name || '', x: t.x, y: t.y, at: now() };
         atlasDirty = true;
       } else if (t.kind === 'door') {
         A.doors[t.id] = { to: t.to, label: t.label || '', x: t.x, y: t.y };
@@ -219,7 +221,7 @@
       const A = atlas[key]; if (!A || !A.spots) continue;
       for (const id of Object.keys(A.spots)) {
         const sp = A.spots[id];
-        if (sp && sp.kind === kind) out.push({ key, id, label: sp.label, x: sp.x, y: sp.y, kind });
+        if (sp && sp.kind === kind) out.push({ key, id, label: sp.label, name: sp.name || '', x: sp.x, y: sp.y, kind });
       }
     }
     return out;
@@ -438,19 +440,22 @@
       },
     },
     ride: {
-      text: (st) => (st._on ? 'انزل في محطة تانية' : 'اركب القطر'),
-      hint: () => 'محطة القطر فوق الجسر. اركب وانزل في محطة مش اللي ركبت منها.',
+      // the act button says «اركب» and «انزل» and never names the station, so the proof is the ride itself:
+      // he got on at one place, the train put him down far from it, and he got off there
+      text: (st) => (st.leg === 'alight' ? 'انزل في محطة تانية' : 'اركب القطر من ' + (st.name || 'المحطة')),
+      hint: (st) => (st.leg === 'alight'
+        ? 'استنى القطر يقف في المحطة اللي بعدها وانزل.'
+        : 'المحطة على الجسر. استنى القطر يقف قصادك واركب.'),
       on: (st, q, ev) => {
         if (ev.k !== 'act') return null;
         const p = W.pos() || { x: 0, y: 0 };
-        // the act button says «اركب» and «انزل» and never names the station, so the proof is the ride:
-        // he got on, the train took him somewhere far from where he got on, and he got off there
-        if (ev.want === 'اركب') { st._on = true; st._x = p.x; st._y = p.y; return null; }
-        if (ev.want === 'انزل' && st._on) {
-          st._on = false;
-          return (dist(p.x, p.y, st._x, st._y) > 400) ? 'done' : null;
+        if (st.leg !== 'alight') {
+          if (ev.want !== 'اركب') return null;
+          q.ev.board = { x: p.x, y: p.y, at: now(), station: st.spot || '' };
+          return 'done';
         }
-        return null;
+        if (ev.want !== 'انزل' || !q.ev.board) return null;
+        return (dist(p.x, p.y, q.ev.board.x, q.ev.board.y) > 400) ? 'done' : null;
       },
     },
     drive: {
@@ -521,8 +526,12 @@
     }
     if (spec.shape === 'print' || spec.shape === 'wash' || spec.shape === 'drink' || spec.shape === 'sit' || spec.shape === 'ride' || spec.shape === 'drive') {
       if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
-      st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label, item: spec.item || '' });
-      if (spec.shape === 'ride' || spec.shape === 'drive') st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label });
+      st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label, name: spec.src.name || '', item: spec.item || '' });
+      if (spec.shape === 'ride') {
+        st[st.length - 1].leg = 'board';
+        st.push({ k: 'ride', leg: 'alight', scene: spec.src.key, spot: spec.src.id, label: spec.src.label, name: spec.src.name || '' });
+      }
+      if (spec.shape === 'drive') st.push({ k: 'drive', scene: spec.src.key, spot: spec.src.id, label: spec.src.label });
       if (spec.dest && spec.dest.key) {
         if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
         if (spec.item) {
@@ -580,7 +589,7 @@
       }
     }
     for (const s of spotsFor('print', here)) cands.push({ shape: 'print', item: 'ورقة', src: s, dest: asker, weight: 3.2 });
-    for (const s of spotsFor('board', here)) cands.push({ shape: 'ride', item: '', src: s, dest: asker, weight: 1.2 });
+    for (const s of spotsFor('station', here)) cands.push({ shape: 'ride', item: '', src: s, dest: asker, weight: 1.6 });
     for (const s of spotsFor('car', here)) cands.push({ shape: 'drive', item: '', src: s, dest: asker, weight: 1.2 });
     for (const s of spotsFor('water', here)) cands.push({ shape: 'drink', item: '', src: s, dest: asker, weight: 1.6 });
     for (const s of spotsFor('sit', here)) cands.push({ shape: 'sit', item: '', src: s, dest: asker, weight: 1.4 });
@@ -606,12 +615,15 @@
     const c = pick.c;
     c.reward = rewardFor(c.dest.key);
     const stages = buildStages(c, here);
-    const title = c.shape === 'eat' ? ((DRINK[c.item] ? 'شربة ' : 'أكل ') + c.item + ' لـ' + giverName)
+    const title = c.shape === 'ride' ? ('مشوار بالقطر لـ' + giverName)
+      : c.shape === 'eat' ? ((DRINK[c.item] ? 'شربة ' : 'أكل ') + c.item + ' لـ' + giverName)
       : c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
       : c.shape === 'drink' ? 'شربة مياه لـ' + giverName
         : c.shape === 'sit' ? 'اقعد شوية لـ' + giverName
           : (c.item + ' لـ' + c.dest.name);
-    const why = c.shape === 'eat'
+    const why = c.shape === 'ride'
+      ? (giverName + ' بيقولك اركب القطر من ' + (c.src.name || 'المحطة') + ' وانزل في محطة تانية وارجع كلمني. المحطة على الجسر.')
+      : c.shape === 'eat'
       ? (giverName + ' بيقولك خد ' + c.item + ' من ' + c.src.label + ' في ' + sceneName(c.src.key) + ' وكله، انت شكلك جعان.')
       : c.shape === 'print'
       ? (giverName + ' محتاج ورقة مطبوعة. الطابعة في ' + sceneName(c.src.key) + '، اطبعها وهاتها.')

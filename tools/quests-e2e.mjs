@@ -90,7 +90,7 @@ for (const bid of doors.slice(0, 12)) { try { await goTo(bid); await sleep(300);
 await leave(); await sleep(300);
 await goTo('shop-noor'); await sleep(600);
 if (mode === 'wrong') console.log('force:', await ev('window.Quests.force("deliver")'));
-if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
+if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat' || mode === 'ride') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
 console.log('atlas:', JSON.stringify(Object.keys(await J('window.Quests.debug().atlas'))));
 
 // ---- ask for work ----
@@ -180,6 +180,19 @@ for (let guard = 0; guard < 14; guard++) {
     await ev('(function(){const x=document.querySelector(".rcnt .rcntx"); if(x) x.click();})()'); await sleep(300);
     console.log('    ate:', ate, 'bag:', JSON.stringify(await J('window.Quests.debug().bag')));
     console.log('    after act:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 170));
+  } else if (stage.k === 'ride') {
+    // walk up to the station on the bridge and press what the line offers there: «اركب» while it dwells,
+    // «انزل» once aboard. Nothing is pressed blind: the button has to say the word first.
+    const stt = await J('(window.__room.tgt()||[]).find(x=>x.id===' + JSON.stringify(stage.spot) + ')||null');
+    if (!stt) throw new Error('station not in the scene: ' + stage.spot);
+    await ev('window.__room.tp(' + stt.x + ',' + stt.y + ')'); await sleep(600);
+    const wanted = stage.leg === 'alight' ? 'انزل' : 'اركب';
+    let got = '';
+    for (let i = 0; i < 60; i++) { got = await want(); if (got.indexOf(wanted) === 0) break; await sleep(500); }
+    console.log('    ride want:', got, 'wanted:', wanted);
+    if (got.indexOf(wanted) !== 0) throw new Error('the line never offered ' + wanted);
+    await ev('window.__room.act()'); await sleep(1000);
+    console.log('    after ride:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 160));
   } else if (stage.k === 'talk') {
     const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
     if (!t) throw new Error('person not here: ' + stage.person);

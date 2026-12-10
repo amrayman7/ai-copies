@@ -13,7 +13,7 @@ google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage 
   --remote-debugging-port=9333 --user-data-dir=$PROF about:blank > /tmp/chrome.log 2>&1 &
 CHR=$!
 sleep 4
-QBASE=http://127.0.0.1:3011 QVP="$VP" node tools/quests-e2e.mjs "$MODE" || true
+if [ "$MODE" = old ]; then QBASE=http://127.0.0.1:3011 node tools/quests-old.mjs || true; else QBASE=http://127.0.0.1:3011 QVP="$VP" node tools/quests-e2e.mjs "$MODE" || true; fi
 kill $CHR 2>/dev/null || true
 kill $SRV 2>/dev/null || true
 pkill -f 'remote-debugging-port=9333' 2>/dev/null || true
