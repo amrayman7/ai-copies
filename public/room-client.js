@@ -1316,7 +1316,14 @@
     // that zoom you lose the counter and the door: past 2x the room's own floor fills the sides in shadow.
     // the 52 is the two wall bands: cover the frame with the room *and* its walls, so the wall you
     // came in through is inside the frame too and nothing of the room is cut off.
-    cam.k = Math.min(2, Math.max(vw / (sc.w + 52), vh / (sc.h + 52)));
+    // cover the width, never crop the height. Covering both axes cut the top of every short room: on an
+    // 844x390 frame a 340-tall room needed 1.38x and 78px of it, wall included, sat above the frame, so
+    // the oven and the stove along the north wall were invisible from the middle of the kitchen. A room
+    // that fits vertically is a room you can see all of; one that does not scrolls sideways, which is
+    // what a thumb expects anyway
+    const coverK = Math.min(2, Math.max(vw / (sc.w + 52), vh / (sc.h + 52)));
+    const fitHK = vh / (sc.h + 52);
+    cam.k = Math.max(0.85, Math.min(coverK, fitHK));
     centerCam(pos.x, pos.y);
     fitRoomCam(sc);
     paintItems();
@@ -2305,8 +2312,10 @@
     actBtn2.onclick = () => {
       if (actBtn2.dataset.want === 'door' && doorNear) { enterBuilding(doorNear.id); return; }
       const f = talkNear; if (!f || !me) return;
-      if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return;
+      // the hand-in runs before the character layer is asked to talk. The other order let a layer that
+      // answers talk swallow the press, and both hand-written quests stopped being completable
       if (talkToGiver(f.id)) return;
+      if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return;
       const te = document.querySelector('[data-rid="' + f.id + '"]');
       if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
     };
@@ -2385,7 +2394,7 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
-      if (f.kind === 'talk') { if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; if (talkToGiver(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'talk') { if (talkToGiver(f.id)) return; if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
