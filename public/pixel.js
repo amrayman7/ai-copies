@@ -2441,23 +2441,28 @@ function groundScene(cv, rect, kind) {
 // on. The deep water under it never changes, so the strip is narrow on purpose - clearing a strip costs a
 // fraction of clearing the coast.
 function waterLayer() {
-  const X0 = -9620, X1 = -8460, W = X1 - X0, H = EXT.h, Y0 = EXT.y;
+  // wide enough for the whole ripple band, or the strip's own west edge shows as a seam in the water
+  const X0 = -10260, X1 = -8460, W = X1 - X0, H = EXT.h, Y0 = EXT.y;
   const cv = document.createElement('canvas');
   cv.className = 'plan wplan';
   cv.width = Math.round(W / PX); cv.height = Math.round(H / PX);
   cv.style.cssText = `position:absolute;left:${X0}px;top:${Y0}px;width:${W}px;height:${H}px;image-rendering:pixelated;pointer-events:none`;
   const g = cv.getContext('2d');
-  const bx = (x) => (x - X0) / PX, bw = (w) => w / PX, bh = 40 / PX;
+  const bx = (x) => (x - X0) / PX, bw = (w) => w / PX, bh = 1;
   const draw = (ms) => {
     const t = ms / 1000;
     g.clearRect(0, 0, cv.width, cv.height);
-    for (let y = Y0; y < Y0 + H; y += 40) {
+    // one canvas pixel a row, the same resolution the ground is painted at, so the waterline is a
+    // curve and not a staircase of 40-unit bands
+    for (let y = Y0; y < Y0 + H; y += PX) {
       const edge = SHORE(y), Y = (y - Y0) / PX;
       // the swell: the whole shallow band breathes in and out, so the waterline is never in one place
       const swell = Math.sin(t * 0.85 + y * 0.0038) * 52 + Math.sin(t * 0.47 + y * 0.0113) * 20;
       const ankle = 150 + swell * 0.45, waist = 380 + swell;
-      g.fillStyle = '#4d92b3'; g.fillRect(bx(edge - waist), Y, bw(waist - ankle), bh);
-      g.fillStyle = '#6fb2cb'; g.fillRect(bx(edge - ankle), Y, bw(ankle), bh);
+      // the same tones the painted coast uses, or the strip's own edge shows as a seam in the water
+      g.fillStyle = '#3f83a8'; g.fillRect(bx(edge - 620), Y, bw(620 - ankle), bh);
+      g.fillStyle = '#5fa3c0'; g.fillRect(bx(edge - ankle), Y, bw(ankle - 18), bh);
+      g.fillStyle = '#7cb8cd'; g.fillRect(bx(edge - 18), Y, bw(18), bh);
       // the surf itself: a line of white that runs in, breaks and pulls back
       const surf = Math.sin(t * 1.35 + y * 0.02) * 26 + Math.sin(t * 0.6 + y * 0.006) * 14;
       g.fillStyle = 'rgba(255,255,255,.62)'; g.fillRect(bx(edge - 34 + surf), Y, bw(30), bh);

@@ -3230,7 +3230,11 @@
       // cut him off at the waist rather than moving him down: the water is drawn behind him, so the
       // part of him below the surface is the part that is not there. Moving him down instead left the
       // whole body on top of the water and he read as a man standing in a puddle.
-      if (sp0) { sp0.style.clipPath = wet ? 'inset(0 0 34% 0)' : ''; sp0.style.transform = ''; }
+      // how much of him is under the water follows the depth under his feet: ankle at the edge, chest
+      // out where it is deep, so the waterline is the ground's own waterline and not a fixed guess
+      const dep = wet && window.ART_WATER_DEPTH ? window.ART_WATER_DEPTH(pos.x, pos.y) : 0;
+      const cut = Math.min(0.62, 0.18 + dep * 0.62);
+      if (sp0) { sp0.style.clipPath = wet ? 'inset(0 0 ' + Math.round(cut * 100) + '% 0)' : ''; sp0.style.transform = ''; }
       let wake = el.querySelector('.wake');
       if (wet && !wake) {
         wake = document.createElement('span'); wake.className = 'wake';
