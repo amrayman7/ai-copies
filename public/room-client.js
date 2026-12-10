@@ -1836,6 +1836,12 @@
     { name: 'هانم', job: 'مرات سمير', speed: 38, follow: 'سمير' },
     { name: 'فؤاد', job: 'واقف قدام السوق', speed: 30, stand: { x: 360, y: 1620 } },
   ];
+  // two people standing on the exact same tile read as one person with two nameplates, and one press
+  // makes both of them talk at once: a spot is only free when nobody else is already standing on it
+  function spotFree(p, s) {
+    for (const q of PEDS) if (q !== p && Math.hypot(q.x - s.x, q.y - s.y) < 46) return false;
+    return true;
+  }
   function pedLeg(p) {
     let spot;
     if (p.stand) spot = p.stand;
@@ -1845,7 +1851,7 @@
     } else {
       let tries = 0;
       do { spot = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)]; tries++; }
-      while (tries < 8 && Math.hypot(spot.x - p.x, spot.y - p.y) < 150);
+      while (tries < 8 && (Math.hypot(spot.x - p.x, spot.y - p.y) < 150 || !spotFree(p, spot)));
       p.goal = spot;
     }
     // a spot the grid cannot reach must not leave someone standing there for ever: try another
@@ -1879,7 +1885,9 @@
       const sa = SATS[i % SATS.length], br = BRIS[i % BRIS.length];
       if (wfig) wfig.style.filter = 'hue-rotate(' + h + 'deg) saturate(' + sa.toFixed(2) + ') brightness(' + br.toFixed(2) + ')';
       const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
-      const spot = c.stand || PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
+      let spot = c.stand || null;
+      for (let k = 0; !spot && k < 12; k++) { const s0 = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)]; if (spotFree(p, s0)) spot = s0; }
+      spot = spot || PED_SPOTS[0];
       p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
       PEDS.push(p);
     });
@@ -2346,7 +2354,7 @@
       const f = talkNear; if (!f || !me) return;
       // the hand-in runs before the character layer is asked to talk. The other order let a layer that
       // answers talk swallow the press, and both hand-written quests stopped being completable
-      if (talkToGiver(f.id)) return;
+      if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; }
       if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return;
       const te = document.querySelector('[data-rid="' + f.id + '"]');
       if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
@@ -2436,7 +2444,7 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
-      if (f.kind === 'talk') { if (talkToGiver(f.id)) return; if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'talk') { if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; } if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       if (f.kind === 'station') {
         const tst2 = trainState(performance.now());
         if (!TR.on && tst2.dwell && tst2.station && tst2.station.id === f.id) {

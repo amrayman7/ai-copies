@@ -47,6 +47,8 @@
   const STOP_SPEED = 34;     // px/s: a player slower than this is standing, not walking
   const FLINCH_MS = 340;     // how long the flinch shows on the body
   const SAVE_EVERY = 4000;   // ms between two writes to the city's storage
+  const MEET_GAP = 1500;     // ms: two presses inside this are one conversation, not two meetings
+  const NEAR_SAY_GAP = 9000; // ms between two glad-of-company lines from a warm body
 
   // ---- the words ---------------------------------------------------------------------------------
   // Short scripted reactions, in the voice the rest of the street talks in. Every list holds more than
@@ -105,7 +107,7 @@
       off: { x: 0, y: 0 }, offTarget: { x: 0, y: 0 }, yield: null, painted: '', makeWayAt: 0,
       facing: null, noticed: false, noticeAt: 0,
       touch: 0, bumpAt: 0, flinchAt: 0, waitAt: 0, blockAt: 0,
-      patience: 1, mood: 'calm', regard: 0, trait: 'ordinary', nearAt: 0,
+      patience: 1, mood: 'calm', regard: 0, trait: 'ordinary', nearAt: 0, talkAt: 0, nearSaidAt: 0,
       led: { meets: 0, knows: false, favour: '', shoved: 0, questDone: 0, lastSeen: 0 },
       lastLine: '', lastLineAt: 0, said: 0, lines: null, say: '',
       model: false, dirty: false, savedAt: 0,
@@ -353,13 +355,31 @@
   // many times you have met, whether he knows your name, what you last did for him, and what he thinks
   // of you. The greeting is read off the ledger, so the second visit is not the first one again.
   function greet(c, p) {
-    const L = c.led;
-    const now = nowMs();
-    if (now - (L.lastSeen || 0) < 1500) return;
-    L.lastSeen = now;
+    if (!countMeeting(c)) return;
+    const words = say(c.id, { kind: ladder(c), name: call('playerName') });
+    speak(c, words, 4600);
+    c.dirty = true;
+  }
+
+  // One meeting, counted once, wherever it came from: the approach, a press the city answered itself,
+  // or a press this layer answers. Two presses inside MEET_GAP are one conversation.
+  function countMeeting(c) {
+    const L = c.led, t = nowMs();
+    c.talkAt = t;
+    if (t - (L.lastSeen || 0) < MEET_GAP) return false;
+    L.lastSeen = t;
     L.meets += 1;
     c.dirty = true;
-    const name = call('playerName');
+    return true;
+  }
+
+  // The rung he is on, read off the ledger, and the one place that decides it. It used to be decided
+  // only inside greet(), which runs on the approach: a player who stood still and pressed the talk
+  // button never left the rung he arrived on, so meets stopped moving, knows never turned true and no
+  // body ever said his name. Fouad is the case that showed it: the city answers his press with its own
+  // errand line, so this layer was never asked at all.
+  function ladder(c) {
+    const L = c.led;
     // a favour the host can vouch for moves the ledger; if it cannot say, this input is simply absent
     const done = call('questDone', c.id);
     if (typeof done === 'number' && done > L.questDone) {
@@ -367,15 +387,22 @@
       L.favour = 'errand';
       c.regard = Math.max(-1, Math.min(1, c.regard + 0.25));
     }
-    const known = L.meets >= 3 && c.regard > 0.1;
-    if (known && !L.knows) { L.knows = true; L.favour = L.favour || 'met'; }
-    let kind = 'notice';
-    if (L.meets >= 5 && c.regard > 0.3 && call('hasErrand', c.id)) kind = 'ask';
-    else if (L.knows) kind = 'known';
-    else if (L.meets >= 2) kind = 'nod';
-    const words = say(c.id, { kind: kind, name: name });
-    speak(c, words, 4600);
+    if (L.meets >= 3 && c.regard > 0.1 && !L.knows) { L.knows = true; L.favour = L.favour || 'met'; }
+    if (L.meets >= 5 && c.regard > 0.3 && call('hasErrand', c.id)) return 'ask';
+    if (L.knows) return 'known';
+    if (L.meets >= 2) return 'nod';
+    return 'notice';
+  }
+
+  // a press the city answers with its own line is still a meeting: this layer is told, and it keeps the
+  // ledger without speaking over the quest
+  function meet(id) {
+    const c = CHAR.get(String(id));
+    if (!c) return false;
+    if (countMeeting(c)) c.regard = Math.min(1, c.regard + 0.04);
+    ladder(c);
     c.dirty = true;
+    return true;
   }
 
   function bump(c, fromCity) {
@@ -495,14 +522,19 @@
       else if (c.noticed && T.noticeIn > 0) face(c, p);
 
       // 1b. a warm body treats company as company: stand near him for a moment and he greets you and
-      // warms to you, every time, which is the trait doing something rather than saying something
-      if (T.nearMs && p && d < T.noticeIn + 30) {
+      // warms to you, which is the trait doing something rather than saying something. He has to have
+      // noticed you, he does not talk over a press, and he does not run it on a loop: every 2.2 s for
+      // as long as you stood there is what put four street lines in a row over the answer to a press.
+      if (T.nearMs && p && c.noticed && now - (c.talkAt || 0) > 3200 && d < T.noticeIn + 30) {
         if (!c.nearAt) c.nearAt = now;
-        else if (now - c.nearAt > T.nearMs) {
+        else if (now - c.nearAt > T.nearMs && now - (c.nearSaidAt || 0) > NEAR_SAY_GAP) {
           c.nearAt = now;
+          c.nearSaidAt = now;
           c.regard = Math.max(-1, Math.min(1, c.regard + T.regard));
           c.dirty = true;
-          speak(c, say(c.id, { kind: 'warm' }), 4200);
+          // company is where the ladder gets heard: once he knows the name, the line he says standing
+          // next to you is the one with the name in it
+          speak(c, say(c.id, { kind: c.led.knows ? 'known' : 'warm', name: call('playerName') }), 4200);
         }
       } else c.nearAt = 0;
 
@@ -536,7 +568,10 @@
     const p = call('player');
     if (how === 'talk' || how === 'click') {
       face(c, p);
-      const words = say(c.id, { kind: how });
+      // a press is a meeting too: the ladder is asked on the press, not only on the approach
+      const fresh = countMeeting(c);
+      const rung = ladder(c);
+      const words = say(c.id, { kind: fresh && rung !== 'notice' ? rung : how, name: call('playerName') });
       speak(c, words, how === 'click' ? 6000 : 5200);
       c.patience = clamp01(c.patience + 0.2);
       c.regard = Math.min(1, c.regard + 0.04);
@@ -711,6 +746,9 @@
     // a talk that would swallow a pending hand-in is not this layer's to answer: the city's own
     // quest path runs first, and the host says whether one is pending. No quest state is read here.
     talkTo: function (id) { if (call('handInPending', id)) return false; return interact(id, 'talk'); },
+    // the city answered the press itself (an errand, a hand-in) and said its own line: the meeting
+    // still counts, so the ledger hears about it without this layer speaking over the quest
+    meet: meet,
     react: function (id, event) {
       const e = String(event || '');
       if (e === 'bump') return interact(id, 'bump');
