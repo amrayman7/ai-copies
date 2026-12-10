@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-27';
+const BUILD = '2026-12-13-28';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -193,6 +193,10 @@ function aiLine(body) {
   return Promise.race([call, ceiling]).then((txt) => {
     const line = String(txt || '').replace(/^[\s"'«»]+|[\s"'«»]+$/g, '').slice(0, 90);
     if (!line) throw new Error('empty');
+    // a provider error is not a line of dialogue: "You exceeded your current quota" was spoken by a nurse
+    // because it came back where a sentence should have been. Anything that is not Arabic is a failure,
+    // and a failure falls back to the person's own script.
+    if (/[A-Za-z]{3,}/.test(line) || /quota|error|exceeded|invalid|api/i.test(line)) throw new Error('notarabic');
     AI_LINES.fails = 0;
     AI_LINES.cache.set(ck, { line, at: now });
     return { line, ms: Date.now() - t0 };
