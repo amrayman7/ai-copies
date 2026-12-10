@@ -445,7 +445,10 @@ function drawScene(cv, sheet, sheet2) {
   R(kx + 4, kT + 84, 92, 8, '#b9b2a5'); R(kx + 4, kT + 92, 92, 3, 'rgba(24,28,44,.24)');  // the counter
   R(kx + 30, kT + 74, 40, 12, C.out); R(kx + 34, kT + 77, 32, 7, '#7c5a43');               // the hatch
   R(kx + 74, kT + 90, 8, 8, '#5b5f5e');                                                     // a bracket
-  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 74 });
+  // the door stands on the pavement in FRONT of the kiosk, not inside its footprint: at ky + 74 it sat
+  // behind the kiosk's own solid block, so the prompt could only ever answer from a pocket of pavement
+  // a player had no reason to step into. A door you cannot walk up to is a promise not kept.
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky - 26 });
   R(kx + 96, kT + 40, 10, 60, '#5b5f5e'); R(kx + 96, kT + 40, 10, 5, '#8f9694');
   // ---------- three more shops west along the same pavement ----------
   // The same rule as the block opposite and the kiosk, because every building on this street had the
