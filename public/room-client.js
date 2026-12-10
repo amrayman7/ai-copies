@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-63';
+  const BUILD = '2026-12-13-64';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -884,7 +884,7 @@
             { kind: 'plant', x: 12, y: 156, w: 34, h: 40 },
           ],
           people: [
-            { name: 'الحاج رجب', job: 'صاحب المخبز', x: 140, y: 146, say: 'العيش لسه طالع من الفرن، سخن وساقع.' },
+            { name: 'الحاج رجب', job: 'صاحب المخبز', x: 140, y: 146, say: 'العيش لسه طالع، سخن وساقع. الرف اللي جنبي مليان.' },
             { name: 'أم سيد', job: 'زبونة', x: 470, y: 110, say: 'عايزة خمسة عيش وكحك للعيال، لو سمحت.' },
           ],
         },
@@ -1093,6 +1093,18 @@
     centerCam(pos.x, pos.y);
     fitRoomCam(sc);
     paintItems();
+    // A room that shows nothing to press is indistinguishable from a room with nothing in it: the
+    // playtester walked into the bakery and reported no shelf, no counter and no drawer, because from
+    // the doorway nothing is in reach and the room says nothing about itself. So the room names what
+    // can be opened, once, as he walks in.
+    const openables = [];
+    const bldDef = BUILDINGS[bid];
+    const rmDef = bldDef && bldDef.rooms ? bldDef.rooms[rid] : null;
+    for (const f of ((rmDef && rmDef.furn) || [])) {
+      const lbl = f.label2 || f.label || '';
+      if (f.id && f.box && lbl && !openables.includes(lbl)) openables.push(lbl);
+    }
+    if (openables.length && meEl) setTimeout(() => { const e0 = els.get('me'); if (e0 && activeScene() === sc) bubble(e0, 'في المكان ده: ' + openables.join('، '), 6200); }, 700);
   }
 
   function popScene() {
@@ -2465,7 +2477,11 @@
         const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
         // talking starts further out than touching: at 0.78 an 80px reach meant walking into someone's
         // chest before the button offered a conversation
-        const lim = f.kind === 'talk' ? 132 : ((f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? 70 : 95);
+        // a room is small and its furniture is along the walls: at the street's reach a player standing
+        // in the middle of a shop had nothing to press. Inside a room the furniture answers from further
+        // out, so walking in shows him the room has something in it.
+        const inRoomNow = activeScene().kind === 'room';
+        const lim = f.kind === 'talk' ? 132 : ((f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70) : (inRoomNow ? 175 : 95));
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
