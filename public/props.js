@@ -228,12 +228,13 @@
     g.clearRect(0, 0, OPEN.cv.width, OPEN.cv.height);
     const A = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
     const OX = doorW;                                     // the box starts after the space the door swings into
-    A(OX, 0, W, H, '#b9c2c1');
-    A(OX + 1, 1, W - 2, H - 2, '#eef3f1');
-    A(OX + 1, 1, W - 2, Math.max(2, Math.round(H * 0.10)), '#dde5e3');
+    const oven = OPEN.kind === 'oven';
+    A(OX, 0, W, H, oven ? '#8f979e' : '#b9c2c1');
+    A(OX + 1, 1, W - 2, H - 2, oven ? '#4a5058' : '#eef3f1');
+    A(OX + 1, 1, W - 2, Math.max(2, Math.round(H * 0.10)), oven ? '#5b626a' : '#dde5e3');
     const rows = OPEN.kind === 'fridge' ? [0.40, 0.62, 0.86] : OPEN.kind === 'oven' ? [0.70] : [0.48, 0.86];
     for (const r of rows) {
-      A(OX + 1, Math.round(H * r), W - 2, 1, '#cfd7d5');
+      A(OX + 1, Math.round(H * r), W - 2, 1, oven ? '#c9d0d6' : '#cfd7d5');
       A(OX + 1, Math.round(H * r) + 1, W - 2, 1, 'rgba(40,50,50,.18)');
     }
     OPEN.hits = [];
@@ -369,6 +370,7 @@
         if (b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h) {
           b.scored = true; sfx('goal');
           b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0;
+          crowd();
           cheer(b);
           if (b.onGoal) b.onGoal(b.id);
         }
@@ -417,6 +419,12 @@
     const W = cv.width, H = cv.height;
     // the park is already grass: a pitch painted over it would hide the trees, so this is lines on the
     // ground and the faint mow stripes between them, nothing filled in
+    // mown stripes: the rectangle has to read as a surface and not an outline, so the grass inside it is
+    // cut in bands before any line is drawn on top
+    for (let x = 0; x < W; x += 7) {
+      g.fillStyle = (Math.floor(x / 7) % 2) ? 'rgba(255,255,255,.055)' : 'rgba(20,60,20,.045)';
+      g.fillRect(x, 0, Math.min(7, W - x), H);
+    }
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1;
     g.strokeRect(1, 1, W - 2, H - 2);
     g.beginPath(); g.moveTo(W / 2, 1); g.lineTo(W / 2, H - 1); g.stroke();
@@ -655,6 +663,50 @@
     if (k <= 0.02) return;
     sfx(name, Object.assign({}, opts, { volume: (opts.volume == null ? 0.14 : opts.volume) * k * k }));
   }
+  // ---- where you are, as a sound ---------------------------------------------------------------
+  // one quiet noise bed for the whole game, filtered differently inside and outside: the street is
+  // airier and a room is muffled, and it crossfades when he walks through a door
+  let AMB = null;
+  function ambience(kind) {
+    const c = ac(); if (!c) return;
+    if (!AMB) {
+      const src = c.createBufferSource(); src.buffer = noiseBuf(c); src.loop = true;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+      const gn = c.createGain(); gn.gain.value = 0.0001;
+      src.connect(lp); lp.connect(gn); gn.connect(c.destination);
+      try { src.start(); } catch (e) { return; }
+      AMB = { src: src, lp: lp, gn: gn, kind: null };
+    }
+    if (AMB.kind === kind) return;
+    AMB.kind = kind;
+    const t = c.currentTime;
+    const outdoor = kind === 'city';
+    AMB.gn.gain.cancelScheduledValues(t);
+    AMB.gn.gain.setValueAtTime(Math.max(0.0001, AMB.gn.gain.value), t);
+    AMB.gn.gain.linearRampToValueAtTime(outdoor ? 0.020 : 0.012, t + 0.9);
+    AMB.lp.frequency.cancelScheduledValues(t);
+    AMB.lp.frequency.setValueAtTime(AMB.lp.frequency.value, t);
+    AMB.lp.frequency.linearRampToValueAtTime(outdoor ? 780 : 360, t + 0.9);
+  }
+
+  // the noise a goal makes: a swell of voices, not a single tone
+  function crowd() {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const src = c.createBufferSource(); src.buffer = noiseBuf(c);
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 700 + i * 420; bp.Q.value = 0.8;
+      const gn = c.createGain();
+      const at = t + i * 0.12;
+      gn.gain.setValueAtTime(0.0001, at);
+      gn.gain.linearRampToValueAtTime(0.10 - i * 0.02, at + 0.16);
+      gn.gain.exponentialRampToValueAtTime(0.001, at + 1.1);
+      src.connect(bp); bp.connect(gn); gn.connect(c.destination);
+      src.start(at); src.stop(at + 1.2);
+    }
+  }
+
   // everyone else's boots too, quieter and only near enough to hear: the city should sound inhabited
   // when you stand still, not only when you move
   const OTHERSTEPS = new WeakMap();
@@ -823,6 +875,7 @@
     stepChasers(dt);
     stepSound();
     crowdSteps();
+    if (now - (step.amb || 0) > 900) { step.amb = now; const sc = window.__room && window.__room.scene ? window.__room.scene() : null; ambience(sc && sc.kind === 'city' ? 'city' : 'inside'); }
     for (const k of KITCHENS) k.tick(now);
   }
 
@@ -846,7 +899,7 @@
   // where a piece of furniture actually is, so the open container is drawn over it and not near it
   function containerRect(f) {
     const r = CITY && CITY.furnRect ? CITY.furnRect(f.id) : null;
-    const kindOf = (k) => (k === 'fridge' ? 'fridge' : (k === 'counter' || k === 'desk' || k === 'drawer') ? 'drawer' : 'cupboard');
+    const kindOf = (k) => (k === 'fridge' ? 'fridge' : k === 'oven' ? 'oven' : (k === 'counter' || k === 'desk' || k === 'drawer') ? 'drawer' : 'cupboard');
     if (r && r.w && r.h) return { id: f.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: kindOf(r.kind || f.kind2) };
     const w = 96, h = f.kind2 === 'desk' ? 58 : 118;
     return { id: f.id, x: Math.round(f.x - w / 2), y: Math.round(f.y - h + 16), w: w, h: h, kind: kindOf(f.kind2) };
@@ -899,7 +952,7 @@
     // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
     setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
     snapshot: snapshot, restore: restore,
-    kitchen: kitchen, fixture: fixture, sfxAt: sfxAt, stepSound: stepSound, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
+    kitchen: kitchen, fixture: fixture, sfxAt: sfxAt, stepSound: stepSound, ambience: ambience, crowd: crowd, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
     // ---- the frozen seam, answered ----
     use: function () { return true; },          // the city's handover is accepted and not needed
