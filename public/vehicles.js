@@ -1373,9 +1373,11 @@
     TR.rideIdx = b.T.i;
     b.T.said = stn.id;                                  // the station he boarded at is not "next"
     showPlayer(false);                                   // he is inside the train now, not in its doorway
-    // the end of the line is the one station that says so: it is where a journey on this line finishes
-    if (stn.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
-    else if (nx) rideLine('ركبت القطر. المحطة: ' + stn.name);
+    // No station on a loop is the end of the ride. Boarding at النهاية used to say «دي آخر محطة. انزل هنا.»
+    // and the train then carried on to البداية, so the line told a rider to get off at a stop that is the
+    // end of nothing. Every station now says the same thing on boarding - the station he is on - and the
+    // next-stop line takes over the moment the doors shut.
+    if (nx) rideLine('ركبت القطر. المحطة: ' + stn.name);
     else say('ركبت القطر.', 4200);
     freezeTrain(b.T);
     b.T.holdUntil = Date.now() + 1400;                  // he is aboard before it moves
