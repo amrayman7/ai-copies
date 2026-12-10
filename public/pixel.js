@@ -84,7 +84,9 @@ function drawScene(cv, sheet, sheet2) {
   for (let i = 0; i < 6; i++) R(1180 + i * 190, 1200 + SY, 6, 90, C.line);
   const taxi = [244, 234, 24, 22], taxiS = [292, 234, 24, 22], red = [245, 266, 22, 22];
   [[taxi, 1210], [red, 1400], [taxiS, 1590], [red, 1780], [taxi, 1970]].forEach(([s, x]) => spr(s[0], s[1], s[2], s[3], x, 1192 + SY));
-  spr(red[0], red[1], red[2], red[3], 80, 1330 + SY); spr(taxi[0], taxi[1], taxi[2], taxi[3], 330, 1330 + SY); spr(taxiS[0], taxiS[1], taxiS[2], taxiS[3], 1380, 1330 + SY); spr(red[0], red[1], red[2], red[3], 2120, 1330 + SY);
+  // the western car moves 60px west so the pavement lane between the two parked cars lines up with the
+  // office's street door: the lane and the door slot now share the whole width instead of 48px of it
+  spr(red[0], red[1], red[2], red[3], 20, 1330 + SY); spr(taxi[0], taxi[1], taxi[2], taxi[3], 330, 1330 + SY); spr(taxiS[0], taxiS[1], taxiS[2], taxiS[3], 1380, 1330 + SY); spr(red[0], red[1], red[2], red[3], 2120, 1330 + SY);
   // university across the street
   const ux = 760, uy = 1642;
   R(ux, uy + 30, 1000, 230, C.out); R(ux + 6, uy + 36, 988, 218, '#e3d5bd');
