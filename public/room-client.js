@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-96';
+  const BUILD = '2026-12-13-97';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2618,10 +2618,27 @@
   // and the room he was in are kept for the length of the reload and put back once he is in the city
   // again. The record expires on its own, so a tab reopened an hour later still starts at the street.
   const RESUME_KEY = 'room-resume';
+  // While he is riding, his position is the train's: it is moved every frame to the carriage he is standing
+  // in. Saving that point meant a reload put him down on the rails, with no train and no way to board from
+  // there. The ride cannot be rebuilt from a saved point, so what is kept instead is the platform of the
+  // station the train is standing at, or the one it is running toward: a place he can stand on and board
+  // from when the page comes back.
+  function platformWhileRiding() {
+    try {
+      if (!window.Vehicles || !Vehicles.riding || !Vehicles.riding()) return null;
+      const list = window.ART_STATIONS || [];
+      const mine = (Vehicles.trains ? Vehicles.trains() : []).find((t) => t && t.riding);
+      if (!mine) return null;
+      let s = mine.atId ? list.find((q) => q.id === mine.atId) : null;
+      if (!s && mine.next) s = list.find((q) => q.name === mine.next);
+      return s && s.x != null && s.y != null ? { x: s.x, y: s.y } : null;
+    } catch (e) { return null; }
+  }
   function saveResume() {
     try {
       const stack = STACK.slice(1).map((sc) => (sc && sc.kind === 'room' ? { bid: sc.bid, rid: sc.rid } : null)).filter(Boolean);
-      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ t: Date.now(), x: pos.x, y: pos.y, stack }));
+      const at = platformWhileRiding();
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ t: Date.now(), x: at ? at.x : pos.x, y: at ? at.y : pos.y, stack, ride: !!at }));
     } catch (e) {}
   }
   function restoreResume(tries) {

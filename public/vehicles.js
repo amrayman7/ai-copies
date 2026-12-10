@@ -517,9 +517,24 @@
       const first = ringFor === null;
       ringFor = key;
       Object.assign(RING, c);
+      holdStations();
       if (!first) rebuildRing();
     }
     return RING;
+  }
+  // A station's `at` is a coordinate along its own leg, and a leg's ends move whenever the map's rectangle
+  // does. One station was published past the corner of its leg and the train went on stopping for it out in
+  // open track. Every station is now held inside its leg with room for its whole platform, so no future map
+  // change can strand one: the platform, the path, the board and the stop all read the same clamped number.
+  const STATION_HOLD = 152;                       // half a platform, plus the corner's own curve
+  function holdStations() {
+    const h = STATION_HOLD;
+    for (const st of STATIONS) {
+      const lo = (st.leg === 'north' || st.leg === 'south') ? RING.x0 + RING.r + h : RING.y0 + RING.r + h;
+      const hi = (st.leg === 'north' || st.leg === 'south') ? RING.x1 - RING.r - h : RING.y1 - RING.r - h;
+      if (st.at < lo) st.at = lo;
+      if (st.at > hi) st.at = hi;
+    }
   }
   // the map can publish its rectangle after the first frame has already been drawn from the old one, so
   // the deck, the platforms and the paths are thrown away and drawn again when the corridor changes
@@ -597,7 +612,11 @@
     // the user named: the sea on the west leg, the sand at the north-east corner, the popular market on
     // the south leg. Each sits at the middle of the longest run on its own side, so the ring's worst wait
     // comes down without moving a station that already stands on a building's line.
-    { id: 'st-sea', name: 'محطة البحر', leg: 'west', at: -4280 },
+    // the sea station stood at y -4280, which is 1,570 north of the north end of the west leg: the ring
+    // only reaches y -2,710 there, so the train stopped for it in open track with no platform under it and
+    // stepping off put the rider in the trees. It sits on the leg now, at the sea end of the west side,
+    // where the platform, the path, the board and the stop are all the same place.
+    { id: 'st-sea', name: 'محطة البحر', leg: 'west', at: -2400 },
     { id: 'st-desert', name: 'محطة الصحراء', leg: 'north', at: 7440 },
     { id: 'st-market', name: 'محطة السوق', leg: 'south', at: 4900 },
   ];
