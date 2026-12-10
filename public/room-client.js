@@ -436,6 +436,50 @@
     }
   }
   let actBtn = null, nearest = null, cupboardEl = null;
+  // One talk picker for both the label and the press. It is sticky on purpose: whoever the button is
+  // naming stays the person it names while he is still in reach, so a neighbour who steps in front of
+  // him cannot take the press, and the press cannot land on someone the player was never shown.
+  // A walker used to keep walking under the button and the press went to whoever was nearest in the
+  // frame it was clicked: سمير at 117 became منى at 79.
+  let talkPick = null;
+  const TALK_GET = 132, TALK_HOLD = 168;
+  function pickTalk() {
+    let best = null, bd = 1e9, held = null;
+    for (const f of activeScene().targets()) {
+      if (f.kind !== 'talk') continue;
+      const d = Math.hypot(f.x - pos.x, f.y - pos.y);
+      if (d >= TALK_HOLD) continue;
+      if (talkPick && f.id === talkPick.id) held = f;
+      if (d < bd) { bd = d; best = f; }
+    }
+    // the man the errand in hand belongs to keeps the button. A walker who drifts nearer was taking
+    // «اتكلم» off him, and the press meant to hand the bread over went to a stranger who answered with
+    // street chatter. Only the current giver is exempt from nearest-wins, and he still has to be in reach.
+    if (inCity() && !sqAllDone()) {
+      const gEl = pedEl(SQ.giver); const gp = gEl && readXY(gEl);
+      if (gp && Math.hypot(gp.x - pos.x, gp.y - pos.y) < TALK_GET) {
+        const gf = activeScene().targets().find((f) => f.kind === 'talk' && String(f.id).indexOf(SQ.giver) >= 0);
+        if (gf) return gf;
+      }
+    }
+    if (held) return held;
+    return (best && bd < TALK_GET) ? best : null;
+  }
+  // the one way a press on a person is answered, used by both buttons
+  function answerTalk(f, deep) {
+    if (!f) return false;
+    const id = String(f.id);
+    if (talkToGiver(id)) { if (window.NPC && NPC.meet) NPC.meet(id); return true; }
+    if (window.NPC && NPC.talkTo && NPC.talkTo(id)) return true;
+    const te = document.querySelector('[data-rid="' + id + '"]') || document.querySelector('[data-staff="' + id + '"]');
+    if (te) { faceToward(te, pos); sayTo(id, te, f.say); return true; }
+    // the person the button named is gone this frame: answer whoever is really in reach rather than
+    // letting a visible «اتكلم» do nothing at all
+    if (!deep) { const again = pickTalk(); if (again && String(again.id) !== id) return answerTalk(again, true); }
+    const meEl = els.get('me');
+    if (meEl) bubble(meEl, 'مفيش حد سامعك دلوقتي.', 2200);
+    return false;
+  }
   // a machine that is washing is a machine you cannot load twice: each one keeps its own finish time,
   // keyed by the id the art published, so «wash-2» running says so and «wash-1» beside it still takes
   // your clothes
@@ -760,7 +804,7 @@
     // a street you can walk but not speak in is a backdrop: the people on the pavement answer «اتكلم»
     // like the people indoors, from wherever they are standing this frame
     walls: () => wallsAll(),
-    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y })))
+    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', name: q.name, say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y })))
       // the three platforms are places in the world, not a branch inside the button: anything outside the
       // city that wants to send someone to a station, or check that he stood on one, needs them in this
       // list with an id that does not move. The id is the station's own: st-uni, st-street, st-hosp
@@ -1440,7 +1484,7 @@
       // the person standing in this room is a body the NPC layer owns: he turns to face you, flinches when
       // you walk into him, and runs out of patience when you stand in front of his counter
       if (window.NPC) NPC.spawn({ id: el.dataset.rid, name: p.name, job: p.job, el: el, x: p.x, y: p.y, r: 24, kind: 'person', scene: bid + '/' + rid, say: p.say });
-      targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: p.x, y: p.y + 40 });
+      targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', name: p.name, say: p.say, x: p.x, y: p.y + 40 });
     }
     let entry = { x: r.w / 2, y: r.h - 60 };
     (r.doors || []).forEach((d, i) => {
@@ -2206,6 +2250,9 @@
   function tickPeds(dt) {
     if (!inCity()) return;
     initPeds();
+    // the person the button is naming holds still: he is being addressed, and a walker who steps out
+    // from under the label is a press that lands on someone else
+    if (talkPick) { const held = PEDS.find((q) => 'ped-' + q.name === talkPick.id); if (held) held.pause = Math.max(held.pause, 0.4); }
     const nowP = performance.now();
     // every walker is handed to the NPC layer once: the walking stays here, but the body, the turning and
     // the patience are that layer's, and its list is the one the player collides with
@@ -2524,13 +2571,9 @@
     document.body.append(actBtn2);
     actBtn2.onclick = () => {
       if (actBtn2.dataset.want === 'door' && doorNear) { enterBuilding(doorNear.id); return; }
-      const f = talkNear; if (!f || !me) return;
-      // the hand-in runs before the character layer is asked to talk. The other order let a layer that
-      // answers talk swallow the press, and both hand-written quests stopped being completable
-      if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; }
-      if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return;
-      const te = document.querySelector('[data-rid="' + f.id + '"]');
-      if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
+      if (!me) return;
+      // the press answers the person the label named, resolved the same way the label was
+      answerTalk(talkPick || talkNear);
     };
     // the way out is in the corner of the room from the moment he walks in, not a prompt that appears
     // only when he happens to walk back down to the doorway
@@ -2620,7 +2663,7 @@
       // a bathroom is a place you use and walk out of, not a container: no panel, a line, and the door
       // behind you stays the way it was
       if (f.kind === 'toilet') { const eW = els.get('me'); bubble(eW, f.say || 'قضيت حاجتك، والحمد لله.', 3800); rtPub('act', { id: me.id, kind: 'toilet' }); return; }
-      if (f.kind === 'talk') { if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; } if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'talk') { answerTalk(talkPick && String(talkPick.id) === String(f.id) ? talkPick : f); return; }
       // a car or the ambulance: near() said what the button offers, act() does it
       if (f.kind === 'vehicle') {
         const spot = (window.Vehicles ? Vehicles.act(f.id) : null);
@@ -2966,6 +3009,8 @@
     }
     // one contextual button, for the nearest thing only
     if (actBtn) {
+      // resolved before the target loop, so the label and the press read the same person
+      talkPick = pickTalk();
       let best = null, bd = 1e9;
       if (inCity()) mergeSeats();
       for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
@@ -3008,6 +3053,9 @@
           : f.kind === 'toilet' ? (inRoomNow ? 140 : 70)
           : 95;
         if (d >= lim || d >= bd) continue;
+        // one talk target per frame: the person the picker is holding. Two talk entries in the list is
+        // how the main button and «اتكلم» came to name two different people
+        if (f.kind === 'talk' && (!talkPick || String(f.id) !== String(talkPick.id))) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         // an open drawer offers to close itself, so the button and the panel agree about what is open
         bd = d; best = (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) ? Object.assign({}, f, { label: 'اقفل', closing: 1 })
@@ -3058,14 +3106,6 @@
         if (Vehicles.riding()) best = vn ? { id: 'train', kind: 'vehicle', label: vn.label } : null;
         else if (vn && (vn.action === 'out' || vn.d < 48 || vn.d < bd)) best = { id: vn.id, kind: 'vehicle', label: vn.label };
       }
-      // more than one person in reach: say who the button will address, so a press that goes to a
-      // passer-by is a press the player chose and not a surprise
-      if (best && best.kind === 'talk') {
-        const nm = String(best.id || '').replace(/^ped-/, '');
-        let nTalk = 0;
-        for (const f of activeScene().targets()) if (f.kind === 'talk' && Math.hypot(f.x - pos.x, f.y - pos.y) < 132) nTalk++;
-        if (nm && nTalk > 1) best = Object.assign({}, best, { label: 'اتكلم مع ' + nm });
-      }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       // the button names the machine he is standing at, and a machine mid-cycle says so. Three identical
       // «اغسل» buttons on three machines is the shop's three shelves again: he presses one and the clothes
@@ -3077,24 +3117,8 @@
       nearest = best;
       // whoever is in reach is offered beside the furniture, never behind it: the till and the shopkeeper
       // are both at the counter, and a player buying something must be able to talk to the seller
-      talkNear = null;
-      let bd2 = 1e9;
-      for (const f of activeScene().targets()) {
-        if (f.kind !== 'talk') continue;
-        const d2 = Math.hypot(f.x - pos.x, f.y - pos.y);
-        if (d2 < 132 && d2 < bd2) { bd2 = d2; talkNear = f; }
-      }
+      talkNear = talkPick;
       if (talkNear && best && best.kind === 'talk' && best.id === talkNear.id) talkNear = null;
-      // the man the errand in hand belongs to keeps the talk button. A walker who drifts nearer was
-      // taking «اتكلم» off him, and the press that was meant to hand the bread over went to a stranger
-      // who answered with street chatter. Only the current giver is exempt from nearest-wins.
-      if (inCity() && !sqAllDone()) {
-        const gEl2 = pedEl(SQ.giver); const gp2 = gEl2 && readXY(gEl2);
-        if (gp2 && Math.hypot(gp2.x - pos.x, gp2.y - pos.y) < 132) {
-          const gf2 = activeScene().targets().find((f) => f.kind === 'talk' && String(f.id).indexOf(SQ.giver) >= 0);
-          if (gf2 && !(best && best.kind === 'talk' && best.id === gf2.id)) talkNear = gf2;
-        }
-      }
       // the one-slot problem the other way round: a person standing on a shop's frontage holds the main
       // button, so the door behind him is never offered and the shop looks like paint. If the main button
       // is a person, the door within reach gets the second slot.
@@ -3117,13 +3141,28 @@
             actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['ادخل'] || ICON_DRAWER) + '</span><span>' + lbl + '</span>';
           }
         } else if (talkNear) {
-          if (actBtn2.hidden || actBtn2.dataset.want !== 'اتكلم') { actBtn2.hidden = false; actBtn2.dataset.want = 'اتكلم'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['اتكلم'] || ICON_DRAWER) + '</span><span>اتكلم</span>'; }
-        } else if (!actBtn2.hidden) actBtn2.hidden = true;
+          const nm = talkNear.name ? String(talkNear.name) : '';
+          const lbl = nm ? 'اتكلم مع ' + nm : 'اتكلم';
+          if (actBtn2.hidden || actBtn2.dataset.want !== 'اتكلم' || actBtn2.dataset.talk !== String(talkNear.id)) {
+            actBtn2.hidden = false; actBtn2.dataset.want = 'اتكلم'; actBtn2.dataset.talk = String(talkNear.id);
+            actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['اتكلم'] || ICON_DRAWER) + '</span><span>' + esc(lbl) + '</span>';
+          }
+        } else { actBtn2.dataset.talk = ''; if (!actBtn2.hidden) actBtn2.hidden = true; }
       }
       if (exitBtn) exitBtn.hidden = activeScene().kind !== 'room';
       let want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';      let iconKey = want;
-      if (best && best.kind === 'enter' && best.name) { want = 'ادخل ' + best.name; iconKey = 'ادخل'; }
-      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[iconKey] || ICON_DRAWER) + '</span><span>' + want + '</span>'; } }
+      // the label the player reads and the word the press means are two different things: «ادخل سوق
+      // النور» and «اتكلم مع هانم» are labels, while the press itself is still «ادخل» and «اتكلم»
+      let label = want;
+      if (best && best.kind === 'enter' && best.name) { label = 'ادخل ' + best.name; want = label; iconKey = 'ادخل'; }
+      // a press on a person names him: whoever the button names is the one the press answers
+      if (best && best.kind === 'talk' && best.name) { label = 'اتكلم مع ' + best.name; iconKey = 'اتكلم'; want = 'اتكلم'; }
+      if (label) {
+        if (actBtn.hidden || actBtn.dataset.want !== want || actBtn.dataset.label !== label) {
+          actBtn.hidden = false; actBtn.dataset.want = want; actBtn.dataset.label = label;
+          actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[iconKey] || ICON_DRAWER) + '</span><span>' + esc(label) + '</span>';
+        }
+      }
       else if (!actBtn.hidden) actBtn.hidden = true;
     }
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;

@@ -49,6 +49,8 @@
   const SAVE_EVERY = 4000;   // ms between two writes to the city's storage
   const MEET_GAP = 1500;     // ms: two presses inside this are one conversation, not two meetings
   const NEAR_SAY_GAP = 9000; // ms between two glad-of-company lines from a warm body
+  const BEAT_MS = 1200;      // a press owns this long: no other mouth speaks on the same beat
+  const KNOWS_AT = 8;        // meetings before a body admits he knows the player's name
 
   // ---- the words ---------------------------------------------------------------------------------
   // Short scripted reactions, in the voice the rest of the street talks in. Every list holds more than
@@ -69,6 +71,41 @@
     counter: ['أنا ورا الكاشير، مش هقدر أتحرك.', 'لو خلصت طلبك قولي.'],
   };
   const pick = (list) => (list && list.length ? list[Math.floor(Math.random() * list.length)] : '');
+
+  // ---- the ladder ---------------------------------------------------------------------------------
+  // A rung is an ordered sequence, not a pool. The first press of a meeting count gets the first line
+  // of that rung, the second the second, and a rung only wraps once its lines are spent. A line this
+  // body already said to this player is skipped while the rung still has one he has not heard, so the
+  // same sentence does not come back inside one conversation. A stranger's first line is a greeting:
+  // the notice rung has no warm line and no "take your time" line in it, and it never falls back to
+  // the talk pool, which is what used to put «أنا مش مستعجل» in a first meeting.
+  const LADDER = {
+    notice: ['أهلاً.', 'محتاج حاجة؟', 'أيوه؟', 'تفضل.', 'خير يا باشا؟'],
+    nod: ['أهلاً تاني.', 'عامل إيه؟', 'إيه الأخبار؟', 'نورت تاني.', 'رجعت؟ أهلاً.'],
+    known: [
+      (n) => 'نورت يا ' + n + '.',
+      (n) => 'يا ' + n + '، عامل إيه.',
+      (n) => 'أهلاً يا ' + n + '، جبت العيش؟',
+    ],
+    ask: ['محتاج منك حاجة تانية لو فاضي.', 'عندي طلب صغير لو تحب.'],
+  };
+  const RUNG = (kind) => (kind === 'notice' || kind === 'nod' || kind === 'known' || kind === 'ask') ? kind : null;
+  function rungLine(c, rung, name) {
+    const list = LADDER[rung] || LADDER.notice;
+    const at = (c.rungAt && c.rungAt[rung]) || 0;
+    for (let i = 0; i < list.length; i++) {
+      const k = (at + i) % list.length;
+      const words = typeof list[k] === 'function' ? list[k](name || '') : list[k];
+      if (!words) continue;
+      // a line he already said this session is only spoken again when the rung has nothing else left
+      if (c.told && c.told[words] && i < list.length - 1) continue;
+      c.rungAt[rung] = (k + 1) % list.length;
+      if (!c.told) c.told = {};
+      c.told[words] = 1;
+      return words;
+    }
+    return '';
+  }
 
   // ---- temperament -------------------------------------------------------------------------------
   // Not everyone takes the same thing the same way. The trait changes what happens, not only what is
@@ -109,6 +146,7 @@
       touch: 0, bumpAt: 0, flinchAt: 0, waitAt: 0, blockAt: 0,
       patience: 1, mood: 'calm', regard: 0, trait: 'ordinary', nearAt: 0, talkAt: 0, nearSaidAt: 0,
       led: { meets: 0, knows: false, favour: '', shoved: 0, questDone: 0, lastSeen: 0 },
+      rungAt: { notice: 0, nod: 0, known: 0, ask: 0 }, told: {},
       lastLine: '', lastLineAt: 0, said: 0, lines: null, say: '',
       model: false, dirty: false, savedAt: 0,
     };
@@ -243,6 +281,15 @@
     call('say', c.id, words);
   }
 
+  // ---- the press owns the beat -------------------------------------------------------------------
+  // One press is one conversation turn, and the person it was addressed to owns it. Everything else
+  // that would have spoken in that moment - a neighbour's approach greeting, a warm body's
+  // glad-of-company line, the flinch of someone shoved on the way, the counter line of a body being
+  // leaned on - waits. Without this a press at one person was answered by two or three of them.
+  const BEAT = { at: -1e9, id: null };
+  const inBeat = (now) => (now - BEAT.at) < BEAT_MS;
+  function ownBeat(c) { BEAT.at = nowMs(); BEAT.id = c ? c.id : null; }
+
   // ---- say: script now, the model later -----------------------------------------------------------
   // One place decides what a body says, and it owns the rule that a body never repeats the line it
   // just said while it has another one to say. This slice answers from script. The next one flips
@@ -265,17 +312,23 @@
 
   function say(id, ctx) {
     const kind0 = ctx && ctx.kind;
-    if (kind0 === 'known') {
-      const c0 = CHAR.get(String(id));
-      const nm = ctx && ctx.name ? String(ctx.name) : '';
-      if (c0 && nm && c0.led && c0.led.knows) {
-        const list = ['يا ' + nm + '، عامل إيه.', 'نورت يا ' + nm + '.', 'أهلاً يا ' + nm + '، جبت العيش؟'];
-        return list[Math.floor(Math.random() * list.length)];
-      }
-    }
     const c = CHAR.get(id);
     if (!c) return '';
     ctx = ctx || {};
+    // a rung is an ordered ladder, not a pool: the meeting count picks the rung and the rung's own
+    // order picks the line, so a second meeting is never the first one again
+    const rung = RUNG(kind0);
+    if (rung) {
+      const words = rungLine(c, rung, ctx.name ? String(ctx.name) : '');
+      if (words) {
+        c.lastLine = words;
+        c.lastLineAt = nowMs();
+        c.said += 1;
+        c.dirty = true;
+        if (c.model) askModel(c, ctx);
+        return words;
+      }
+    }
     const avoid = [c.lastLine, ctx.avoid || ''].filter(Boolean);
     const list = pool(c, ctx.kind || 'talk');
     const fresh = list.filter((l) => avoid.indexOf(l) < 0);
@@ -387,7 +440,7 @@
       L.favour = 'errand';
       c.regard = Math.max(-1, Math.min(1, c.regard + 0.25));
     }
-    if (L.meets >= 3 && c.regard > 0.1 && !L.knows) { L.knows = true; L.favour = L.favour || 'met'; }
+    if (L.meets >= KNOWS_AT && c.regard > 0.1 && !L.knows) { L.knows = true; L.favour = L.favour || 'met'; }
     if (L.meets >= 5 && c.regard > 0.3 && call('hasErrand', c.id)) return 'ask';
     if (L.knows) return 'known';
     if (L.meets >= 2) return 'nod';
@@ -410,17 +463,20 @@
     const T = temper(c);
     if (T.mute) return false;
     if (now - c.bumpAt < T.bumpGap) return false;
-    c.led.shoved += 1;
-    c.regard = Math.max(-1, Math.min(1, c.regard - 0.06));
     c.bumpAt = now;
     c.flinchAt = now;
     c.patience = clamp01(c.patience - 0.09);
-    c.regard = Math.max(-1, c.regard - 0.05);
     setMood(c, c.patience < 0.35 ? 'cross' : 'waiting');
     setPose(c, 'hurt');
+    c.dirty = true;
+    // a shove still shows on the body and still costs patience, but on the beat of a press it says
+    // nothing and costs no regard: the press must not be cancelled by the contact it caused
+    if (inBeat(now)) return true;
+    c.led.shoved += 1;
+    c.regard = Math.max(-1, Math.min(1, c.regard - 0.06));
+    c.regard = Math.max(-1, c.regard - 0.05);
     const words = say(c.id, { kind: 'bump' });
     speak(c, words, 3400);
-    c.dirty = true;
     return true;
   }
 
@@ -458,8 +514,11 @@
       setMood(c, 'waiting');
       if (now - c.waitAt > 5000) {
         c.waitAt = now;
-        const words = say(c.id, { kind: nearWall(c) ? 'doorway' : 'counter' });
-        speak(c, words, 3800);
+        // leaning on someone to speak to him is not him asking to get past
+        if (!inBeat(now)) {
+          const words = say(c.id, { kind: nearWall(c) ? 'doorway' : 'counter' });
+          speak(c, words, 3800);
+        }
       }
     }
     if (c.patience <= 0.001 && T.cross) {
@@ -516,7 +575,8 @@
       // takes no interest in you (indifferent) never turns, however close you stand.
       if (T.noticeIn > 0 && !c.noticed && d < T.noticeIn) {
         c.noticed = true; c.noticeAt = now; face(c, p);
-        if (!T.mute) greet(c, p);
+        // he still turns to look, but a press in this moment owns the words
+        if (!T.mute && !inBeat(now)) greet(c, p);
       }
       else if (c.noticed && d > NOTICE_OUT) c.noticed = false;
       else if (c.noticed && T.noticeIn > 0) face(c, p);
@@ -527,7 +587,7 @@
       // as long as you stood there is what put four street lines in a row over the answer to a press.
       if (T.nearMs && p && c.noticed && now - (c.talkAt || 0) > 3200 && d < T.noticeIn + 30) {
         if (!c.nearAt) c.nearAt = now;
-        else if (now - c.nearAt > T.nearMs && now - (c.nearSaidAt || 0) > NEAR_SAY_GAP) {
+        else if (!inBeat(now) && now - c.nearAt > T.nearMs && now - (c.nearSaidAt || 0) > NEAR_SAY_GAP) {
           c.nearAt = now;
           c.nearSaidAt = now;
           c.regard = Math.max(-1, Math.min(1, c.regard + T.regard));
@@ -568,10 +628,14 @@
     const p = call('player');
     if (how === 'talk' || how === 'click') {
       face(c, p);
+      // the press owns the beat: for the next moment this is the only mouth that may speak
+      ownBeat(c);
       // a press is a meeting too: the ladder is asked on the press, not only on the approach
       const fresh = countMeeting(c);
       const rung = ladder(c);
-      const words = say(c.id, { kind: fresh && rung !== 'notice' ? rung : how, name: call('playerName') });
+      // a fresh meeting speaks the rung for the count. A second press inside one conversation is the
+      // same meeting, so it gets the talk pool instead of spending another rung line
+      const words = say(c.id, { kind: fresh ? rung : how, name: call('playerName') });
       speak(c, words, how === 'click' ? 6000 : 5200);
       c.patience = clamp01(c.patience + 0.2);
       c.regard = Math.min(1, c.regard + 0.04);
@@ -630,6 +694,7 @@
       notice: !!c.noticed, touching: c.touch > 0, lastLine: c.lastLine,
       trait: c.trait, regard: +c.regard.toFixed(2),
       ledger: { meets: c.led.meets, knows: c.led.knows, favour: c.led.favour, shoved: c.led.shoved, lastSeen: c.led.lastSeen || null },
+      rung: ladder(c), rungAt: Object.assign({}, c.rungAt), told: Object.keys(c.told || {}).length,
       waiting: !!c.blockAt && nowMs() - c.blockAt > WAIT_MS,
     };
   }

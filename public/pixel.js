@@ -1124,7 +1124,12 @@ function drawScene(cv, sheet, sheet2) {
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
   const UNI = {
-    h: [[240, 2700, 4180], [1000, 2700, 4180],
+    // the university's two long walls are cut by one gate each, on the line the player already walks
+    // north on: the south gate at x 3160-3320 opens the façade he was standing in front of, and the
+    // north gate at the same x lets the walk carry on into the park, where the pitch is. Without the
+    // pair the campus was a walled block with one door on its far west side, and the pitch behind it
+    // was a 4000-unit unmarked detour: the playtester hit this wall at y≈1000 and turned back.
+    h: [[240, 2700, 3160], [240, 3320, 4180], [1000, 2700, 3160], [1000, 3320, 4180],
         [-900, 2700, 4000], [-420, 2700, 3272], [-420, 3404, 4000],
         [-200, -1400, -500], [600, -1400, -500], [300, -1400, -1160], [552, -1400, -1160],
         [720, -1000, -806], [720, -674, -560], [1100, -1000, -560],
