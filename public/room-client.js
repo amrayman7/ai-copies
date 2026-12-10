@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-50';
+  const BUILD = '2026-12-13-51';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -205,6 +205,16 @@
     const n = (saidCount.get(id) || 0) + 1;
     saidCount.set(id, n);
     const pool = (LINES[id] || []).concat([fallback, STREET_SAY[name]].filter(Boolean));
+    // a person with one scripted line says the same thing four presses in a row the moment the model is
+    // rate limited, which is how د. ماجدة in the pharmacy answered «الدوا ده بعد الأكل» four times. The floor
+    // under the model is now several lines built out of what that person can actually see where he stands.
+    try {
+      const F = aiFacts(readXY(el)) || {};
+      if (F.beside && F.beside.length) pool.push('اللي جنبي هنا: ' + F.beside.slice(0, 3).join('، ') + '.');
+      if (F.people && F.people.length > 1) pool.push('الناس اللي هنا: ' + F.people.filter((p) => p !== name).slice(0, 3).join('، ') + '.');
+      if (name) pool.push('أنا ' + name + (job ? '، ' + job : '') + '، تحت أمرك.');
+      if (F.where) pool.push('أنا هنا في ' + String(F.where).split(' - ').pop() + '، اتفضل.');
+    } catch (e) {}
     const fresh = pool.filter((x) => x && x !== last);
     const quick = fresh.length ? fresh[(n - 1) % fresh.length] : (fallback || 'أهلاً بيك.');
     bubble(el, quick, 6000);
@@ -672,7 +682,7 @@
     // a street you can walk but not speak in is a backdrop: the people on the pavement answer «اتكلم»
     // like the people indoors, from wherever they are standing this frame
     walls: () => wallsAll(),
-    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y + 40 }))),
+    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y }))),
     npcs: [],
   };
   const STACK = [cityScene];
@@ -970,6 +980,7 @@
       cam.y = rh2 <= vh2 ? Math.round((vh2 - rh2) / 2) : Math.min(0, Math.max(vh2 - rh2, cam.y));
     };
     WALLS = sc.walls;
+    try { drawQuestChip(); } catch (e) {}
     for (const [id, el] of els) if (id !== 'me') el.hidden = true;
     pos.x = (from && from.x) || sc.entry.x;
     pos.y = (from && from.y) || sc.entry.y;
@@ -1012,6 +1023,7 @@
       if (mapEl3) mapEl3.classList.remove('inroom');
       window.clampCam = cityClamp;
       WALLS = null;
+      try { drawQuestChip(); } catch (e) {}
       for (const [id, el] of els) if (id !== 'me') el.hidden = false;
     } else {
       WALLS = prev.walls;
@@ -1127,7 +1139,10 @@
   function drawQuestChip() {
     const act = QUESTS.filter((q) => QS[q.id] === 'active');
     const st = sqStage();
-    if (st) act.unshift({ title: st.title, hint: st.hint });
+    // the bread errand is a street errand. Standing in the phone shop, هشام had «هات عيش من مخبز الحاج رجب»
+    // printed over his head: it was this chip, a HUD panel, sitting on a person who has nothing to do with it.
+    // A quest the player cannot do where he is standing is not shown there.
+    if (st && activeScene().kind === 'city') act.unshift({ title: st.title, hint: st.hint });
     if (!qEl) {
       qEl = document.createElement('div');
       qEl.className = 'rq';
