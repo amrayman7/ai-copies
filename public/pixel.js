@@ -963,10 +963,12 @@ function drawScene(cv, sheet, sheet2) {
   R(PX0, PY0, PW, PH, '#8fbd74');
   ctx.fillStyle = '#7aa862'; for (let i = 0; i < 900; i++) ctx.fillRect(ax(PX0 + rnd() * PW), ay(PY0 + rnd() * PH), 2, 1);
   // a crossing path through the middle and a ring around the pond
-  R(PX0 + 40, -70, PW - 80, 90, C.walk); fillPat(PX0 + 40, -70, PW - 80, 90, C.walk, C.walkD, 8, 'grid');
-  R(PX0 + 40, -70, PW - 80, 6, C.walkD); R(PX0 + 40, 14, PW - 80, 6, C.walkD);
-  R(3280, -300, 90, 500, C.walk); fillPat(3280, -300, 90, 500, C.walk, C.walkD, 8, 'grid');
-  R(3280, -300, 6, 500, C.walkD); R(3364, -300, 6, 500, C.walkD);
+  // the crossing paths stop at the edge of the pitch (2860,-250 to 3500,90) instead of running under it:
+  // a walkway across a football pitch reads as lines painted on a path
+  const walkH = (x, w) => { R(x, -70, w, 90, C.walk); fillPat(x, -70, w, 90, C.walk, C.walkD, 8, 'grid'); R(x, -70, w, 6, C.walkD); R(x, 14, w, 6, C.walkD); };
+  walkH(PX0 + 40, 2830 - (PX0 + 40)); walkH(3520, PX0 + PW - 40 - 3520);
+  const walkV = (y, h) => { R(3280, y, 90, h, C.walk); fillPat(3280, y, 90, h, C.walk, C.walkD, 8, 'grid'); R(3280, y, 6, h, C.walkD); R(3364, y, 6, h, C.walkD); };
+  walkV(-300, 44); walkV(96, 104);
   // the pond
   const pox = 3620, poy = -220;
   R(pox - 8, poy - 8, 296, 236, '#7d8f6a'); R(pox, poy, 280, 220, '#5f8fa6'); R(pox + 8, poy + 8, 264, 204, '#6fa3bb');
@@ -974,10 +976,13 @@ function drawScene(cv, sheet, sheet2) {
   LIVE.push({ k: 'water', x: pox + 8, y: poy + 8, w: 264, h: 204 });
   for (let i = 0; i < 9; i++) R(pox + 30 + i * 26, poy + 176 + (i % 3) * 10, 18, 8, '#5f9a63');
   // benches facing the pond, a drinking fountain, bins and trees
-  bench(3400, -150); bench(3400, -40); bench(2900, -150); bench(2900, -40);
-  R(3452, 40, 26, 40, '#9aa3a2'); R(3456, 44, 18, 26, '#b9c2c0'); R(3450, 78, 30, 8, '#6f7574');
+  // the pitch the object layer draws sits at 2860,-250 to 3500,90. Nothing may be drawn inside it, or the
+  // park reads as a football pitch painted under the trees instead of a clearing you can play on. The
+  // benches, the fountain and every tree moved to the edges of it; the middle is grass and lines
+  bench(2900, -282); bench(3100, -282); bench(2900, 150); bench(3050, 150);
+  R(3560, 140, 26, 40, '#9aa3a2'); R(3564, 144, 18, 26, '#b9c2c0'); R(3558, 178, 30, 8, '#6f7574');
   R(2760, 60, 34, 52, C.out); R(2766, 66, 22, 40, '#8b9a6b'); R(2760, 56, 34, 10, C.out);
-  for (const [tx2, ty2] of [[2760, -260], [2880, -200], [3020, -250], [3200, -180], [3540, -260], [4020, -240], [4100, -60], [2760, -60], [3900, 40]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
+  for (const [tx2, ty2] of [[2760, -260], [3540, -260], [4020, -240], [4100, -60], [2760, -60], [3900, 40], [2790, 140], [3230, 150], [3360, 160], [3540, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
   R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
   // the university sign on the path
@@ -1220,8 +1225,8 @@ function drawScene(cv, sheet, sheet2) {
   bench(-800, 1040); box(-880, 1090, 200, 46, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
   plant(-600, 760); plant(-980, 700);
   // the park: two more benches along the crossing path, a bin each side
-  bench(3100, -20); bench(3560, -20);
-  R(3140, 20, 34, 52, C.out); R(3146, 26, 22, 40, '#8b9a6b'); R(3140, 16, 34, 10, C.out);
+  bench(3760, -20); bench(3560, -20);
+  R(3760, 20, 34, 52, C.out); R(3766, 26, 22, 40, '#8b9a6b'); R(3760, 16, 34, 10, C.out);
   R(3600, 20, 34, 52, C.out); R(3606, 26, 22, 40, '#8b9a6b'); R(3600, 16, 34, 10, C.out);
   // a few chairs on the street outside the office, where people wait for a car
   chair(1120, 1290, C.green, C.greenD, C.greenL); chair(1180, 1290, C.green, C.greenD, C.greenL);

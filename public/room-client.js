@@ -566,7 +566,7 @@
     return '<span class="rico">' + itemIcon(name) + '</span><span class="rnm">' + esc(name) + '</span>'
       + (n ? '<span class="rc">×' + n + '</span>' : '');
   }
-  let cntEl = null, bagEl = null;
+  let cntEl = null, bagEl = null, cntOpen = false, cntOpenId = null;
   function closeContainer() { if (cntEl) { cntEl.remove(); cntEl = null; } }
   function drawBag() {
     if (!bagEl) {
@@ -2436,7 +2436,7 @@
       }
       if (f.kind === 'quest') { offerQuest(f.from); return; }
       if (f.kind === 'squest') { if (!sqOffer()) sqTalk(); return; }
-      if (f.kind === 'drawer') { openContainer(f); return; }
+      if (f.kind === 'drawer') { if (cntOpenId && cntOpenId === f.id) closeContainer(); else openContainer(f); return; }
       if (f.kind === 'cupboard') {
         POSE.cupboard = !POSE.cupboard;
         applyPose(null, 'cupboard', { open: POSE.cupboard });
@@ -2732,7 +2732,8 @@
           : 95;
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
-        bd = d; best = f;
+        // an open drawer offers to close itself, so the button and the panel agree about what is open
+        bd = d; best = (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) ? Object.assign({}, f, { label: 'اقفل', closing: 1 }) : f;
       }
       // a person with something for you is offered like anything else in the world
       if (sceneHas('quests')) for (const q of QUESTS) {
@@ -3202,9 +3203,12 @@
     }
   };
   const cityCloseContainer = closeContainer;
-  closeContainer = () => { cityCloseContainer(); if (window.Props && window.Props.closeContainer) window.Props.closeContainer(); };
+  // the object layer draws the container now, so the city's own cntEl stays null and the act button had
+  // no way to know a drawer was open: it said «افتح الرف» at a shelf that was already open
+  closeContainer = () => { cityCloseContainer(); cntOpen = false; cntOpenId = null; if (window.Props && window.Props.closeContainer) window.Props.closeContainer(); };
   openContainer = (f) => {
     cityCloseContainer();
+    cntOpen = !!f; cntOpenId = f ? f.id : null;
     if (window.Props && window.Props.openContainer) return window.Props.openContainer(f);
     return null;
   };
