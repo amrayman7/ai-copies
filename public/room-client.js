@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-62';
+  const BUILD = '2026-12-13-63';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2149,6 +2149,24 @@
         place(els.get('me'), pos.x, pos.y);
         applyPose(els.get('me'), 'sit', { x: pos.x, y: pos.y });
         rtPub('act', { id: me.id, kind: 'sit', x: pos.x, y: pos.y });
+        // someone in the room answers him sitting down. The wrong name was worse, but silence is not the
+        // fix: a seat with nobody noticing you sat in it is a chair, not a place.
+        // whoever is nearest answers him sitting down, whether that is someone on the street or someone
+        // standing in the room: room people are not street staff, which is why the seat was silent.
+        let near = null, nd = 220;
+        for (const el2 of document.querySelectorAll('.wlk, .rin')) {
+          const q2 = readXY(el2); if (!q2) continue;
+          if (el2 === els.get('me')) continue;
+          const dd = Math.hypot(q2.x - pos.x, q2.y - pos.y);
+          if (dd < nd) { nd = dd; near = el2; }
+        }
+        if (near && near.dataset.staff) sayTo(near.dataset.staff, near);
+        else if (near) {
+          const scS = activeScene();
+          const tid = near.dataset.rid || '';
+          const tg = (scS.targets ? scS.targets() : []).find((t) => t.kind === 'talk' && tid && t.id === tid);
+          bubble(near, (tg && tg.say) || 'اتفضل، اقعد معانا.', 4600);
+        } else bubble(els.get('me'), 'قعدت أرتاح شوية.', 2600);
         return;
       }
       if (f.kind === 'water' || f.kind === 'print') {
@@ -2676,16 +2694,21 @@
       // standing beside, and nothing else. The room-wide list let عمرو at the counter name a charger that
       // sits on the repair bench across the room, which is still a thing the player cannot see beside him.
       const spx = (sp && isFinite(sp.x)) ? sp.x : null, spy = (sp && isFinite(sp.y)) ? sp.y : null;
-      const beside = [];
+      // Every surface keeps its own list. One flat list of the room's things is what let كريم stand a
+      // water bottle on a bare table, د. ماجدة put the cash drawer's فكة and ورقة on the table beside her,
+      // and عم صابر sell biscuits a shop does not stock: the items were all real, the surface was not.
+      // A surface with nothing on it is handed over as empty, so a character has nothing to say about it.
+      const surfaces = [];
       for (const f of (rm.furn || [])) {
-        if (!f.id || !f.box) continue;
         const lbl = f.label2 || FURN_AR[f.kind];
         if (!lbl) continue;
         const close = spx === null || Math.hypot(f.x + f.w / 2 - spx, f.y + f.h / 2 - spy) < 140;
-        out.here.push(lbl + (close && f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
-        if (close) for (const it of (f.items || [])) if (!beside.includes(it)) beside.push(it);
+        if (!close) continue;
+        const its = (f.items || []).filter((x) => x);
+        if (f.id && f.box) out.here.push(lbl + (its.length ? ' (فيه: ' + its.join('، ') + ')' : ''));
+        surfaces.push(lbl + (its.length ? ': ' + its.join('، ') : ': فاضي، مفيش حاجة عليه'));
       }
-      out.beside = beside;
+      out.beside = surfaces;
       for (const p of (rm.people || [])) out.here.push(p.name + ' - ' + p.job);
       // a shelf is the whole world of things in this room. عمرو told a player his shelf was full of chargers
       // and headphones while the only shelf in the building held كفر، شاشة، كفر: the empty street again, one
