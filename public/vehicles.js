@@ -991,6 +991,58 @@
     return d;
   }
 
+  // ---- the name on the platform -------------------------------------------------------------------
+  // A player has to be able to say where he is standing. The deck's canvas is drawn at a sixth of the
+  // map's scale, so a name drawn into it would be two pixels tall and shapeless; the name is a real text
+  // element instead, laid in the map at the platform's own size. It stays sharp at every zoom, and the
+  // browser shapes the Arabic the way Arabic has to be shaped - joined, right to left - which no canvas
+  // of ours can do at this resolution.
+  // The full name is محطة X. On a board 190 wide at his phone's zoom the «محطة» costs the room the name
+  // itself needs, so the board carries the name alone, which is the part he would say out loud.
+  let PLAQUES = null;
+  const PLAQUE_W = 190, PLAQUE_H = 46;
+  function shortName(st) { return String(st.name).replace(/^\s*محطة\s*/, ''); }
+  function plaquesEl() {
+    corridor();
+    if (PLAQUES && PLAQUES.isConnected) return PLAQUES;
+    const box = document.createElement('div');
+    box.className = 'rvplaq';
+    // above the deck it stands on, below the carriages that run past it and below the player himself
+    box.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:4300;pointer-events:none';
+    for (const st of STATIONS) {
+      const pl = platformOf(st);
+      // a platform on the west or east leg is only a deck deep, so its board runs along the platform and
+      // over the way in, never over the track; a north or south platform is a deck wide and the board sits
+      // on it
+      // the board stands at the far end of the platform, past where he boards: a name he cannot read
+      // because he is standing in front of it is no name at all
+      const off = PLAT_L / 2 - 10;
+      let x, y;
+      if (st.leg === 'east') { x = pl.x + pl.w - PLAQUE_W; y = pl.y + pl.h / 2 + off - PLAQUE_H / 2; }
+      else if (st.leg === 'west') { x = pl.x; y = pl.y + pl.h / 2 + off - PLAQUE_H / 2; }
+      else { x = pl.x + pl.w / 2 + off - PLAQUE_W / 2; y = pl.y + pl.h / 2 - PLAQUE_H / 2; }
+      const d = document.createElement('div');
+      d.className = 'rvplaqd';
+      const nm = shortName(st);
+      d.textContent = nm;
+      // a long name gets a smaller face rather than a smaller board: the board is the same size on every
+      // platform, so the row of them reads as one line of signs and not as nine different ones
+      const fs = nm.length > 8 ? 24 : 30;
+      d.style.cssText = 'position:absolute;left:0;top:0;box-sizing:border-box;'
+        + 'display:flex;align-items:center;justify-content:center;'
+        + 'width:' + PLAQUE_W + 'px;height:' + PLAQUE_H + 'px;'
+        + 'background:#f2e7cf;color:#2f2b27;border:2px solid #4a3226;border-bottom-width:4px;'
+        + 'font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;'
+        + 'font-weight:700;font-size:' + fs + 'px;line-height:1;direction:rtl;white-space:nowrap;'
+        + 'box-shadow:0 3px 0 rgba(30,24,18,.30);'
+        + 'transform:translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+      box.append(d);
+    }
+    stage().append(box);
+    PLAQUES = box;
+    return box;
+  }
+
   function trainSchedule(lane) {
     if (lane.sched) return lane.sched;
     const p = lanePath(lane);
@@ -1368,12 +1420,16 @@
         placeTrain(T);
       }
       trackEl();
+      plaquesEl();
       // The deck has to draw over the road and over the traffic, and under the carriages that run on it.
       // A fixed number cannot do that: the cars and the carriages are both sorted by their own y (cars at
       // y+4030, carriages at y+4260), so the only place "between them" is a number that moves with the
       // ground he is standing on. Tied to his y it is over the cars he can see and under the train he can
       // see, which is the picture the user asked for: a train line up high.
       if (TRACK_EL) TRACK_EL.style.zIndex = String(Math.round((p && p.y != null ? p.y : 0)) + 4150);
+      // the platform's name rides with the deck for the same reason: over the deck it stands on, under the
+      // carriages that run past it and under him
+      if (PLAQUES) PLAQUES.style.zIndex = String(Math.round((p && p.y != null ? p.y : 0)) + 4180);
     }
     if (TRAIN_ON && TR.riding) return stepRide();
     if (TRAIN_ON) platformHint(now, p);
