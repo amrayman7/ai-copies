@@ -475,6 +475,24 @@
   const saveInv = () => { try { localStorage.setItem('room-inv', JSON.stringify(INV)); localStorage.setItem('room-boxes', JSON.stringify(BOXES)); } catch (e) {} };
   const invCount = () => Object.keys(INV).reduce((n, k) => n + INV[k], 0);
 
+  // ---------- money ----------
+  // A city where every shelf is free is a museum. A shop's stock carries a price, the player carries a
+  // wallet, and taking from a shop's shelf is buying it. The free «خد» path stays for what is not for
+  // sale: a quest hand-in, a sample, anything inside a public building. Only the buildings listed in
+  // SELLING sell, so a shop that has not been given prices yet still works the way it works today.
+  const PRICES = {
+    'عيش': 1, 'لبان': 1, 'بسكوتة': 2, 'شاي': 2, 'مياه': 2, 'قهوة': 3, 'كحك': 3, 'جرنال': 3,
+    'كوباية': 3, 'ورقة': 1, 'قلم': 2, 'مشبك ورق': 2, 'عصير': 4, 'ملف': 5, 'معلقة': 5,
+    'كشكول': 6, 'دوا': 8, 'طبق': 10, 'مفتاح': 10, 'كتاب': 15, 'ختم': 12, 'سكينة': 15,
+  };
+  const priceOf = (name) => PRICES[name] || 5;
+  const SELLING = { 'kiosk-sayed': 1, 'makhbaz': 1, 'saydalia': 1, 'shop-noor': 1 };
+  let WALLET = loadJSON('room-wallet', { n: 60 });
+  if (typeof WALLET.n !== 'number') WALLET = { n: 60 };
+  const walletN = () => Math.max(0, Math.round(WALLET.n));
+  const saveWallet = () => { try { localStorage.setItem('room-wallet', JSON.stringify(WALLET)); } catch (e) {} };
+  const shopHere = () => { const sc = activeScene(); return (sc.kind === 'room' && SELLING[sc.bid]) ? sc.bid : null; };
+
   const ICON_PATHS = {
     'قلم': 'M4 20l1-4 11-11 3 3-11 11zM14 6l3 3',
     'ورقة': 'M6 3h9l4 4v14H6zM15 3v4h4',
@@ -552,7 +570,7 @@
     cntEl = document.createElement('div');
     cntEl.className = 'rcnt';
     const names = Object.keys(INV).filter((k) => INV[k] > 0);
-    cntEl.innerHTML = '<h4>اللي معاك</h4><div class="rcntl"></div><button class="rcntx" type="button">اقفل</button>';
+    cntEl.innerHTML = '<h4>اللي معاك<span class="rmoney">' + walletN() + ' جنيه</span></h4><div class="rcntl"></div><button class="rcntx" type="button">اقفل</button>';
     const list = cntEl.querySelector('.rcntl');
     if (!names.length) list.innerHTML = '<p class="rempty">مفيش حاجة. افتح درج وخد اللي فيه.</p>';
     names.forEach((n) => {
@@ -2951,7 +2969,9 @@
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         // an open drawer offers to close itself, so the button and the panel agree about what is open
-        bd = d; best = (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) ? Object.assign({}, f, { label: 'اقفل', closing: 1 }) : f;
+        bd = d; best = (f.kind === 'drawer' && cntOpenId && f.id === cntOpenId) ? Object.assign({}, f, { label: 'اقفل', closing: 1 })
+          // in a shop the same press is a purchase, and the button has to say so before he taps it
+          : (f.kind === 'drawer' && shopHere()) ? Object.assign({}, f, { label: 'اشتري' }) : f;
       }
       // a person with something for you is offered like anything else in the world
       if (sceneHas('quests')) for (const q of QUESTS) {
@@ -3494,6 +3514,62 @@
     if (window.Props && window.Props.openContainer) return window.Props.openContainer(f);
     return null;
   };
+
+  // ---------- the shop counter ----------
+  // Props draws the container panel for every drawer in the city, and it hands the stock over. A shop
+  // that sells gets this panel instead: the same shelf, the same items, with a price on each and the
+  // wallet at the top. It lives here so the object layer keeps drawing what it draws and the money sits
+  // in one place. A building that is not in SELLING keeps the free panel it has today.
+  let shopEl = null;
+  const shopClose = () => { if (shopEl) { shopEl.remove(); shopEl = null; } };
+  const chip = (text, bg, fg) => '<span style="float:left;font-size:12px;font-weight:700;color:' + fg + ';background:' + bg + ';border-radius:999px;padding:2px 8px;margin-inline-start:6px">' + esc(text) + '</span>';
+  const openShop = (f) => {
+    shopClose();
+    const items = boxOf(f.id, f.kind2 || 'desk');
+    const el = document.createElement('div');
+    el.className = 'rcnt';
+    el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(92vw,340px);z-index:20000;background:#fbf6ea;border:2px solid #241c14;border-radius:14px;padding:12px;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+    const paint = () => {
+      el.innerHTML = '<h4 style="margin:0 0 8px;font-size:14px;font-weight:700">' + esc(f.label2 || 'الرف') + chip('معاك ' + walletN() + ' جنيه', '#e7efe6', '#3f6b58') + '</h4>';
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;max-height:42vh;overflow:auto';
+      if (!items.length) { const p = document.createElement('p'); p.style.cssText = 'margin:4px 0;font-size:12px;color:#6b5a45'; p.textContent = 'الرف فضي.'; grid.append(p); }
+      items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ritem';
+        b.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:10px 6px 8px;background:#fff;border:1px solid #d8cdb6;border-radius:10px';
+        b.innerHTML = itemTile(it, 0) + '<span style="position:absolute;top:4px;left:4px;font-size:10px;font-weight:700;color:#7a4a12;background:#f6e6c8;border-radius:999px;padding:1px 6px">' + priceOf(it) + ' ج</span>';
+        b.onclick = () => {
+          const pr = priceOf(it);
+          const meEl = els.get('me');
+          // the shelf does not become free because he cannot pay. He is told the price and keeps his money
+          if (walletN() < pr) { if (meEl) bubble(meEl, it + ' بـ' + pr + ' جنيه، ومعاك ' + walletN() + '. مش كفاية يا باشا.', 3600); return; }
+          WALLET.n = walletN() - pr; saveWallet();
+          items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag();
+          if (meEl && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meEl, it, 260);
+          if (meEl) bubble(meEl, 'اشتريت ' + it + ' بـ' + pr + ' جنيه. فاضل معاك ' + walletN() + '.', 3600);
+        };
+        grid.append(b);
+      });
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'rcntx';
+      x.style.cssText = 'margin-top:10px;width:100%;padding:8px;font:inherit;font-weight:700;background:#241c14;color:#fbf6ea;border:0;border-radius:10px';
+      x.textContent = 'اقفل'; x.onclick = () => { shopClose(); cntOpen = false; cntOpenId = null; };
+      el.append(grid, x);
+    };
+    paint();
+    document.body.append(el);
+    shopEl = el;
+    return el;
+  };
+  const baseCloseAll = closeContainer;
+  closeContainer = () => { shopClose(); baseCloseAll(); };
+  const baseOpenAny = openContainer;
+  openContainer = (f) => {
+    shopClose();
+    if (shopHere() && f) return openShop(f);
+    return baseOpenAny(f);
+  };
   if (window.NPC) window.NPC.use({
     // who is standing where, for the character layer to reason about
     here: () => PEDS.map((q) => ({ id: 'ped-' + q.name, name: q.name, x: q.x, y: q.y })),
@@ -3562,7 +3638,7 @@
     at: (x, y) => hits(x, y),
   };
 
-  window.__room = { build: BUILD, hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, wallet: (n) => { if (typeof n === 'number') { WALLET.n = n; saveWallet(); } return walletN(); }, shop: () => shopHere(), price: (n) => priceOf(n), hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
