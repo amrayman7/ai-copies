@@ -391,6 +391,33 @@
         const handed = W.writeBag((inv) => { inv[st.item] = (inv[st.item] || 0) - 1; if (st.reward) inv[st.reward] = (inv[st.reward] || 0) + 1; });
         quietUntil = now() + 1200;   // our own write is not the player losing the thing
         if (handed) lastBag = clone(W.bag());
+        // a man who took the thing answers as the man who has it from now on, and the errand is not
+        // finished until the giver has heard about it
+        if (st.deliver) {
+          q.ev.delivered = { to: st.person, at: now() };
+          if (!S.delivered) S.delivered = {};
+          S.delivered[st.person] = { text: 'وصل ' + st.item + '، قول لـ' + (st.giverName || 'صاحبه') + ' إنه في إيدي.', until: now() + 20 * 60000 };
+          saveState();
+        }
+        return 'done';
+      },
+    },
+    report: {
+      // the last leg of a return errand: he has to come back and say it, and the only proof that there is
+      // anything to report is that the thing left his hand into the other man's
+      text: (st) => 'ارجع قول لـ' + st.name + ' إن ' + st.item + ' وصل',
+      hint: (st) => (st.place ? st.place + ': ' : '') + 'روح لـ' + st.name + ' واضغط «اتكلم» وقوله إن ' + st.item + ' وصل.',
+      on: (st, q, ev) => {
+        if (ev.k !== 'act' || ev.want !== 'اتكلم') return null;
+        if (!ev.target || ev.target.id !== st.person) return null;
+        if (!q.ev || !q.ev.delivered) return null;   // he has not handed it over yet
+        const bag = W.bag() || {};
+        if (bag[st.item] > 0) return null;           // still carrying it: nothing was delivered
+        if (st.reward) {
+          W.writeBag((inv) => { inv[st.reward] = (inv[st.reward] || 0) + 1; });
+          quietUntil = now() + 1200;
+          lastBag = clone(W.bag());
+        }
         return 'done';
       },
     },
@@ -569,6 +596,18 @@
       }
       return st;
     }
+    // a return errand: the thing goes to a second person, and the errand only closes when he comes back
+    // and tells the giver it arrived. Delivering it is not the end of it
+    if (spec.shape === 'return') {
+      if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
+      st.push({ k: 'take', item: spec.item, container: spec.src.id, label: spec.src.label, scene: spec.src.key, sceneName: sceneName(spec.src.key) });
+      if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
+      st.push({ k: 'carry', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, place: sceneName(spec.dest.key) });
+      st.push({ k: 'give', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, reward: '', deliver: true, giverName: spec.giver.name });
+      if (spec.dest.key !== fromKey) st.push({ k: 'enter', bid: bidOf(fromKey), scene: fromKey, place: sceneName(fromKey) });
+      st.push({ k: 'report', item: spec.item, person: spec.giver.id, name: spec.giver.name, scene: fromKey, place: sceneName(fromKey), reward: spec.reward || '' });
+      return st;
+    }
     if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
     st.push({ k: 'take', item: spec.item, container: spec.src.id, label: spec.src.label, scene: spec.src.key, sceneName: sceneName(spec.src.key) });
     if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
@@ -592,6 +631,9 @@
         for (const src of sourcesFor(item)) {
           if (src.key === dest.key) continue;
           cands.push({ shape: 'deliver', item, src, dest, weight: 3 + (src.key === here ? 2 : 0) + (dest.key !== 'city' ? 1 : 0) });
+          // the same trip, but the errand is not over when the thing leaves his hand: he has to come back
+          // and say it arrived. Weighted below a plain delivery so the two do not become the same errand
+          cands.push({ shape: 'return', item, src, dest, weight: 2.4 + (src.key === here ? 1.4 : 0) + (dest.key !== 'city' ? 0.6 : 0) });
         }
       }
     }
@@ -641,15 +683,19 @@
 
     const c = pick.c;
     c.reward = rewardFor(c.dest.key);
+    c.giver = { key: here, id: giverId, name: giverName };
     const stages = buildStages(c, here);
-    const title = c.shape === 'wash' ? ('قميص نضيف لـ' + giverName)
+    const title = c.shape === 'return' ? ('وصّل ' + c.item + ' لـ' + c.dest.name + ' وارجع قول لـ' + giverName)
+      : c.shape === 'wash' ? ('قميص نضيف لـ' + giverName)
       : c.shape === 'ride' ? ('مشوار بالقطر لـ' + giverName)
       : c.shape === 'eat' ? ((DRINK[c.item] ? 'شربة ' : 'أكل ') + c.item + ' لـ' + giverName)
       : c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
       : c.shape === 'drink' ? 'شربة مياه لـ' + giverName
         : c.shape === 'sit' ? 'اقعد شوية لـ' + giverName
           : (c.item + ' لـ' + c.dest.name);
-    const why = c.shape === 'wash'
+    const why = c.shape === 'return'
+      ? (giverName + ' بيقولك خد ' + c.item + ' من ' + c.src.label + ' في ' + sceneName(c.src.key) + ' ووصّله لـ' + c.dest.name + '، وبعدين ارجع كلمني وقولّي إنه وصل.')
+      : c.shape === 'wash'
       ? (giverName + ' محتاج قميص نضيف. الغسالات على الرصيف، حط الهدوم واستنى الغسيل يخلص وهاته.')
       : c.shape === 'ride'
       ? (giverName + ' بيقولك اركب القطر من ' + (c.src.name || 'المحطة') + ' وانزل في محطة تانية وارجع كلمني. المحطة على الجسر.')
@@ -672,7 +718,8 @@
   if (!S.hist) S.hist = [];
   if (!S.skip) S.skip = {};
   if (!S.doneIds) S.doneIds = [];
-  const saveState = () => save(STATE_KEY, { q: S.q, hist: S.hist.slice(-20), skip: S.skip, doneIds: S.doneIds.slice(-24) });
+  if (!S.delivered) S.delivered = {};
+  const saveState = () => save(STATE_KEY, { q: S.q, hist: S.hist.slice(-20), skip: S.skip, doneIds: S.doneIds.slice(-24), delivered: S.delivered || {} });
 
   function force(shape) { S.force = shape || null; return S.force; }
 
@@ -832,6 +879,15 @@
         ev.station = t ? (t.name || t.sy || '') : '';
       }
       feed(ev);
+      // a man who took the thing answers as the man who has it, not as the man he was before: the city
+      // says its own line first, this one lands on top of it
+      if (want === 'اتكلم' && ev.target) {
+        const d = S.delivered && S.delivered[ev.target.id];
+        if (d && d.until > now()) {
+          const who = ev.target.id, line = d.text;
+          setTimeout(() => { try { if (CITY.say) CITY.say(who, line, 5200); } catch (e) {} }, 60);
+        }
+      }
       // a person with something to ask for says it the moment you talk to him - but never on the same
       // press that just finished a quest, and never while a card is still on the screen
       if (want === 'اتكلم' && ev.target && !S.q) offer(ev.target.id);
