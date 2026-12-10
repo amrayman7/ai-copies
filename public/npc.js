@@ -89,6 +89,20 @@
     ],
     ask: ['محتاج منك حاجة تانية لو فاضي.', 'عندي طلب صغير لو تحب.'],
   };
+  // A person the city gave a line to says that line. The ladder is the silence filler for the people
+  // who have nothing scripted, and it never talks over a shopkeeper with a sentence to say: د. سامية's
+  // «الدوا ده بعد الأكل...» is her answer, not a random line from the pool and not a neighbour's.
+  function scriptOf(c) {
+    if (c.say) return String(c.say);
+    if (c.lines && c.lines.length) {
+      const n = c.scriptAt || 0;
+      const w = c.lines[n % c.lines.length];
+      c.scriptAt = (n + 1) % c.lines.length;
+      return w ? String(w) : '';
+    }
+    return '';
+  }
+  const SPOKEN = { talk: 1, click: 1, notice: 1, nod: 1, known: 1, ask: 1 };
   const RUNG = (kind) => (kind === 'notice' || kind === 'nod' || kind === 'known' || kind === 'ask') ? kind : null;
   function rungLine(c, rung, name) {
     const list = LADDER[rung] || LADDER.notice;
@@ -315,10 +329,25 @@
     const c = CHAR.get(id);
     if (!c) return '';
     ctx = ctx || {};
+    // his own line first: a scripted person answers with it whatever rung he is on
+    if (SPOKEN[kind0]) {
+      const script = scriptOf(c);
+      if (script) {
+        c.lastLine = script;
+        c.lastLineAt = nowMs();
+        c.said += 1;
+        c.dirty = true;
+        if (c.model) askModel(c, ctx);
+        return script;
+      }
+    }
     // a rung is an ordered ladder, not a pool: the meeting count picks the rung and the rung's own
     // order picks the line, so a second meeting is never the first one again
     const rung = RUNG(kind0);
     if (rung) {
+      // every press spends the next line of the rung, so six presses are six sentences and not the same
+      // sentence six times. A press never drops to the talk pool either: the pool is what put «أنا مش
+      // مستعجل» in a stranger's first meeting after the approach had already counted the meeting.
       const words = rungLine(c, rung, ctx.name ? String(ctx.name) : '');
       if (words) {
         c.lastLine = words;
@@ -419,7 +448,9 @@
   function countMeeting(c) {
     const L = c.led, t = nowMs();
     c.talkAt = t;
-    if (t - (L.lastSeen || 0) < MEET_GAP) return false;
+    // a lastSeen in the future is a clock from another page, not a conversation: it must not swallow
+    // every meeting after it
+    if (L.lastSeen && t >= L.lastSeen && t - L.lastSeen < MEET_GAP) return false;
     L.lastSeen = t;
     L.meets += 1;
     c.dirty = true;
@@ -452,6 +483,9 @@
   function meet(id) {
     const c = CHAR.get(String(id));
     if (!c) return false;
+    // the quest layer answered this press with his own line, so this mouth owns the moment too: without
+    // it the neighbour standing beside the giver greeted the player in the same breath as the answer
+    ownBeat(c);
     if (countMeeting(c)) c.regard = Math.min(1, c.regard + 0.04);
     ladder(c);
     c.dirty = true;
@@ -603,7 +637,10 @@
 
       // 3. react to being walked into. The city's collision holds the player at exactly the two radii,
       // so contact that lasts is contact the player is pushing: that is a bump, not a brush past.
-      if (d < c.r + PLAYER_R + 9) {
+      // contact that lasts is contact the player is pushing. A player standing still in someone's
+      // face is talking to him, not shoving him: without the speed test the shove line came back
+      // every second and a half while he stood there reading the answer.
+      if (d < c.r + PLAYER_R + 9 && PLAYER.speed > STOP_SPEED) {
         c.touch += dt;
         if (c.touch > PRESS_S) bump(c, false);
       } else c.touch = 0;
@@ -633,9 +670,10 @@
       // a press is a meeting too: the ladder is asked on the press, not only on the approach
       const fresh = countMeeting(c);
       const rung = ladder(c);
-      // a fresh meeting speaks the rung for the count. A second press inside one conversation is the
-      // same meeting, so it gets the talk pool instead of spending another rung line
-      const words = say(c.id, { kind: fresh ? rung : how, name: call('playerName') });
+      // the press answers on the rung it stands on, fresh meeting or not: gating the answer on freshness
+      // handed a press to the talk pool, and a line repeated while its bubble is still up reads as a
+      // dead button because nothing on the screen changes.
+      const words = say(c.id, { kind: rung, name: call('playerName'), fresh: fresh });
       speak(c, words, how === 'click' ? 6000 : 5200);
       c.patience = clamp01(c.patience + 0.2);
       c.regard = Math.min(1, c.regard + 0.04);
@@ -724,7 +762,14 @@
     if (r.lastLine) c.lastLine = String(r.lastLine);
     if (r.mood) setMood(c, String(r.mood));
     if (isFinite(r.x) && !c.el) { c.x = +r.x; c.y = +r.y; }
-    if (r.led) { c.led = { meets: +r.led.meets || 0, knows: !!r.led.knows, favour: String(r.led.favour || ''), shoved: +r.led.shoved || 0, questDone: +r.led.questDone || 0, lastSeen: +r.led.lastSeen || 0 }; }
+    if (r.led) {
+      // lastSeen is the clock of the page that saved it, and this page's clock starts at zero. A value
+      // from a longer session sits in the future here, so every press looked like the same conversation
+      // and meets stopped moving for the whole visit: knows never turned true and the ladder never
+      // climbed. A saved time that has not happened yet on this clock is no time at all.
+      const seen = +r.led.lastSeen || 0;
+      c.led = { meets: +r.led.meets || 0, knows: !!r.led.knows, favour: String(r.led.favour || ''), shoved: +r.led.shoved || 0, questDone: +r.led.questDone || 0, lastSeen: seen > nowMs() ? 0 : seen };
+    }
     paint(c);
     return true;
   }
