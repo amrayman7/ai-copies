@@ -958,11 +958,18 @@
     { id: 'q2', from: 'sf-eat1', title: 'هات كوباية شاي من البانتري', hint: 'البانتري ورا الممر اللي في النص', tx: 866, ty: 330, r: 80 },
     { id: 'q3', from: 'sf-clean', title: 'روح شوف غرفة الأمن وصلّح الكرسي', hint: 'غرفة الأمن على يمين المبنى', tx: 1950, ty: 846, r: 90 },
   ];
+  // the office quests are "walk to a spot". This one needs a thing in your bag, so the errand has a
+  // middle: cross the pavement, open the bakery shelf, take the bread, come back and hand it over.
+  const SQ = { id: 'sq-bread', giver: 'فؤاد', need: 'عيش',
+    title: 'هات عيش من مخبز الحاج رجب',
+    hint: 'المخبز على نفس الرصيف غرب السوق. افتح رف العيش، خد عيشة، وارجع لفؤاد.',
+    thanks: 'تسلم إيدك يا بطل، خد كحكة على حسابي.' };
   const QS = loadJSON('room-quests', {});
   const saveQ = () => { try { localStorage.setItem('room-quests', JSON.stringify(QS)); } catch (e) {} };
   let qEl = null;
   function drawQuestChip() {
     const act = QUESTS.filter((q) => QS[q.id] === 'active');
+    if (QS[SQ.id] === 'active') act.unshift({ title: SQ.title, hint: SQ.hint });
     if (!qEl) {
       qEl = document.createElement('div');
       qEl.className = 'rq';
@@ -998,6 +1005,30 @@
     }
   }
   setInterval(questTick, 500);
+  const pedEl = (name) => document.querySelector('.wlk[data-rid="ped-' + name + '"]');
+  const sqState = () => QS[SQ.id] || '';
+  function sqOffer() {
+    if (sqState()) return false;
+    QS[SQ.id] = 'active'; saveQ(); drawQuestChip();
+    const g = pedEl(SQ.giver);
+    if (g) { bubbleHold.set(SQ.giver, Date.now() + 7000); bubble(g, 'خد المهمة: ' + SQ.title, 6000); }
+    return true;
+  }
+  function sqTalk() {
+    const g = pedEl(SQ.giver);
+    if (!g) return false;
+    if (sqState() === 'active' && (INV[SQ.need] || 0) > 0) {
+      INV[SQ.need]--; if (INV[SQ.need] <= 0) delete INV[SQ.need];
+      INV['كحك'] = (INV['كحك'] || 0) + 1;
+      saveInv(); drawBag();
+      QS[SQ.id] = 'done'; saveQ(); drawQuestChip();
+      bubble(els.get('me'), 'خلصت المهمة: ' + SQ.title, 5200);
+      setTimeout(() => { const gg = pedEl(SQ.giver); if (gg) bubble(gg, SQ.thanks, 5200); }, 1000);
+      return true;
+    }
+    if (sqState() === 'active') { bubble(g, 'لسه مستني العيش من المخبز يا صاحبي.', 4200); return true; }
+    return false;
+  }
   function mergeSeats() {
     if (seatsReady || !window.ART_SEATS) return;
     seatsReady = true;
@@ -1128,9 +1159,12 @@
   function bubble(el, text, ms) {
     let b = el.querySelector('.rbub');
     if (!b) { b = document.createElement('span'); b.className = 'rbub'; b.hidden = true; el.append(b); }
-    if (!text) { b.hidden = true; return; }
+    if (!text) { b.hidden = true; el.classList.remove('speaking'); return; }
     b.hidden = false; b.textContent = text;
-    clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms || 4200);
+    // whoever is talking comes to the front: a line of dialogue covered by someone else's nameplate
+    // is the same bug as a line covered by a button
+    el.classList.add('speaking');
+    clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; el.classList.remove('speaking'); }, ms || 4200);
   }
 
   // ---------- the street has people on it ----------
@@ -1666,6 +1700,7 @@
         return;
       }
       if (f.kind === 'quest') { offerQuest(f.from); return; }
+      if (f.kind === 'squest') { if (!sqOffer()) sqTalk(); return; }
       if (f.kind === 'drawer') { openContainer(f); return; }
       if (f.kind === 'cupboard') {
         POSE.cupboard = !POSE.cupboard;
@@ -1927,6 +1962,11 @@
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
         if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+      }
+      // فؤاد stands by the shop door with an errand, and he is the one who takes the bread back
+      if (inCity() && sqState() !== 'done') {
+        const g = pedEl(SQ.giver); const gp = g && readXY(g);
+        if (gp) { const dg = Math.hypot(gp.x - pos.x, gp.y - pos.y); if (dg < 92 && dg < bd) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; } }
       }
       if (sceneHas('wash')) for (let mi = 0; mi < 3; mi++) {
         const mx = -900, my = 820 + mi * 100;

@@ -636,3 +636,7 @@ body.pplopen .rbag { display: none !important; }
 /* the top of the glass is the controls' ground: the street stops drawing through the menu corner */
 .rscrim { position: fixed; inset: 0 0 auto 0; height: 108px; pointer-events: none; z-index: 60;
   background: linear-gradient(180deg, rgba(26,21,16,.42), rgba(26,21,16,.18) 58%, rgba(26,21,16,0)); }
+
+/* a person who is talking is never hidden behind another person's plate */
+.wlk.speaking { z-index: 12000 !important; }
+.wlk.speaking .wnm { z-index: 3; }
