@@ -26,6 +26,10 @@ const J = async (e) => JSON.parse(await ev('JSON.stringify(' + e + ')'));
 await send('Runtime.enable'); await send('Page.enable');
 await send('Page.navigate', { url: BASE + '/?rname=test&rjob=' + encodeURIComponent('مطور') + '#/' });
 for (let i = 0; i < 50; i++) { await sleep(400); if (await ev('!!(window.__room&&window.__room.pos&&window.__room.pos()&&window.Quests)')) break; }
+// the city reloads itself once shortly after the join; anything asked before that lands on a page that
+// is about to be thrown away. performance.now() resets with the page, so waiting for it to pass five
+// seconds is waiting for the reload to be behind us.
+for (let i = 0; i < 40; i++) { const t = await ev('performance.now()'); if (t > 5000 && await ev('!!(window.Quests && window.__room && window.__room.pos && window.__room.pos())')) break; await sleep(400); }
 console.log('up');
 
 const goTo = async (bid) => {
@@ -45,12 +49,13 @@ const want = async () => await ev('(document.querySelector(".ract")||{}).dataset
 
 // stand where the button is the one we need: a till or a shelf beside a person can take the button
 const standFor = async (t, label) => {
-  const offs = [[0, 20], [0, -20], [-30, 0], [30, 0], [0, -40], [-45, -10], [45, -10]];
+  const offs = [[0, 20], [0, -20], [-30, 0], [30, 0], [0, -40], [-45, -10], [45, -10], [0, -60], [-60, 0], [60, 0], [-60, -30], [60, -30], [0, 40], [-70, -20], [70, -20], [0, -90], [-40, 40], [40, 40]];
   for (const o of offs) {
     await ev('window.__room.tp(' + (t.x + o[0]) + ',' + (t.y + o[1]) + ')');
     await sleep(220);
     if ((await want()).indexOf(label) === 0) return true;
   }
+  console.log('    standFor gave up on', label, 'last want:', await want());
   return false;
 };
 
@@ -85,16 +90,33 @@ const takeItem = async (item, fridge) => {
 };
 
 // ---- build the atlas: every door on the street, so a plan can be built from the whole city ----
-const doors = await J('(window.ART_DOORS||[]).map(d=>d.id)');
+const doors = (mode === 'ride' || mode === 'wash') ? [] : await J('(window.ART_DOORS||[]).map(d=>d.id)');
 for (const bid of doors.slice(0, 12)) { try { await goTo(bid); await sleep(300); } catch (e) { console.log('  skipped', bid, e.message.slice(0, 60)); } }
 await leave(); await sleep(300);
-await goTo('shop-noor'); await sleep(600);
+const room = (mode === 'ride' || mode === 'wash') ? 'kiosk-sayed' : 'shop-noor';
+await goTo(room); await sleep(600);
 if (mode === 'wrong') console.log('force:', await ev('window.Quests.force("deliver")'));
-if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat' || mode === 'ride') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
+if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat' || mode === 'ride' || mode === 'wash') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
 console.log('atlas:', JSON.stringify(Object.keys(await J('window.Quests.debug().atlas'))));
 
+// the washing machines are the city's own computed targets, so the only way to know where they are is to
+// stand at one and press it: that is what a player does the first time, and it is what teaches the atlas
+if (mode === 'wash') {
+  const sc0 = await J('window.__room.scene()');
+  if (sc0.kind === 'room') { await leave(); await sleep(300); }
+  await ev('window.__room.tp(-900,820)'); await sleep(500);
+  let w0 = '';
+  for (let i = 0; i < 20; i++) { w0 = await want(); if (w0.indexOf('اغسل') === 0) break; await ev('window.__room.tp(-900,' + (820 + (i % 3) * 100) + ')'); await sleep(400); }
+  console.log('machine want:', w0);
+  if (w0.indexOf('اغسل') !== 0) throw new Error('no washing machine button at -900,820');
+  await ev('window.__room.act()'); await sleep(900);
+  console.log('learned:', JSON.stringify(await J('Object.keys((window.Quests.debug().atlas.city||{}).spots||{})')));
+  await goTo(room); await sleep(600);
+}
+
 // ---- ask for work ----
-const talks = await J('(window.__room.tgt()||[]).filter(t=>t.kind==="talk")');
+let talks = await J('(window.__room.tgt()||[]).filter(t=>t.kind==="talk")');
+for (let i = 0; i < 12 && !talks.length; i++) { await sleep(500); talks = await J('(window.__room.tgt()||[]).filter(t=>t.kind==="talk")'); }
 const giver = talks[0];
 if (!(await standFor(giver, 'اتكلم'))) throw new Error('could not get the talk button on ' + giver.id);
 console.log('act:', await want());
@@ -159,6 +181,17 @@ for (let guard = 0; guard < 14; guard++) {
       break;
     }
     await ev('window.__room.act()'); await sleep(500);
+  } else if (stage.k === 'wash') {
+    const sc3 = await J('window.__room.scene()');
+    if (sc3.kind === 'room') { await leave(); await sleep(300); }
+    const xy = stage.spot.split('@')[1].split(',');
+    await ev('window.__room.tp(' + xy[0] + ',' + xy[1] + ')'); await sleep(500);
+    let w2 = '';
+    for (let i = 0; i < 24; i++) { w2 = await want(); if (w2.indexOf('اغسل') === 0) break; await sleep(400); }
+    console.log('    wash want:', w2);
+    if (w2.indexOf('اغسل') !== 0) throw new Error('no wash button at the spot');
+    await ev('window.__room.act()'); await sleep(8500);
+    console.log('    after wash:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 170), 'bag:', JSON.stringify(await J('window.Quests.debug().bag')));
   } else if (stage.k === 'print' || stage.k === 'drink' || stage.k === 'sit') {
     const sc2 = await J('window.__room.scene()');
     const key2 = sc2.kind === 'city' ? 'city' : sc2.bid + '/' + sc2.rid;
@@ -187,9 +220,16 @@ for (let guard = 0; guard < 14; guard++) {
     if (!stt) throw new Error('station not in the scene: ' + stage.spot);
     await ev('window.__room.tp(' + stt.x + ',' + stt.y + ')'); await sleep(600);
     const wanted = stage.leg === 'alight' ? 'انزل' : 'اركب';
+    const board = await J('(window.Quests.debug().quest||{}).ev && window.Quests.debug().quest.ev.board || null');
     let got = '';
-    for (let i = 0; i < 60; i++) { got = await want(); if (got.indexOf(wanted) === 0) break; await sleep(500); }
-    console.log('    ride want:', got, 'wanted:', wanted);
+    for (let i = 0; i < 90; i++) {
+      got = await want();
+      const p = await J('window.__room.pos()');
+      const far = !board ? false : Math.abs(p.y - board.y) > 400;
+      if (got.indexOf(wanted) === 0 && (stage.leg !== 'alight' || far)) break;
+      await sleep(500);
+    }
+    console.log('    ride want:', got, 'wanted:', wanted, 'board:', JSON.stringify(board));
     if (got.indexOf(wanted) !== 0) throw new Error('the line never offered ' + wanted);
     await ev('window.__room.act()'); await sleep(1000);
     console.log('    after ride:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 160));

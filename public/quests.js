@@ -136,6 +136,19 @@
     doors() { try { return (window.ART_DOORS || []).slice(); } catch (e) { return []; } },
   };
 
+  // a spot the atlas only learns by using it: the city computes these targets instead of listing them
+  function learnActSpot(kind, want) {
+    try {
+      const key = W.key(), p = W.pos();
+      if (!key || !p) return;
+      const A = atlas[key] || (atlas[key] = { name: '', containers: {}, people: {}, doors: {}, spots: {}, at: 0 });
+      const sp = A.spots || (A.spots = {});
+      const id = kind + '@' + Math.round(p.x) + ',' + Math.round(p.y);
+      sp[id] = { kind, label: want, name: '', x: Math.round(p.x), y: Math.round(p.y), at: now() };
+      save(ATLAS_KEY, atlas);
+    } catch (e) { LOG('learnActSpot: ' + e); }
+  }
+
   function personName(id) {
     const s = String(id);
     if (s.indexOf('ped-') === 0) return s.slice(4);
@@ -213,6 +226,15 @@
     }
     return out;
   }
+  // the city's own station list, by id: the target list drops the name, the art layer keeps it
+  function stationName(id) {
+    try {
+      const a = window.ART_STATIONS || [];
+      for (const st of a) if (st && st.id === id) return st.name || '';
+    } catch (e) {}
+    return '';
+  }
+
   // the places where a thing can only be finished by doing it: a seat, a water point, a printer
   function spotsFor(kind, notKey) {
     const out = [];
@@ -221,7 +243,7 @@
       const A = atlas[key]; if (!A || !A.spots) continue;
       for (const id of Object.keys(A.spots)) {
         const sp = A.spots[id];
-        if (sp && sp.kind === kind) out.push({ key, id, label: sp.label, name: sp.name || '', x: sp.x, y: sp.y, kind });
+        if (sp && sp.kind === kind) out.push({ key, id, label: sp.label, name: sp.name || stationName(id), x: sp.x, y: sp.y, kind });
       }
     }
     return out;
@@ -427,9 +449,13 @@
       },
     },
     wash: {
-      text: () => 'اغسل الهدوم',
+      text: (st) => (st.item ? 'اغسل وهات ' + st.item : 'اغسل الهدوم'),
       hint: () => 'الغسالات في المغسلة، على نفس الرصيف.',
-      on: (st, q, ev) => { if (ev.k === 'act' && ev.want === 'اغسل') { st._asked = now(); return null; } return null; },
+      on: (st, q, ev) => {
+        // the button may say «اغسل» or «اغسل في الغسالة ١»: what matters is that it was a machine
+        if (ev.k === 'act' && String(ev.want).indexOf('اغسل') === 0) { st._asked = now(); return null; }
+        return null;
+      },
       poll: (st, q) => {
         if (!st._asked || now() - st._asked > 9000) return null;
         const bag = W.bag() || {};
@@ -588,6 +614,7 @@
         cands.push({ shape: 'eat', item, src, dest: asker, weight: 2.2 });
       }
     }
+    for (const s of spotsFor('wash', here)) cands.push({ shape: 'wash', item: 'قميص نضيف', src: s, dest: asker, weight: 2.6 });
     for (const s of spotsFor('print', here)) cands.push({ shape: 'print', item: 'ورقة', src: s, dest: asker, weight: 3.2 });
     for (const s of spotsFor('station', here)) cands.push({ shape: 'ride', item: '', src: s, dest: asker, weight: 1.6 });
     for (const s of spotsFor('car', here)) cands.push({ shape: 'drive', item: '', src: s, dest: asker, weight: 1.2 });
@@ -615,13 +642,16 @@
     const c = pick.c;
     c.reward = rewardFor(c.dest.key);
     const stages = buildStages(c, here);
-    const title = c.shape === 'ride' ? ('مشوار بالقطر لـ' + giverName)
+    const title = c.shape === 'wash' ? ('قميص نضيف لـ' + giverName)
+      : c.shape === 'ride' ? ('مشوار بالقطر لـ' + giverName)
       : c.shape === 'eat' ? ((DRINK[c.item] ? 'شربة ' : 'أكل ') + c.item + ' لـ' + giverName)
       : c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
       : c.shape === 'drink' ? 'شربة مياه لـ' + giverName
         : c.shape === 'sit' ? 'اقعد شوية لـ' + giverName
           : (c.item + ' لـ' + c.dest.name);
-    const why = c.shape === 'ride'
+    const why = c.shape === 'wash'
+      ? (giverName + ' محتاج قميص نضيف. الغسالات على الرصيف، حط الهدوم واستنى الغسيل يخلص وهاته.')
+      : c.shape === 'ride'
       ? (giverName + ' بيقولك اركب القطر من ' + (c.src.name || 'المحطة') + ' وانزل في محطة تانية وارجع كلمني. المحطة على الجسر.')
       : c.shape === 'eat'
       ? (giverName + ' بيقولك خد ' + c.item + ' من ' + c.src.label + ' في ' + sceneName(c.src.key) + ' وكله، انت شكلك جعان.')
@@ -793,6 +823,9 @@
       const want = String(btn.dataset.want || '');
       if (!want) return;
       const ev = { k: 'act', want, at: now() };
+      // a place that is only reachable through the button (the washing machines) is learned from the
+      // button: he stood here, it said «اغسل», so this spot can be sent to later
+      if (want.indexOf('اغسل') === 0) learnActSpot('wash', want);
       if (want === 'اتكلم') ev.target = actTarget(want);
       if (want === 'اركب' || want === 'انزل') {
         const t = W.targets().find((x) => (want === 'اركب' ? x.kind === 'board' : x.kind === 'alight'));
