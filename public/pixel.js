@@ -146,8 +146,8 @@ function drawScene(cv, sheet, sheet2) {
     const OLD = { x0: -1810, y0: -1310, x1: 4780, y1: 2380 };
     const PAVE = 44;                       // pavement each side of every street
     const HR = [], VR = [];                // streets, in two passes so a junction is clean asphalt
-    const hRoad = (xa, xb, yc, w, main) => HR.push({ xa, xb, yc, w, main });
-    const vRoad = (ya, yb, xc, w, main) => VR.push({ ya, yb, xc, w, main });
+    const hRoad = (xa, xb, yc, w, main) => HR.push({ xa: Math.min(xa, xb), xb: Math.max(xa, xb), yc, w, main });
+    const vRoad = (ya, yb, xc, w, main) => VR.push({ ya: Math.min(ya, yb), yb: Math.max(ya, yb), xc, w, main });
     // the boulevard round the old town, on the old margin line: 260 wide with a pavement each side
     const BW = 160;
     hRoad(OLD.x0 - BW, OLD.x1 + BW, OLD.y0, BW * 2, true);
@@ -166,13 +166,13 @@ function drawScene(cv, sheet, sheet2) {
     const wH = [{ c: -2750, w: 200 }, { c: -1870, w: 200 }, { c: -990, w: 320, main: true }, { c: -110, w: 200 },
       { c: 770, w: 200 }, { c: 1650, w: 200 }, { c: 2530, w: 200 }, { c: 3410, w: 200 }];
     for (const r of wV) vRoad(wH[0].c, wH[wH.length - 1].c, r.c, r.w, !!r.main);
-    for (const r of wH) hRoad(WB.x0, WB.x1, r.c, r.w, !!r.main);
+    for (const r of wH) hRoad(WB.x0, WB.x1 + 60, r.c, r.w, !!r.main);
     // the service district: fewer streets, bigger blocks, room for yards and parking
     const eV = [{ c: 5350, w: 200 }, { c: 6200, w: 320, main: true }, { c: 7050, w: 200 }];
     const eH = [{ c: -2750, w: 200 }, { c: -1550, w: 200 }, { c: -350, w: 200 }, { c: 850, w: 320, main: true },
       { c: 2050, w: 200 }, { c: 3250, w: 200 }];
     for (const r of eV) vRoad(eH[0].c, eH[eH.length - 1].c, r.c, r.w, !!r.main);
-    for (const r of eH) hRoad(EB.x0, EB.x1, r.c, r.w, !!r.main);
+    for (const r of eH) hRoad(EB.x0 - 60, EB.x1, r.c, r.w, !!r.main);
     // north and south: one avenue each way and a row of side streets, the quiet halves of the town
     const nV = [{ c: -1000, w: 200 }, { c: 200, w: 200 }, { c: 1400, w: 200 }, { c: 2600, w: 200 }, { c: 3800, w: 200 }];
     for (const r of nV) vRoad(NB.y0, NB.y1, r.c, r.w, false);
@@ -183,7 +183,17 @@ function drawScene(cv, sheet, sheet2) {
     // number, so the two canvases meet at a street and not at a seam
     for (const r of wH) hRoad(CORE.x, WB.x0, r.c, r.w, !!r.main);
     for (const r of eH) hRoad(EB.x1, CORE.x + CORE.w, r.c, r.w, !!r.main);
-    for (const r of nV) { vRoad(CORE.y, NB.y0, r.c, r.w, false); vRoad(SB.y1, CORE.y + CORE.h, r.c, r.w, false); }
+    // the north-south street at 2600 is the one line that carries through the old town: the town's own
+    // street runs on it, so it used to stop at the town's lawn on both sides and start again inside.
+    // It runs the whole canvas now, so the lawn is crossed by a street instead of cutting one in two.
+    for (const r of nV) {
+      if (r.c === 2600) { vRoad(CORE.y, CORE.y + CORE.h, r.c, r.w, false); continue; }
+      vRoad(CORE.y, NB.y0, r.c, r.w, false); vRoad(SB.y1, CORE.y + CORE.h, r.c, r.w, false);
+    }
+    // the old town's own street used to stop 150 short of the boulevard at each end, in the grass margin
+    // inside the ring. It goes through the margin now and meets the boulevard on both sides.
+    hRoad(OLD.x0 - BW - 60, CITY.x, 1441, 210, true);
+    hRoad(CITY.x + CITY.w, OLD.x1 + BW + 60, 1441, 210, true);
     // the cross streets of the west and east bands ran out to the band edge and stopped there; these four
     // short streets run along that edge, from the first cross street to the boulevard and back, so every
     // one of them now ends at a junction
@@ -195,10 +205,10 @@ function drawScene(cv, sheet, sheet2) {
     }
     hRoad(wV[0].c, wV[wV.length - 1].c, 300, 140, false);
     hRoad(eV[0].c, eV[eV.length - 1].c, 1450, 140, false);
-    vRoad(wH[0].c, OLD.y0 - BW, WB.x1, 200, false);
-    vRoad(OLD.y1 + BW, wH[wH.length - 1].c, WB.x1, 200, false);
-    vRoad(eH[0].c, OLD.y0 - BW, EB.x0, 200, false);
-    vRoad(OLD.y1 + BW, eH[eH.length - 1].c, EB.x0, 200, false);
+    vRoad(wH[0].c - 60, OLD.y0 - BW, WB.x1, 200, false);
+    vRoad(OLD.y1 + BW, wH[wH.length - 1].c + 60, WB.x1, 200, false);
+    vRoad(eH[0].c - 60, OLD.y0 - BW, EB.x0, 200, false);
+    vRoad(OLD.y1 + BW, eH[eH.length - 1].c + 60, EB.x0, 200, false);
 
     // ---- the surfaces a block can be ----
     const speck = (x, y, w, h, n, c) => {
@@ -2019,8 +2029,8 @@ function groundScene(cv, rect, kind) {
   const X0 = rect.x, Y0 = rect.y, X1 = rect.x + rect.w, Y1 = rect.y + rect.h;
   const PAVE = 44;
   const HR = [], VR = [];
-  const hRoad = (xa, xb, yc, w, main) => HR.push({ xa: xa, xb: xb, yc: yc, w: w, main: main });
-  const vRoad = (ya, yb, xc, w, main) => VR.push({ ya: ya, yb: yb, xc: xc, w: w, main: main });
+  const hRoad = (xa, xb, yc, w, main) => HR.push({ xa: Math.min(xa, xb), xb: Math.max(xa, xb), yc: yc, w: w, main: main });
+  const vRoad = (ya, yb, xc, w, main) => VR.push({ ya: Math.min(ya, yb), yb: Math.max(ya, yb), xc: xc, w: w, main: main });
   const tree = (tx, ty, s) => {
     R(tx - s, ty - s * 0.6, s * 2, s * 1.2, '#33613a'); R(tx - s * 0.8, ty - s * 0.85, s * 1.6, s * 0.6, '#3d7145');
     R(tx - s * 0.45, ty - s * 0.7, s * 0.9, s * 0.4, '#4f8a52'); R(tx - 6, ty + s * 0.5, 12, s * 0.5, '#5a4430');
@@ -2252,6 +2262,28 @@ function groundScene(cv, rect, kind) {
     vRoad(PERIM.n, SPINE, X0 + 300, 200, false);
     vRoad(PERIM.n, SPINE, X1 - 300, 200, false);
     for (const r of OUT_N) vRoad(CORE.y, SPINE, r.x, 200, false);
+    // a mouth into the wood at every street that leaves the town: the street runs on into the trees, and
+    // the entrance is marked - two piers either side, a paved forecourt, a sign, and the wood opening out
+    // round it, so the road does not simply stop at the tree line
+    for (const r of OUT_N) {
+      const gy = Y1 - 300;
+      CLR.push([r.x - 260, Y1 - 560, 520, 560]);
+      R(r.x - 260, Y1 - 560, 520, 560, '#8bbf6e');
+      R(r.x - 170, gy, 340, 340, C.walk);
+      R(r.x - 170, gy, 340, 5, C.walkD);
+      for (const sgn of [-1, 1]) {
+        const gx = r.x + sgn * 195;
+        R(gx - 26, gy - 96, 52, 100, '#b9b2a1');
+        R(gx - 33, gy - 112, 66, 20, '#cfc8b6');
+        R(gx - 18, gy - 88, 36, 6, '#8d8778');
+        R(gx - 22, gy - 4, 44, 6, '#9b9484');
+      }
+      R(r.x + 168, gy - 150, 8, 60, '#6b4a33');
+      R(r.x + 120, gy - 196, 104, 52, '#7a5a3f');
+      R(r.x + 126, gy - 190, 92, 40, '#d8c69a');
+      R(r.x + 134, gy - 182, 76, 4, '#8a6b4a');
+      R(r.x + 134, gy - 168, 60, 4, '#8a6b4a');
+    }
     // stands and gaps, not an even sprinkle: trees come in clumps with open ground between them, and the
     // wood thins out towards its edge
     const clump = [];
