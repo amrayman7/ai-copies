@@ -691,7 +691,7 @@ function drawScene(cv, sheet, sheet2) {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],
         [680, 16, 300], [680, 440, 680], [680, 860, 1120], [680, 1260, 1400],
         [680, 1560, 1650], [680, 1790, 1875], [680, 2015, 2120], [680, 2260, 2404]],
-    v: [[1250, 16, 560], [460, 680, 1100], [1100, 680, 1100], [1330, 680, 1100],
+    v: [[1250, 16, 560], [460, 680, 880], [1100, 680, 1100], [1330, 680, 1100],
         [1592, 16, 560], [1592, 680, 1100], [1830, 680, 1100], [2092, 680, 1100]],
     glass: [[893, 16, 544]],
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
@@ -949,7 +949,25 @@ function buildRoomScene(spec) {
     else if (k === 'chair') { R(f.x, f.y, f.w, f.h, C.out); R(f.x + 2, f.y + 2, f.w - 4, f.h - 4, '#c9b48c'); R(f.x + 2, f.y + 2, f.w - 4, 6, '#8b9a6b'); }
     else if (k === 'plant') { R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 26, C.pot); R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 5, C.potD); ctx.fillStyle = C.plant; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2), AY(f.y + f.h - 34), 11, 0, 7); ctx.fill(); ctx.fillStyle = C.plantD; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2) - 5, AY(f.y + f.h - 30), 7, 0, 7); ctx.fill(); }
     else if (k === 'fridge') { box3(f.x, f.y, f.w, f.h, C.metalL, C.metal, C.out); R(f.x + f.w - 10, f.y + 14, 4, f.h * 0.35, C.metalD); R(f.x + 8, f.y + f.h * 0.45, f.w - 16, 3, C.metalD); }
-    else if (k === 'crate') { box3(f.x, f.y, f.w, f.h, '#c99a63', '#dcb27e', C.out); R(f.x + 6, f.y + 6, f.w - 12, 3, C.out2); }
+    else if (k === 'crate') {
+      // a crate, not a box: planks with seams, a corner bracket on each corner, and a stencil on the front
+      box3(f.x, f.y, f.w, f.h, '#c99a63', '#dcb27e', C.out);
+      for (let i = 1; i <= 2; i++) {
+        const yy = f.y + Math.round((f.h / 3) * i);
+        R(f.x + 2, yy, f.w - 4, 2, 'rgba(60,40,20,.34)');
+        R(f.x + 2, yy + 2, f.w - 4, 1, 'rgba(255,255,255,.16)');
+      }
+      R(f.x + Math.round(f.w * 0.5) - 1, f.y + 2, 2, f.h - 4, 'rgba(60,40,20,.20)');
+      const bs = Math.max(7, Math.round(Math.min(f.w, f.h) * 0.24));
+      for (const [bx, by] of [[f.x + 2, f.y + 2], [f.x + f.w - 3 - bs, f.y + 2], [f.x + 2, f.y + f.h - 3 - bs], [f.x + f.w - 3 - bs, f.y + f.h - 3 - bs]]) {
+        R(bx, by, bs, 3, C.metalD); R(bx, by, 3, bs, C.metalD);
+        R(bx, by, bs, 1, 'rgba(255,255,255,.18)');
+      }
+      const sw = Math.max(12, Math.round(f.w * 0.3)), sx = f.x + Math.round((f.w - sw) / 2), sy = f.y + Math.round(f.h * 0.48);
+      R(sx, sy, sw, 11, 'rgba(60,40,20,.32)');
+      R(sx + 2, sy + 2, sw - 4, 7, 'rgba(255,255,255,.15)');
+      R(sx + 4, sy + 4, 4, 3, 'rgba(60,40,20,.35)'); R(sx + sw - 8, sy + 4, 4, 3, 'rgba(60,40,20,.35)');
+    }
     else if (k === 'desk') { box3(f.x, f.y, f.w, f.h, C.deskW, C.deskT, C.out); R(f.x + 12, f.y + 10, 34, 22, C.darkL); R(f.x + 14, f.y + 12, 30, 18, C.screen); }
     else if (k === 'bed') { box3(f.x, f.y, f.w, f.h, '#d9cbb2', '#efe6d4', C.out); R(f.x + 6, f.y + 8, f.w - 12, f.h * 0.34, '#f7f2e8'); }
     else if (k === 'stair') { for (let i = 0; i < 6; i++) R(f.x + i * (f.w / 6), f.y + f.h - (i + 1) * (f.h / 6), f.w / 6, f.h / 6, i % 2 ? '#cfc3ab' : '#ddd2ba'); }

@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12i';
+  const BUILD = '2026-12-12n';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -668,10 +668,18 @@
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign)');
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign), .desk');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
+  // keep the room in the frame: centre it when it is smaller than the view, otherwise never show past its edge
+  function fitRoomCam(sc) {
+    const vw = view$()[0], vh = view$()[1];
+    const rw = sc.w * cam.k, rh = sc.h * cam.k;
+    cam.x = rw <= vw ? Math.round((vw - rw) / 2) : Math.min(0, Math.max(vw - rw, cam.x));
+    cam.y = rh <= vh ? Math.round((vh - rh) / 2) : Math.min(0, Math.max(vh - rh, cam.y));
+    applyCam();
+  }
   function pushRoom(bid, rid, from) {
     const sc = buildRoom(bid, rid);
     if (!sc) return;
@@ -684,7 +692,15 @@
     hideCityBits(true);
     const mapEl2 = document.querySelector('.map');
     if (mapEl2) mapEl2.classList.add('inroom');
-    window.clampCam = function () {};
+    // every frame the camera follows the player; in a room it must also stay inside the room,
+    // or the frame shows the empty black past the room's edge
+    window.clampCam = function () {
+      const scn = activeScene();
+      if (!scn || scn.kind !== 'room') return;
+      const vw2 = view$()[0], vh2 = view$()[1], rw2 = scn.w * cam.k, rh2 = scn.h * cam.k;
+      cam.x = rw2 <= vw2 ? Math.round((vw2 - rw2) / 2) : Math.min(0, Math.max(vw2 - rw2, cam.x));
+      cam.y = rh2 <= vh2 ? Math.round((vh2 - rh2) / 2) : Math.min(0, Math.max(vh2 - rh2, cam.y));
+    };
     WALLS = sc.walls;
     for (const [id, el] of els) if (id !== 'me') el.hidden = true;
     pos.x = (from && from.x) || sc.entry.x;
@@ -693,8 +709,10 @@
     const meEl = els.get('me');
     if (meEl) { meEl.style.opacity = ''; applyPose(meEl, 'stand'); place(meEl, pos.x, pos.y); }
     const vw = view$()[0], vh = view$()[1];
+    // cover the view with the room: a room never sits in the middle of a black frame
     cam.k = Math.min(1.7, Math.max(0.95, Math.min(vw / (sc.w + 200), vh / (sc.h + 240))));
     centerCam(pos.x, pos.y);
+    fitRoomCam(sc);
     paintItems();
   }
 
@@ -1236,10 +1254,20 @@
       if (f.kind === 'enter') { enterBuilding(f.id); return; }
       if (f.kind === 'door') {
         const sc0 = activeScene();
+        const fromRid = sc0.rid;
         // a door between two rooms of the same building swaps the room instead of stacking a new one,
         // otherwise "اطلع للمدينة" walks back through every room you have been in
         if (sc0.kind === 'room') popScene();
         pushRoom(sc0.bid, f.to, { x: f.x, y: f.y });
+        // you arrive on the far side of the door you walked through, inside the new room,
+        // not on the door of the room you just left
+        const back = activeScene().targets().find((t) => t.kind === 'door' && t.to === fromRid);
+        if (back) {
+          pos.x = back.x; pos.y = back.y + 44;
+          const meD = els.get('me'); if (meD) place(meD, pos.x, pos.y);
+          centerCam(pos.x, pos.y);
+          fitRoomCam(activeScene());
+        }
         return;
       }
       if (f.kind === 'leave') { popScene(); return; }
@@ -1289,6 +1317,12 @@
         POSE.prop = prop; POSE.propUntil = performance.now() + 6000;
         applyPose(els.get('me'), 'prop', { prop, ms: 6000 });
         rtPub('act', { id: me.id, kind: 'prop', prop, ms: 6000 });
+        if (f.kind === 'water') {
+          POSE.sips = (POSE.sips || 0) + 1;
+          const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+          const n = String(POSE.sips).split('').map((d) => AR[+d] || d).join('');
+          bubble(els.get('me'), 'شربت مياه · كوب ' + n, 2800);
+        }
         return;
       }
       if (f.kind === 'quest') { offerQuest(f.from); return; }
@@ -1370,6 +1404,13 @@
   function centerCam(x, y) {
     const [w, h] = view$();
     cam.x = w / 2 - x * cam.k; cam.y = h / 2 - (y - 60) * cam.k;
+    // inside a room the camera must not leave the room, or the frame shows black past its edge
+    const scn = activeScene();
+    if (scn && scn.kind === 'room') {
+      const rw = scn.w * cam.k, rh = scn.h * cam.k;
+      cam.x = rw <= w ? Math.round((w - rw) / 2) : Math.min(0, Math.max(w - rw, cam.x));
+      cam.y = rh <= h ? Math.round((h - rh) / 2) : Math.min(0, Math.max(h - rh, cam.y));
+    }
     applyCam();
   }
 
@@ -1587,7 +1628,10 @@
     const [w, h] = view$();
     const tx = w / 2 - pos.x * cam.k, ty = h / 2 - (pos.y - 60) * cam.k;
     if (Math.abs(tx - cam.x) > 0.4 || Math.abs(ty - cam.y) > 0.4) {
-      cam.x += (tx - cam.x) * 0.16; cam.y += (ty - cam.y) * 0.16; applyCam();
+      cam.x += (tx - cam.x) * 0.16; cam.y += (ty - cam.y) * 0.16;
+      // this loop owns the camera, so the room fit has to run here or it never sticks
+      const scn0 = activeScene();
+      if (scn0 && scn0.kind === 'room') fitRoomCam(scn0); else applyCam();
     }
   }
 
