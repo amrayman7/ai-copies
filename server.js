@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-23';
+const BUILD = '2026-12-13-24';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -173,10 +173,18 @@ function aiLine(body) {
   const hit = AI_LINES.cache.get(ck);
   if (hit && now - hit.at < 3600000) return { line: hit.line, cached: 1 };
   AI_LINES.last = now; AI_LINES.calls++; AI_LINES.seen.set(sid, n + 1);
-  const system = 'أنت ' + who + '، ' + job + ' في مكتب صغير في مصر. الجملة اللي هتقولها قصيرة جدا (٦ إلى ١٢ كلمة)، بالعامية المصرية، طبيعية، عن ' + place +
+  const F = (body && body.facts) || {};
+  const list = (a) => (Array.isArray(a) ? a.slice(0, 40).map((x) => String(x).slice(0, 140)).join(' | ') : '');
+  const factsTxt = 'المباني: ' + list(F.buildings) + ' || أنت واقف في: ' + String(F.where || 'الشارع').slice(0, 100) +
+    ' || اللي في المكان ده: ' + list(F.here) + ' || المهام الشغالة دلوقتي: ' + list(F.quests) + ' || شنطة اللاعب: ' + list(F.bag);
+  const system = 'أنت ' + who + '، ' + job + ' في مدينة صغيرة في مصر. الجملة اللي هتقولها قصيرة جدا (٦ إلى ١٢ كلمة)، بالعامية المصرية، طبيعية، عن ' + place +
     '. بالعربي فقط، من غير أي كود أو كلمة إنجليزية، وبدون علامات اقتباس وبدون إيموجي، ومن غير ما تشرح إنك ذكاء اصطناعي.' +
-    ' المدينة دي مفيهاش ساعة ومفيش مواعيد فتح ولا قفل: المكان مفتوح دايمًا. ممنوع تقول إن المكان قافل أو إنك هتقفل أو تقوله تعالى بكرة أو الصبح أو بعد ساعة أو أي وقت، وممنوع تخترع أي معلومة عن المواعيد.';
-  const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: 'قول جملة واحدة.' }] });
+    ' المدينة دي مفيهاش ساعة ومفيش مواعيد فتح ولا قفل: المكان مفتوح دايمًا، وممنوع تقول إن المكان قافل أو تقوله تعالى بكرة أو الصبح.' +
+    ' القائمة الجاية دي هي كل اللي تعرفه عن المدينة، ومفيش عندك أي معلومة تانية غيرها: ' + factsTxt +
+    '. أي سؤال عن حاجة مش موجودة في القائمة، رد بـ «معرفش» أو «مش عارف» ومتقولش أي تفصيلة من دماغك. ممنوع تخترع أسعار أو مواعيد أو أدوار أو طوابق أو أماكن أو أشخاص أو خصومات.';
+  const q = String((body && body.q) || '').slice(0, 200);
+  const ask = q ? ('اللاعب بيسأل: ' + q + '. رد من القائمة بس، ولو مش في القائمة قول معرفش.') : 'قول جملة واحدة.';
+  const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: ask }] });
   const ceiling = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), AI_TIMEOUT));
   const t0 = Date.now();
   return Promise.race([call, ceiling]).then((txt) => {

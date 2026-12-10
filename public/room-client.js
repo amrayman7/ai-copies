@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-23';
+  const BUILD = '2026-12-13-24';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2249,6 +2249,35 @@
     return v;
   })();
   const AI_SOFT = new Set(['gap', 'ceiling', 'visitor', 'resting', 'session']);
+  // the model does not get to invent the world: before every line it is handed the facts the game
+  // itself knows (the buildings, the room it is standing in, what is in that room, the live quests,
+  // what the player is carrying) and told that anything not on that list is something it does not know.
+  // The doorman invented opening hours that do not exist, and the playtester believed them.
+  const FURN_AR = { counter: 'كاشير', shelf: 'رف', fridge: 'تلاجة', crate: 'كرتونة', table: 'ترابيزة', desk: 'مكتب', bed: 'سرير', oven: 'فرن', machine: 'ماكينة', board: 'لوحة' };
+  function aiFacts() {
+    const sc = activeScene();
+    const b = sc.bid ? BUILDINGS[sc.bid] : null;
+    const rm = b && sc.rid ? b.rooms[sc.rid] : null;
+    const out = { buildings: [], where: 'الشارع بره المباني', here: [], quests: [], bag: [] };
+    for (const id of Object.keys(BUILDINGS)) {
+      const bb = BUILDINGS[id];
+      out.buildings.push(bb.name + ': ' + Object.keys(bb.rooms).map((k) => bb.rooms[k].name).join('، '));
+    }
+    if (b) out.where = b.name + ' - ' + (rm ? rm.name : '');
+    if (rm) {
+      for (const f of (rm.furn || [])) {
+        const lbl = f.label2 || FURN_AR[f.kind];
+        if (!lbl) continue;
+        out.here.push(lbl + (f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
+      }
+      for (const p of (rm.people || [])) out.here.push(p.name + ' - ' + p.job);
+    }
+    const st = sqStage();
+    const step = SQ.steps[st] || null;
+    if (step && !QS[step.id]) out.quests.push(step.title + ' — ' + step.hint);
+    out.bag = Object.keys(INV).filter((k) => INV[k] > 0).map((k) => k + ' ×' + INV[k]);
+    return out;
+  }
   function aiSay(el, id) {
     if (!AI_STAFF.has(id) || aiState.get(id) === 'dead') return;
     const now = Date.now();
@@ -2257,7 +2286,7 @@
     const nm = el.querySelector('.nmx'), tg = el.querySelector('.tag');
     const PLACE_AR = { gd: 'الاستقبال', smoke: 'مكان التدخين', aq0: 'الكافيتريا', aq1: 'الكافيتريا', aq2: 'الكافيتريا', ca: 'الكافيتريا', wc: 'دورة المياه' };
     const place = PLACE_AR[el.dataset.stop] || 'المكتب';
-    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: place };
+    const body = { staff: id, sid: AI_SID, name: nm ? nm.textContent : '', job: tg ? tg.textContent : '', place: place, facts: aiFacts() };
     fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json())
       .then((d) => {
@@ -2352,7 +2381,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { build: BUILD, scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
