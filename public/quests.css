@@ -1,0 +1,4 @@
+/* quests.css - the quest layer's own stylesheet.
+ * Owner: the quest layer. Generated quest cards, stage lists and progress beats live here.
+ * The city's own quest chip is .rq in style.css and is not this. */
+.rqgen { position: fixed; z-index: 8300; direction: rtl; }

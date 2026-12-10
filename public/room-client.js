@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-67';
+  const BUILD = '2026-12-13-68';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -57,13 +57,21 @@
     return WALLS;
   }
   const B = { x0: -1484, y0: -968, x1: 4400, y1: 1598 };
+  // Inside a room the walls that stop you are that room's own. Collision used to consult the street
+  // plan's wall list even indoors, so a room was blocked wherever an office wall happened to sit at the
+  // same coordinates: the university corridor was sealed at x374 by a wall three buildings away.
+  function sceneWalls() {
+    const sc0 = STACK[STACK.length - 1];
+    if (sc0 && sc0.kind === 'room' && sc0.walls && sc0.walls.length) return sc0.walls;
+    return wallsAll();
+  }
   function hits(x, y) {
     const sc0 = STACK[STACK.length - 1];
     if (sc0 && sc0.npcs) for (const n of sc0.npcs) {
       const dx = x - n.x, dy = y - n.y, rr = R + n.r;
       if (dx * dx + dy * dy < rr * rr) return true;
     }
-    for (const w of wallsAll()) {
+    for (const w of sceneWalls()) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
     }
@@ -75,12 +83,19 @@
   function roomInner(sc) {
     if (sc && sc._inner) return sc._inner;
     let x0 = 8, y0 = 8, x1 = (sc ? sc.w : 0) - 8, y1 = (sc ? sc.h : 0) - 8;
-    for (const w of wallsAll()) {
+    for (const w of (sc && sc.walls && sc.walls.length ? sc.walls : wallsAll())) {
       const rx = w[0] + w[2], by = w[1] + w[3];
-      if (w[0] <= 6 && rx + R > x0) x0 = rx + R;
-      if (rx >= sc.w - 6 && w[0] - R < x1) x1 = w[0] - R;
-      if (w[1] <= 6 && by + R > y0) y0 = by + R;
-      if (by >= sc.h - 6 && w[1] - R < y1) y1 = w[1] - R;
+      // a wall only bounds the axis it runs along. A wall along the south edge that happens to start
+      // left of the room and end right of it used to be read as both the west wall and the east wall,
+      // and it clamped the whole room to the width of its door: in the university corridor that was a
+      // 120px slot in the middle of a 900px room, and the two classrooms either side were unreachable
+      if (w[2] >= w[3]) {
+        if (w[1] <= 6 && by + R > y0) y0 = by + R;
+        if (by >= sc.h - 6 && w[1] - R < y1) y1 = w[1] - R;
+      } else {
+        if (w[0] <= 6 && rx + R > x0) x0 = rx + R;
+        if (rx >= sc.w - 6 && w[0] - R < x1) x1 = w[0] - R;
+      }
     }
     if (x1 < x0) { x0 = 8; x1 = sc.w - 8; }
     if (y1 < y0) { y0 = 8; y1 = sc.h - 8; }
@@ -985,6 +1000,183 @@
         },
       },
     },
+    // ---------- the university: the first real interior -----------------------------------------
+    // Not a room with a door on it. A hall you come into from the street, a corridor off the hall with
+    // three doors, two classrooms and a lecture hall with a board and a teacher in front of it, and a
+    // stairwell that goes up to a second floor with one more classroom. Every door pushes the next
+    // room; the stack remembers where you came from.
+    'university': {
+      name: 'جامعة النور', start: 'hall',
+      rooms: {
+        hall: {
+          name: 'صالة الجامعة', w: 780, h: 460, floor: '#e7e2d4', floor2: '#d9d2c0',
+          doors: [
+            { side: 's', at: 0.5 },
+            // the corridor door sits at 0.72, not 0.5: at 0.5 it opened straight into the back of the
+            // notice shelf, so the way out of the hall was behind a piece of furniture
+            { side: 'n', at: 0.72, to: 'corr', label: 'الممر' },
+            { side: 'e', at: 0.55, to: 'stairs', label: 'السلم' },
+          ],
+          furn: [
+            { kind: 'counter', x: 30, y: 30, w: 190, h: 100, id: 'u-recep', box: 'desk', label: 'افتح الكاشير', label2: 'درج الاستقبال', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 250, y: 26, w: 150, h: 110, id: 'u-notes', box: 'pantry', label: 'افتح الرف', label2: 'رف النشرات', items: ['ورقة', 'كتاب', 'ورقة'] },
+            { kind: 'table', x: 90, y: 210, w: 130, h: 56 },
+            { kind: 'chair', x: 104, y: 276, w: 34, h: 34 },
+            { kind: 'chair', x: 176, y: 276, w: 34, h: 34 },
+            { kind: 'bench', x: 560, y: 330, w: 180, h: 46 },
+            { kind: 'rug', x: 360, y: 150, w: 220, h: 150 },
+            { kind: 'plant', x: 736, y: 30, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أ. سلمى', job: 'شؤون الطلبة', x: 150, y: 160, say: 'التسجيل من هنا، والفصول في الممر اللي وراك.' },
+            { name: 'محمود', job: 'طالب سنة أولى', x: 600, y: 260, say: 'أنا لسه جديد ومش عارف الفصل فين، هو الممر ده؟' },
+          ],
+        },
+        corr: {
+          name: 'ممر الكليات', w: 900, h: 240, floor: '#e2ddcf', floor2: '#d3cdbd',
+          doors: [
+            { side: 's', at: 0.5, to: 'hall', label: 'الصالة' },
+            { side: 'n', at: 0.15, to: 'class1', label: 'فصل ١' },
+            { side: 'n', at: 0.5, to: 'lecture', label: 'المدرج' },
+            { side: 'n', at: 0.85, to: 'class2', label: 'فصل ٢' },
+          ],
+          furn: [
+            { kind: 'bench', x: 60, y: 170, w: 150, h: 40 },
+            { kind: 'bench', x: 690, y: 170, w: 150, h: 40 },
+            // everything along the south side, so one clear lane runs the length of the corridor to the
+            // three doors. The board used to stand in the middle and a player could not get past it
+            { kind: 'table', x: 250, y: 170, w: 110, h: 40, say: 'لوحة الإعلانات: جدول المحاضرات، ومواعيد الامتحانات الشهر الجاي.' },
+          ],
+          people: [
+            // she stood at 430,158 in the middle of the corridor, and a player could not walk past her
+            // to any of the three doors. Against the south side the lane stays open
+            { name: 'هدى', job: 'طالبة', x: 600, y: 196, say: 'المدرج على الشمال، وفصل ٢ في آخر الممر.' },
+          ],
+        },
+        class1: {
+          name: 'فصل ١', w: 700, h: 420, floor: '#e9e4d6', floor2: '#dad4c2',
+          doors: [{ side: 's', at: 0.5, to: 'corr', label: 'الممر' }],
+          furn: [
+            { kind: 'desk', x: 30, y: 26, w: 160, h: 92, id: 'u-c1desk', box: 'desk', label: 'افتح الدرج', label2: 'درج المكتب', items: ['قلم', 'ورقة'] },
+            { kind: 'table', x: 230, y: 24, w: 250, h: 28, say: 'السبورة: درس النهاردة في التاريخ، والامتحان الأسبوع الجاي.' },
+            { kind: 'chair', x: 150, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 250, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 350, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 450, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 150, y: 260, w: 34, h: 34 },
+            { kind: 'chair', x: 250, y: 260, w: 34, h: 34 },
+            { kind: 'chair', x: 350, y: 260, w: 34, h: 34 },
+            { kind: 'chair', x: 450, y: 260, w: 34, h: 34 },
+            { kind: 'plant', x: 656, y: 30, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أ. عبد الرحمن', job: 'مدرس تاريخ', x: 300, y: 78, say: 'الدرس بدأ. اقعد في أي كرسي فاضي وافتح الكشكول.' },
+            { name: 'سارة', job: 'طالبة', x: 167, y: 196, sit: true, say: 'أنا قاعدة في الفصل، والمدرس بيشرح من الصبح.' },
+            { name: 'كريم', job: 'طالب', x: 267, y: 196, sit: true, say: 'مش فاهم الجزء الأخير، هستنى المحاضرة الجاية.' },
+            { name: 'نادية', job: 'طالبة', x: 367, y: 196, sit: true, say: 'الكشكول خلص، محتاجة أنزل المكتبة.' },
+            { name: 'عمر', job: 'طالب', x: 467, y: 286, sit: true, say: 'الامتحان قرب وأنا لسه بذاكر.' },
+          ],
+        },
+        class2: {
+          name: 'فصل ٢', w: 700, h: 420, floor: '#e6e6da', floor2: '#d7d7c7',
+          doors: [{ side: 's', at: 0.5, to: 'corr', label: 'الممر' }],
+          furn: [
+            { kind: 'shelf', x: 30, y: 26, w: 150, h: 110, id: 'u-c2shelf', box: 'pantry', label: 'افتح الرف', label2: 'رف الكتب', items: ['كتاب', 'كشكول', 'قلم'] },
+            { kind: 'table', x: 230, y: 24, w: 250, h: 28, say: 'السبورة: مسألة النهاردة في الرياضة، والحل على الورق.' },
+            { kind: 'chair', x: 150, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 250, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 350, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 150, y: 260, w: 34, h: 34 },
+            { kind: 'chair', x: 250, y: 260, w: 34, h: 34 },
+            { kind: 'chair', x: 350, y: 260, w: 34, h: 34 },
+            { kind: 'plant', x: 656, y: 30, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أ. هالة', job: 'مدرسة رياضة', x: 320, y: 78, say: 'المسألة على السبورة، واللي يخلص يرفع إيده.' },
+            { name: 'ياسمين', job: 'طالبة', x: 167, y: 196, sit: true, say: 'أنا بذاكر هنا كل يوم بعد المحاضرة.' },
+            { name: 'زياد', job: 'طالب', x: 267, y: 196, sit: true, say: 'الرياضة دي صعبة، محتاج حد يشرحلي تاني.' },
+          ],
+        },
+        lecture: {
+          name: 'المدرج', w: 820, h: 480, floor: '#e4dfd0', floor2: '#d5cfbd',
+          doors: [{ side: 's', at: 0.5, to: 'corr', label: 'الممر' }],
+          furn: [
+            { kind: 'table', x: 220, y: 24, w: 380, h: 30, say: 'شاشة المدرج: محاضرة عامة النهاردة الساعة عشرة.' },
+            { kind: 'chair', x: 140, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 240, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 340, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 440, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 540, y: 170, w: 34, h: 34 },
+            { kind: 'chair', x: 140, y: 270, w: 34, h: 34 },
+            { kind: 'chair', x: 240, y: 270, w: 34, h: 34 },
+            { kind: 'chair', x: 340, y: 270, w: 34, h: 34 },
+            { kind: 'chair', x: 440, y: 270, w: 34, h: 34 },
+            { kind: 'chair', x: 540, y: 270, w: 34, h: 34 },
+            { kind: 'plant', x: 776, y: 30, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'د. فؤاد', job: 'محاضر', x: 400, y: 90, say: 'المحاضرة عن تاريخ المدينة، والورق اللي في إيدكم فيه الملخص.' },
+            { name: 'منى', job: 'طالبة', x: 157, y: 196, sit: true, say: 'المدرج مليان النهاردة، المحاضرة شكلها مهمة.' },
+            { name: 'حسن', job: 'طالب', x: 357, y: 296, sit: true, say: 'أنا قاعد في الصف التاني، الأوضة هنا أحسن من الفصل.' },
+          ],
+        },
+        stairs: {
+          name: 'سلم الجامعة', w: 520, h: 420, floor: '#dedacd', floor2: '#cfcabb',
+          doors: [
+            { side: 's', at: 0.5, to: 'hall', label: 'الصالة' },
+            // the way up is at 0.85, not 0.5: the stair block fills the middle of the room, so a door at
+            // 0.5 opened onto the back of the stairs and nobody could climb
+            { side: 'n', at: 0.85, to: 'upper', label: 'الدور التاني' },
+          ],
+          furn: [
+            { kind: 'stair', x: 180, y: 40, w: 160, h: 200 },
+            { kind: 'plant', x: 40, y: 40, w: 34, h: 40 },
+            { kind: 'table', x: 40, y: 300, w: 120, h: 46, say: 'لوحة السلم: الدور الأرضي فيه الصالة والممر والمدرج، والدور التاني فيه قاعة المحاضرات.' },
+          ],
+          people: [
+            // the porter stood at 400,300 in the only lane up the east side of the stairs, and the way
+            // to the second floor was sealed behind him
+            { name: 'بواب الجامعة', job: 'عم فتحي', x: 200, y: 336, say: 'السلم ده بيطلع للدور التاني، خد بالك من الدرج.' },
+          ],
+        },
+        upper: {
+          name: 'دور تاني', w: 900, h: 240, floor: '#e5e0d2', floor2: '#d6d1c1',
+          doors: [
+            { side: 's', at: 0.5, to: 'stairs', label: 'السلم' },
+            { side: 'n', at: 0.4, to: 'class3', label: 'قاعة المحاضرات' },
+          ],
+          furn: [
+            { kind: 'bench', x: 560, y: 150, w: 180, h: 44 },
+            { kind: 'plant', x: 40, y: 40, w: 34, h: 40 },
+            { kind: 'table', x: 100, y: 34, w: 160, h: 52, say: 'إعلان: قاعة المحاضرات في آخر الدور التاني.' },
+          ],
+          people: [
+            { name: 'أستاذ شريف', job: 'دكتور', x: 620, y: 120, say: 'قاعة المحاضرات جوه، والمحاضرة بعد شوية.' },
+          ],
+        },
+        class3: {
+          name: 'قاعة المحاضرات', w: 760, h: 440, floor: '#e3ded0', floor2: '#d4cebc',
+          doors: [{ side: 's', at: 0.5, to: 'upper', label: 'الدور التاني' }],
+          furn: [
+            { kind: 'table', x: 200, y: 24, w: 360, h: 30, say: 'الشاشة: محاضرة عن تاريخ المدينة القديمة.' },
+            { kind: 'chair', x: 140, y: 180, w: 34, h: 34 },
+            { kind: 'chair', x: 240, y: 180, w: 34, h: 34 },
+            { kind: 'chair', x: 340, y: 180, w: 34, h: 34 },
+            { kind: 'chair', x: 440, y: 180, w: 34, h: 34 },
+            { kind: 'chair', x: 140, y: 280, w: 34, h: 34 },
+            { kind: 'chair', x: 240, y: 280, w: 34, h: 34 },
+            { kind: 'chair', x: 340, y: 280, w: 34, h: 34 },
+            { kind: 'chair', x: 440, y: 280, w: 34, h: 34 },
+            { kind: 'shelf', x: 620, y: 30, w: 110, h: 120, id: 'u-c3shelf', box: 'pantry', label: 'افتح الرف', label2: 'رف المراجع', items: ['كتاب', 'كتاب', 'دفتر'] },
+          ],
+          people: [
+            { name: 'د. ليلى', job: 'أستاذة', x: 380, y: 92, say: 'أهلاً بيك في القاعة، خد مكان وابدأ من الورق اللي على الرف.' },
+            { name: 'أمينة', job: 'طالبة', x: 157, y: 206, sit: true, say: 'القاعة دي أحسن مكان للمراجعة، هادية على طول.' },
+            { name: 'طارق', job: 'طالب', x: 357, y: 306, sit: true, say: 'أنا بسمع المحاضرة من هنا، الصوت واضح.' },
+          ],
+        },
+      },
+    },
   };
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 
@@ -1011,6 +1203,8 @@
       const el = actorEl({ id: 'rmp-' + bid + rid + p.x, name: p.name, job: p.job }, false);
       el.classList.add('rin');
       place(el, p.x, p.y);
+      // a student sitting in a lesson is a body in a chair, not a person standing behind one
+      if (p.sit) applyPose(el, 'sit', { x: p.x, y: p.y });
       els2.push(el);
       npcs.push({ el: el, x: p.x, y: p.y, r: 24 });
       targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: p.x, y: p.y + 40 });
@@ -1315,6 +1509,7 @@
   }
   const sqAllDone = () => SQ.steps.every((st) => QS[st.id] === 'done');
   function sqOffer() {
+    if (window.Quests && Quests.offer && Quests.offer(SQ.giver)) return true;
     if (QS[SQ.steps[0].id]) return false;
     QS[SQ.steps[0].id] = 'active'; saveQ(); drawQuestChip();
     const g = pedEl(SQ.giver);
@@ -1337,6 +1532,7 @@
     if (!g) return false;
     const st = sqStage();
     if (st && (INV[st.need] || 0) > 0) {
+      if (window.Quests && Quests.progress && Quests.progress(st.id, { act: 'hand-in', item: st.need })) return true;
       INV[st.need]--; if (INV[st.need] <= 0) delete INV[st.need];
       INV[st.reward] = (INV[st.reward] || 0) + 1;
       saveInv(); drawBag();
@@ -2076,6 +2272,7 @@
     actBtn2.onclick = () => {
       if (actBtn2.dataset.want === 'door' && doorNear) { enterBuilding(doorNear.id); return; }
       const f = talkNear; if (!f || !me) return;
+      if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return;
       if (talkToGiver(f.id)) return;
       const te = document.querySelector('[data-rid="' + f.id + '"]');
       if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
@@ -2155,7 +2352,7 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
-      if (f.kind === 'talk') { if (talkToGiver(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'talk') { if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; if (talkToGiver(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
@@ -2450,6 +2647,9 @@
     dt = Math.min(Math.max(dt, 0.001), 0.05);
     trainTick(nowMs);
     liveTick(nowMs);
+    // the animation layer and the character layer advance here, on the same clock as everything else
+    if (window.Actors) Actors.tick(nowMs);
+    if (window.NPC) NPC.tick(dt);
     if (TR.on) {
       const st0 = trainState(nowMs);
       pos.x = 2484; pos.y = st0.y + 60;
@@ -2503,7 +2703,10 @@
         // a shelf or a drawer he has walked up to beats the person standing beside it: otherwise the one
         // button offered «اتكلم» while he was facing the biscuit shelf, and the shop read as having one
         // unit you can open and three you cannot.
-        const isBox = f.kind === 'drawer' || f.kind === 'cupboard';
+        const isBox = f.kind === 'drawer' || f.kind === 'cupboard' || f.kind === 'take';
+        // a thing lying on the floor he is standing on gets the same arm as a drawer. It used to get none,
+        // so a bottle put down beside a shop's door lost the button to «اطلع للمدينة» and the player lost
+        // the thing he had just put there
         const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
         // talking starts further out than touching: at 0.78 an 80px reach meant walking into someone's
         // chest before the button offered a conversation
@@ -2517,6 +2720,7 @@
         const lim = f.kind === 'talk' ? 132
           : (f.kind === 'leave' || f.kind === 'door') ? 95
           : (f.kind === 'drawer' || f.kind === 'cupboard') ? (inRoomNow ? 175 : 95)
+          : f.kind === 'take' ? 110
           : (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70)
           : 95;
         if (d >= lim || d >= bd) continue;
@@ -2694,9 +2898,26 @@
   // what the player is carrying) and told that anything not on that list is something it does not know.
   // The doorman invented opening hours that do not exist, and the playtester believed them.
   const FURN_AR = { counter: 'كاشير', shelf: 'رف', fridge: 'تلاجة', crate: 'كرتونة', table: 'ترابيزة', desk: 'مكتب', bed: 'سرير', oven: 'فرن', machine: 'ماكينة', board: 'لوحة' };
+  // the office is painted on the street plan, so as far as the scene knows a guard at his desk is out in
+  // the street. The plan carries its own room names; a person standing in a named room reports that name.
+  function streetPlaceAt(x, y) {
+    const W = (typeof WORLD !== 'undefined' && WORLD) ? WORLD : null;
+    const L = (typeof LABELS !== 'undefined' && Array.isArray(LABELS)) ? LABELS : [];
+    if (!W || !L.length) return null;
+    if (x < 0 || y < 0 || x > W.W || y > W.H) return null; // outside the office plan: the street
+    let best = null, bd = 1e9;
+    for (const row of L) {
+      const d = Math.hypot(row[1] - x, row[2] - y);
+      if (d < bd) { bd = d; best = row[0]; }
+    }
+    return bd <= 320 ? best : null;
+  }
   function aiPlaceName() {
     const sc = activeScene();
-    if (sc.kind === 'city') return 'الشارع';
+    if (sc.kind === 'city') {
+      const at = pos ? streetPlaceAt(pos.x, pos.y) : null;
+      return at || 'الشارع';
+    }
     const b = BUILDINGS[sc.bid], rm = b && b.rooms[sc.rid];
     return (b ? b.name : '') + (rm ? ' - ' + rm.name : '');
   }
@@ -2710,6 +2931,8 @@
       out.buildings.push(bb.name + ': ' + Object.keys(bb.rooms).map((k) => bb.rooms[k].name).join('، '));
     }
     if (b) out.where = b.name + ' - ' + (rm ? rm.name : '');
+    // a person inside the office's own plan is in a room that has a name, not «الشارع بره المباني»
+    if (!b && sp) { const at = streetPlaceAt(sp.x, sp.y); if (at) out.where = at; }
     if (sc.kind === 'city') {
       // Who is actually standing on this street, by name and job, the way the shelves are listed. Three
       // characters in a row told a player the street was empty while five people were on it, and «there is
@@ -2978,14 +3201,32 @@
     if (window.Props && window.Props.openContainer) return window.Props.openContainer(f);
     return null;
   };
-
+  if (window.NPC) window.NPC.use({
+    // who is standing where, for the character layer to reason about
+    here: () => PEDS.map((q) => ({ id: 'ped-' + q.name, name: q.name, x: q.x, y: q.y })),
+    // what the city already says when you talk to someone, as the floor the layer can improve on
+    say: (id, line) => { const el = document.querySelector('[data-rid="' + id + '"]'); if (el && line) bubble(el, line, 5000); return !!el; },
+  });
+  if (window.Quests) window.Quests.use({
+    // the hand-written chain that exists today, as the state the quest layer can read and replace
+    state: () => Object.assign({}, QS),
+    stage: () => { const st = sqStage(); return st ? st.id : null; },
+  });
+  if (window.Quests && window.Quests.city) window.Quests.city({
+    // the bag is this closure's own. A quest that hands a bottle over has to take it out of his hand,
+    // so the layer gets the bag to write as well as to read, and both mouths to speak with
+    bag: () => Object.assign({}, INV),
+    setBag: (inv) => { for (const k of Object.keys(INV)) delete INV[k]; Object.assign(INV, inv || {}); saveInv(); drawBag(); },
+    say: (id, text, ms) => { const el = document.querySelector('[data-rid="' + id + '"]'); if (el) { bubbleHold.set(id, Date.now() + (ms || 5200)); bubble(el, text, ms || 5200); } },
+    bubbleMe: (text, ms) => { const el = els.get('me'); if (el) bubble(el, text, ms || 3200); },
+  });
   // the collision world, so anything the object layer moves can ask instead of copying it
   window.WorldAPI = {
     solids: () => wallsAll(),
     at: (x, y) => hits(x, y),
   };
 
-  window.__room = { build: BUILD, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {

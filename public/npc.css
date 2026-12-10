@@ -1,0 +1,4 @@
+/* npc.css - the character layer's own stylesheet.
+ * Owner: the character layer. Routine states, reaction beats and anything the layer draws on a
+ * character live here. Nothing in this file may be needed by a building. */
+.rin[data-npc-state], .wlk[data-npc-state] { /* routine state, e.g. working, waiting, heading home */ }

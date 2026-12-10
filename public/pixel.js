@@ -953,6 +953,9 @@ function drawScene(cv, sheet, sheet2) {
   R(4090, 700, 56, 150, C.out); R(4096, 706, 44, 138, '#a9b3ae'); R(4096, 760, 44, 6, '#8f9694'); R(4134, 762, 6, 14, '#5b5f5e');
   // entrance: a mat, a sign and a step
   R(2688, 556, 24, 148, C.out2); R(2692, 562, 16, 136, '#8a6b4f');
+  // the door you actually go in through: the building has had a painted entrance since it was drawn,
+  // and no prompt on it, so the university was the one place on the map you could not enter
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'university', name: 'جامعة النور', x: 2700, y: 630 });
   R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
 
   // ---------- the park, north of the university: wide, with a pond and places to sit ----------
