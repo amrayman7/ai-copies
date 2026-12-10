@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13g';
+  const BUILD = '2026-12-13h';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -659,19 +659,21 @@
       name: 'كشك عم سيد', start: 'shop',
       rooms: {
         shop: {
-          name: 'الكشك من جوه', w: 300, h: 220, floor: '#e9e0cd', floor2: '#dcd0b6',
+          // 560x260 is the room shape that a phone frame shows whole at 1.5x: the aspect matches the
+          // viewport, so cover crops nothing and every fixture stays inside the frame from the doorway.
+          name: 'الكشك من جوه', w: 560, h: 260, floor: '#e9e0cd', floor2: '#dcd0b6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 24, y: 22, w: 180, h: 84, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 216, y: 18, w: 70, h: 96, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
-            { kind: 'fridge', x: 220, y: 126, w: 62, h: 82, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'crate', x: 30, y: 140, w: 56, h: 50, say: 'كراتين اللبان اللي وصلت النهاردة.' },
-            { kind: 'chair', x: 130, y: 132, w: 36, h: 36 },
-            { kind: 'plant', x: 10, y: 108, w: 34, h: 40 },
+            { kind: 'counter', x: 40, y: 48, w: 210, h: 86, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 280, y: 44, w: 96, h: 112, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
+            { kind: 'fridge', x: 470, y: 50, w: 68, h: 104, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'crate', x: 52, y: 196, w: 58, h: 52, say: 'كراتين اللبان اللي وصلت النهاردة.' },
+            { kind: 'chair', x: 340, y: 186, w: 38, h: 38 },
+            { kind: 'plant', x: 12, y: 182, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم سيد', job: 'صاحب الكشك', x: 96, y: 118, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
-            { name: 'سلمى', job: 'زبونة', x: 250, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+            { name: 'عم سيد', job: 'صاحب الكشك', x: 140, y: 156, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
+            { name: 'سلمى', job: 'زبونة', x: 432, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
           ],
         },
       },
@@ -781,13 +783,13 @@
     const sign = document.createElement('span');
     sign.className = 'rlabel rsign';
     sign.textContent = r.name;
-    sign.style.cssText = 'left:' + (r.w / 2 - 60) + 'px;top:-62px;z-index:4000';
+    sign.style.cssText = 'left:' + (r.w / 2 - 60) + 'px;top:2px;z-index:4000';
     return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: () => targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
   }
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign), .rsign-city, .desk');
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .wlk.rped, .rlabel:not(.rsign), .rsign-city, .desk');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
@@ -1119,6 +1121,140 @@
     if (!text) { b.hidden = true; return; }
     b.hidden = false; b.textContent = text;
     clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms || 4200);
+  }
+
+  // ---------- the street has people on it ----------
+  // They walk the pavement, stop at shop doors, cross at the crossing and wait outside the shop.
+  // The route comes from a coarse grid built out of the same walls the player collides with, so a
+  // pedestrian never walks through a wall; a person in the way stops them rather than being walked over.
+  const PEDS = [];
+  const PG = { x0: -960, y0: 1060, cell: 32, cols: 0, rows: 0, ok: null };
+  function pedFree(x, y) {
+    for (const w of wallsAll()) {
+      const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy < 200) return false;
+    }
+    return true;
+  }
+  function buildPedGrid() {
+    PG.cols = Math.ceil((1420 - PG.x0) / PG.cell); PG.rows = Math.ceil((1900 - PG.y0) / PG.cell);
+    PG.ok = new Uint8Array(PG.cols * PG.rows);
+    for (let r = 0; r < PG.rows; r++) for (let c = 0; c < PG.cols; c++)
+      PG.ok[r * PG.cols + c] = pedFree(PG.x0 + c * PG.cell + PG.cell / 2, PG.y0 + r * PG.cell + PG.cell / 2) ? 1 : 0;
+  }
+  function pedPath(x, y, tx, ty) {
+    if (!PG.ok) buildPedGrid();
+    const idx = (c, r) => r * PG.cols + c, inside = (c, r) => c >= 0 && r >= 0 && c < PG.cols && r < PG.rows;
+    const snap = (c, r) => {
+      if (inside(c, r) && PG.ok[idx(c, r)]) return [c, r];
+      for (let d = 1; d < 7; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++)
+        if (inside(c + a, r + b) && PG.ok[idx(c + a, r + b)]) return [c + a, r + b];
+      return null;
+    };
+    const s0 = snap(Math.floor((x - PG.x0) / PG.cell), Math.floor((y - PG.y0) / PG.cell));
+    const e0 = snap(Math.floor((tx - PG.x0) / PG.cell), Math.floor((ty - PG.y0) / PG.cell));
+    if (!s0 || !e0) return null;
+    const prev = new Int32Array(PG.cols * PG.rows).fill(-1);
+    const start = idx(s0[0], s0[1]), goal = idx(e0[0], e0[1]);
+    const q = [start]; prev[start] = start;
+    for (let h = 0; h < q.length && h < 24000; h++) {
+      const cur = q[h]; if (cur === goal) break;
+      const cc = cur % PG.cols, rr = (cur - cc) / PG.cols;
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = cc + dc, nr = rr + dr;
+        if (!inside(nc, nr)) continue;
+        const ni = idx(nc, nr);
+        if (prev[ni] !== -1 || !PG.ok[ni]) continue;
+        prev[ni] = cur; q.push(ni);
+      }
+    }
+    if (prev[goal] === -1) return null;
+    const path = []; let cur = goal;
+    while (cur !== prev[cur] && path.length < 400) {
+      const cc = cur % PG.cols, rr = (cur - cc) / PG.cols;
+      path.push({ x: PG.x0 + cc * PG.cell + PG.cell / 2, y: PG.y0 + rr * PG.cell + PG.cell / 2 });
+      cur = prev[cur];
+    }
+    path.reverse(); return path;
+  }
+  // places people actually go: the doors on this street, the crossing, the office, both ends of the walk
+  const PED_SPOTS = [
+    { x: 322, y: 1634 }, { x: 646, y: 1684 }, { x: -135, y: 1634 }, { x: -395, y: 1634 },
+    { x: -655, y: 1634 }, { x: 235, y: 1560 }, { x: 235, y: 1300 }, { x: 230, y: 1150 },
+    { x: 900, y: 1600 }, { x: -820, y: 1600 }, { x: 60, y: 1200 }, { x: 520, y: 1180 },
+  ];
+  const PED_CAST = [
+    { name: 'حسن', job: 'عامل نظافة', speed: 30 },
+    { name: 'منى', job: 'رايحة الشغل', speed: 46 },
+    { name: 'سعيد', job: 'سواق', speed: 40 },
+    { name: 'نادية', job: 'زبونة', speed: 44 },
+    { name: 'عبده', job: 'عيل البلد', speed: 58 },
+    { name: 'سمير', job: 'ماشي مع مراته', speed: 38 },
+    { name: 'هانم', job: 'مرات سمير', speed: 38, follow: 'سمير' },
+    { name: 'فؤاد', job: 'واقف قدام السوق', speed: 30, stand: { x: 360, y: 1620 } },
+  ];
+  function pedLeg(p) {
+    let spot;
+    if (p.stand) spot = p.stand;
+    else if (p.follow) {
+      const lead = PEDS.find((q) => q.name === p.follow);
+      spot = lead ? { x: lead.x + 26, y: lead.y + 18 } : PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
+    } else {
+      let tries = 0;
+      do { spot = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)]; tries++; }
+      while (tries < 8 && Math.hypot(spot.x - p.x, spot.y - p.y) < 150);
+      p.goal = spot;
+    }
+    // a spot the grid cannot reach must not leave someone standing there for ever: try another
+    let path = pedPath(p.x, p.y, spot.x, spot.y);
+    for (let k = 0; !path && k < 6; k++) {
+      const alt = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
+      path = pedPath(p.x, p.y, alt.x, alt.y);
+    }
+    p.path = path || [];
+    p.pause = path ? 0 : 1.2; p.waiting = false;   // set off straight away; the wait belongs at the end
+  }
+  function initPeds() {
+    if (PEDS.length) return;
+    for (const c of PED_CAST) {
+      const el = actorEl({ id: 'ped-' + c.name, name: c.name, job: c.job }, false);
+      el.classList.add('rped');
+      const p = { name: c.name, job: c.job, el: el, si: sprIdx(c.name), speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
+      const spot = c.stand || PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
+      p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
+      PEDS.push(p);
+    }
+  }
+  function tickPeds(dt) {
+    if (!inCity()) return;
+    initPeds();
+    const nowP = performance.now();
+    for (const p of PEDS) {
+      if (p.pause > 0) { p.pause -= dt; if (p.pause <= 0) pedLeg(p); continue; }
+      const tgt = p.path[0];
+      if (!tgt) {
+        if (!p.waiting) { p.waiting = true; p.pause = p.stand ? 6 : 1.5 + Math.random() * 4; }
+        continue;
+      }
+      const dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy);
+      if (d < 8) { p.path.shift(); continue; }
+      const stepD = Math.min(p.speed * dt, d);
+      const nx = p.x + (dx / d) * stepD, ny = p.y + (dy / d) * stepD;
+      let blocked = false;
+      for (const q of PEDS) if (q !== p && Math.abs(q.x - nx) < 22 && Math.abs(q.y - ny) < 22) { blocked = true; break; }
+      if (!blocked) for (const [, el2] of els) { if (el2 === p.el || el2.hidden) continue; }
+      if (blocked || !pedFree(nx, ny)) {
+        p.stuck += dt;
+        if (p.stuck > 2.5) { p.stuck = 0; pedLeg(p); } else p.pause = 0.35;
+        continue;
+      }
+      p.x = nx; p.y = ny; p.stuck = 0;
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      const spr = p.el.querySelector('.spr');
+      if (spr) spr.style.backgroundPosition = sprPos(p.si, dir, [0, 1, 0, 2][Math.floor(nowP / 150) % 4]);
+      place(p.el, p.x, p.y);
+    }
   }
 
   // ---------- header: no AI-copies chrome, no duplicate title ----------
@@ -1683,6 +1819,7 @@
         fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
       }
     }
+    tickPeds(dt);
     CARS.forEach((c, i) => { if (i !== carI) placeCar(i, c.x, c.y); });
     if (carI >= 0) placeCar(carI, pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
