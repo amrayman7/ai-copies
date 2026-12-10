@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-32';
+  const BUILD = '2026-12-13-33';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1433,6 +1433,16 @@
       const shownNow = !el2.classList.contains('nopl');
       const lim = shownNow ? 178 : 150;
       el2.classList.toggle('nopl', !(i < 2 && near[i].d < lim));
+    }
+    // a person mostly off the top of the glass is a man cut in half, and the camera here is tight enough
+    // that it reads as a mistake rather than as the edge of the view: fade him out as he leaves
+    for (const el of document.querySelectorAll('.wlk.amb')) {
+      if (el.classList.contains('me') || el.hidden) continue;
+      const rb = el.getBoundingClientRect();
+      if (rb.width < 2) continue;
+      const vis = Math.max(0, Math.min(1, (rb.bottom - 10) / (rb.height * 0.5)));
+      if (vis < 0.98) el.style.opacity = String(Math.max(0.12, vis).toFixed(2));
+      else if (el.style.opacity) el.style.opacity = '';
     }
     // two plates that land on each other read as one unreadable smear, so the nearer keeps the spot
     const kept = [];

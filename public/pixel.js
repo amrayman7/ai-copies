@@ -6,7 +6,7 @@ const EXT = { x: -1500, y: -980, w: 5960, h: 2974 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
-  capL: '#f0dfbe', cap: '#d9c09a', capD: '#c2a67e', face: '#a98763', faceL: '#bd9a74', faceD: '#7d6045', shade: 'rgba(60,40,20,.20)',
+  capL: '#f0dfbe', cap: '#d9c09a', capD: '#c2a67e', face: '#a98763', faceL: '#bd9a74', faceD: '#7d6045', shade: 'rgba(34,40,58,.26)',
   wood: '#dcbd8c', woodL: '#cfae7b', tile: '#ebe3d3', tileD: '#ddd3bf', teal: '#d3e4e0', tealD: '#b9d2cd', check: '#f1e8d4', checkD: '#e0cfae',
   grass: '#8fbd74', grassD: '#7aa862', walk: '#e6d6b2', walkD: '#c7b189', road: '#454d57', line: '#ece3c6',
   plant: '#5f9a63', plantD: '#42724a', plantL: '#7fb67f', pot: '#bf7a58', potD: '#96593d',
@@ -85,8 +85,8 @@ function drawScene(cv, sheet, sheet2) {
   const kerb = (x, y, w, drops) => {
     R(x, y, w, 4, '#d3cbba');
     R(x, y + 4, w, 8, '#8a8371');
-    R(x, y + (drops ? 12 : -8), w, 8, 'rgba(26,20,12,.34)');
-    R(x, y + (drops ? 12 : -8), w, 2, 'rgba(26,20,12,.20)');
+    R(x, y + (drops ? 12 : -8), w, 8, 'rgba(30,36,54,.36)');
+    R(x, y + (drops ? 12 : -8), w, 2, 'rgba(24,28,44,.24)');
     for (let i = 0; i < w; i += 30) R(x + i, y, 2, 12, 'rgba(48,40,28,.30)');
   };
   // paving stones: seams every six of them, a chipped corner here and there, and wear where feet go
@@ -99,7 +99,7 @@ function drawScene(cv, sheet, sheet2) {
     }
     for (let i = 0; i < 4; i++) {                                   // stains that have been there a while
       const px2 = x + Math.floor(r2() * (w - 40)), py2 = y + Math.floor(r2() * (h - 20));
-      R(px2, py2, 44 + Math.floor(r2() * 50), 16 + Math.floor(r2() * 14), 'rgba(104,86,58,.12)');
+      R(px2, py2, 44 + Math.floor(r2() * 50), 16 + Math.floor(r2() * 14), 'rgba(96,88,70,.13)');
     }
     // paving laid in running bond: a joint line every 24 world px and the vertical joints offset by half
     // a stone on alternate rows, so the ground reads as stones laid by hand instead of a grid of squares
@@ -123,12 +123,12 @@ function drawScene(cv, sheet, sheet2) {
     const gx = EXT.x + Math.floor(g2() * EXT.w), gy = 1194 + SY + Math.floor(g2() * 210);
     R(gx, gy, 2, 1, g2() > 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.07)');
   }
-  R(EXT.x, 1246 + SY, EXT.w, 22, 'rgba(30,26,22,.10)');            // wheel bands, darker than the rest
-  R(EXT.x, 1352 + SY, EXT.w, 22, 'rgba(30,26,22,.10)');
+  R(EXT.x, 1246 + SY, EXT.w, 22, 'rgba(26,30,46,.16)');            // wheel bands, darker and cooler
+  R(EXT.x, 1352 + SY, EXT.w, 22, 'rgba(26,30,46,.16)');
   R(980, 1300 + SY, 96, 40, 'rgba(40,36,32,.14)'); R(980, 1300 + SY, 96, 2, 'rgba(255,255,255,.07)');  // a patch
   R(1460, 1218 + SY, 44, 24, 'rgba(20,18,16,.35)');                // a drain
   for (let i = 0; i < 4; i++) R(1464, 1222 + i * 5 + SY, 36, 2, 'rgba(160,168,172,.55)');
-  R(560, 1382 + SY, 30, 16, 'rgba(24,20,18,.22)');                 // an oil stain by the kerb
+  R(560, 1382 + SY, 30, 16, 'rgba(18,20,30,.30)');                 // an oil stain by the kerb
   // shadows fall one way, south-east, so the light has a direction it keeps everywhere
   R(-72, 1106, 2244, 4, 'rgba(60,44,26,.10)');
   for (const [sx2, sy2, sw2] of [[-280, 300, 240], [1660, 1214, 220], [-64, 60, 2244]]) R(sx2 + 20, sy2 + sw2 ? sy2 + 14 : sy2, sw2, 10, 'rgba(50,38,22,.08)');
@@ -888,6 +888,12 @@ function drawScene(cv, sheet, sheet2) {
   R(DX0 - 26, DY - 104, DX1 - DX0 + 52, 96, 'rgba(255,240,200,.10)');
   R(DX0 - 10, DY - 92, DX1 - DX0 + 20, 84, 'rgba(255,240,200,.14)');
   R(DX0 + 2, DY - 80, DX1 - DX0 - 4, 72, 'rgba(255,244,214,.20)');
+  // an awning over the doorway, with the shade it throws on the wall under it
+  R(DX0 - 34, DY - 62, DX1 - DX0 + 68, 8, 'rgba(30,36,54,.24)');
+  R(DX0 - 34, DY - 76, DX1 - DX0 + 68, 16, '#a35f4d');
+  R(DX0 - 34, DY - 76, DX1 - DX0 + 68, 5, '#bd7a66');
+  for (let i = 0; i < 7; i++) R(DX0 - 30 + i * 26, DY - 71, 13, 11, 'rgba(255,255,255,.14)');
+  R(DX0 - 34, DY - 60, DX1 - DX0 + 68, 3, '#7e4636');
   // a mat, so the last step is a floor you recognise
   R(DX0 + 14, DY - 74, DX1 - DX0 - 28, 58, '#7d4a33');
   R(DX0 + 20, DY - 68, DX1 - DX0 - 40, 46, '#a4694a');

@@ -294,7 +294,8 @@ body.lock .maphint{opacity:0}
 /* ordinary staff read differently from the AI copies */
 .wlk.amb .wnm{background:rgba(246,242,233,.94);border:1px dashed #b9ac93;color:#6b5b43;font-weight:600;font-size:12.5px;line-height:20px;padding:0 8px;display:flex;gap:5px;align-items:center;border-radius:99px}
 .wlk.amb .wnm .tag{font-size:10px;line-height:14px;color:#7d6c52;background:#e7dfcd;border-radius:6px;padding:0 4px}
-.wlk.amb .spr{filter:drop-shadow(0 4px 0 rgba(60,45,30,.18)) saturate(.92)}
+.wlk.amb .spr{filter:drop-shadow(0 4px 0 rgba(60,45,30,.18)) drop-shadow(0 0 1.5px rgba(26,22,18,.65)) saturate(.92)}
+.wlk.me .spr{filter:drop-shadow(0 0 2px rgba(22,18,14,.75))}
 
 /* ---- settings: Gemini key card ---- */
 .pill.on{background:#e4efe6;color:#2f5c3a;border-color:#bcd8c2}
