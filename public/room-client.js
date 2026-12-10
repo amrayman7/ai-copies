@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-61';
+  const BUILD = '2026-12-13-62';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2052,13 +2052,31 @@
     rescue.className = 'rescue'; rescue.type = 'button'; rescue.textContent = '⌂';
     rescue.setAttribute('aria-label', 'رجعني للبداية');
     document.body.append(rescue);
-    rescue.onclick = () => {
-      if (activeScene().kind === 'room') { popScene(); return; }
+    const toStart = () => {
       pos.x = SPAWN.x; pos.y = SPAWN.y; POSE.sit = null;
       const eR = els.get('me');
       if (eR) { place(eR, pos.x, pos.y); applyPose(eR, 'stand'); }
       centerCam(pos.x, pos.y);
       bubble(eR || els.get('me'), 'رجعت للبداية.', 2500);
+    };
+    // a brush of the thumb is not a press: it has to be held for a moment, so nothing fires while he is
+    // dragging the joystick or reaching past the corner of the screen
+    let resDown = 0;
+    rescue.addEventListener('pointerdown', () => { resDown = performance.now(); });
+    rescue.addEventListener('pointercancel', () => { resDown = 0; });
+    rescue.onclick = () => {
+      const held = resDown ? performance.now() - resDown : 999;
+      resDown = 0;
+      if (held < 110) return;
+      if (activeScene().kind === 'room') {
+        popScene();
+        // never land in a pocket: if the street spot he left from is one, the start is the answer
+        if (pocketExit()) toStart();
+        return;
+      }
+      toStart();
+      // the start itself must be open ground, and if the map ever moves under it, keep him out of a pocket
+      if (pocketExit()) { const f = freeNear(pos.x, pos.y, 600); if (f) { pos.x = f.x; pos.y = f.y; const e2 = els.get('me'); if (e2) place(e2, pos.x, pos.y); centerCam(pos.x, pos.y); } }
     };
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
