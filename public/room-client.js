@@ -1789,6 +1789,12 @@
         POSE.prop = prop; POSE.propUntil = performance.now() + 6000;
         applyPose(els.get('me'), 'prop', { prop, ms: 6000 });
         rtPub('act', { id: me.id, kind: 'prop', prop, ms: 6000 });
+        if (f.kind === 'print') {
+          // a paper that shows on his body and not in his bag is a lie the player will catch
+          INV['ورقة'] = (INV['ورقة'] || 0) + 1;
+          saveInv(); drawBag();
+          bubble(els.get('me'), 'الورقة طلعت. بقت في اللي معاك.', 3400);
+        }
         if (f.kind === 'water') {
           POSE.sips = (POSE.sips || 0) + 1;
           const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -2060,7 +2066,8 @@
       for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
         // a door out of the room wins over whatever furniture happens to sit beside the doorway
         const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : 0);
-        if (d >= 95 || d >= bd) continue;
+        const lim = (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? 70 : 95;
+        if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
       }
@@ -2085,7 +2092,8 @@
       }
       if (sceneHas('doors')) for (const d of (window.ART_DOORS || [])) {
         const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
-        if (dd < 150 && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
+        // a door answers from its own doorstep, and it says whose door it is
+        if (dd < 95 && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
       }
       const tst = trainState(nowMs);
       if (!sceneHas('train')) { /* this scene owns no train */ }
@@ -2104,8 +2112,10 @@
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
-      const want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
-      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[want] || ICON_DRAWER) + '</span><span>' + want + '</span>'; } }
+      let want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
+      let iconKey = want;
+      if (best && best.kind === 'enter' && best.name) { want = 'ادخل ' + best.name; iconKey = 'ادخل'; }
+      if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[iconKey] || ICON_DRAWER) + '</span><span>' + want + '</span>'; } }
       else if (!actBtn.hidden) actBtn.hidden = true;
     }
     if (POSE.prop && performance.now() > POSE.propUntil) POSE.prop = null;
