@@ -6,3 +6,8 @@
 /* a soft shadow under something lying on the ground */
 .prop::after { content: ''; position: absolute; left: 10%; right: 10%; bottom: -3px; height: 5px; border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(28,18,10,.35) 0%, rgba(28,18,10,0) 75%); pointer-events: none; }
+/* the word over the scorer's head, for the second and a half after it goes in */
+.goalcheer { position: absolute; left: 0; top: 0; pointer-events: none; font: 900 26px/1 'Cairo', system-ui, sans-serif;
+  color: #fff; text-shadow: 0 2px 0 #1d5c2a, 2px 0 0 #1d5c2a, -2px 0 0 #1d5c2a, 0 -2px 0 #1d5c2a, 0 6px 10px rgba(0,0,0,.35);
+  animation: goalpop 1.6s ease-out forwards; }
+@keyframes goalpop { 0% { opacity: 0; margin-top: 8px; } 18% { opacity: 1; margin-top: 0; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -18px; } }

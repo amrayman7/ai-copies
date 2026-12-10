@@ -289,7 +289,7 @@
     el.className = 'prop ball'; el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
     el.append(cv);
     (opts.layer || layerFor()).append(el);
-    const b = { id: id, x: x, y: y, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, el: el, g: cv.getContext('2d'), cv: cv, goal: opts.goal || null, onGoal: opts.onGoal || null, scored: false };
+    const b = { id: id, x: x, y: y, home: { x: x, y: y }, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, el: el, g: cv.getContext('2d'), cv: cv, goal: opts.goal || null, onGoal: opts.onGoal || null, scored: false };
     BALLS.set(id, b);
     paintBall(b);
     return id;
@@ -369,12 +369,40 @@
         if (b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h) {
           b.scored = true; sfx('goal');
           b.vx *= 0.25; b.vy *= 0.25;
+          cheer(b);
           if (b.onGoal) b.onGoal(b.id);
         }
       }
       paintBall(b);
     }
   }
+  // a goal has to land on somebody: the nearest figure throws his arms up and the word goes over his head,
+  // then the ball goes back to the spot so the next walk into it is a fresh kick and not a ball in the net
+  function cheer(b) {
+    let best = null, bd = 1e9;
+    for (const el of document.querySelectorAll('.wlk')) {
+      const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || '');
+      if (!m) continue;
+      const d = Math.hypot(b.x - (+m[1] + 48), b.y - (+m[2] + 96));
+      if (d < bd) { bd = d; best = el; }
+    }
+    const at = best || null;
+    if (at && window.Actors && window.Actors.pose) window.Actors.pose(at, 'gesture');
+    const pop = document.createElement('div');
+    pop.className = 'goalcheer';
+    pop.textContent = 'جول!';
+    const x = at ? (parseFloat((/\((-?[\d.]+)px/.exec(at.style.transform) || [0, 0])[1]) + 48) : b.x;
+    const y = at ? (parseFloat((/,\s*(-?[\d.]+)px/.exec(at.style.transform) || [0, 0])[1]) + 96) : b.y;
+    pop.style.transform = 'translate3d(' + Math.round(x - 30) + 'px,' + Math.round(y - 130) + 'px,0)';
+    pop.style.zIndex = Math.round(y) + 9000;
+    (layerFor() || document.body).append(pop);
+    setTimeout(() => pop.remove(), 1600);
+    setTimeout(() => {
+      if (at && window.Actors && window.Actors.pose) window.Actors.pose(at, 'idle');
+      if (b.home) { b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0; b.spin = 0; b.scored = false; paintBall(b); }
+    }, 1800);
+  }
+
   // ---- the pitch: lines, a goal with a net, drawn on the ground where it stands ----
   function pitch(rect, opts) {
     opts = opts || {};
@@ -400,8 +428,61 @@
     for (let y = gy; y < gy + gh; y += 3) { g.beginPath(); g.moveTo(1, y); g.lineTo(1 + gw, y); g.stroke(); }
     el.append(cv);
     (opts.layer || layerFor()).append(el);
-    return { x: rect.x + ART, y: rect.y + gy * ART, w: gw * ART, h: gh * ART, el: el };
+    const goal = { x: rect.x + ART, y: rect.y + gy * ART, w: gw * ART, h: gh * ART, el: el };
+    goalFrame(goal, opts.layer);
+    // the net: a fine grid across the mouth, standing behind the posts
+    const nw = Math.max(4, Math.round(goal.w / ART)), nh = Math.max(4, Math.round(goal.h / ART));
+    const net = document.createElement('canvas');
+    net.width = nw * ART; net.height = nh * ART;
+    net.style.cssText = 'display:block;width:' + (nw * ART) + 'px;height:' + (nh * ART) + 'px;image-rendering:pixelated;';
+    const ng = net.getContext('2d');
+    ng.strokeStyle = 'rgba(255,255,255,.55)'; ng.lineWidth = 1;
+    for (let x = 0; x <= net.width; x += 7) { ng.beginPath(); ng.moveTo(x + .5, 0); ng.lineTo(x + .5, net.height); ng.stroke(); }
+    for (let y = 0; y <= net.height; y += 7) { ng.beginPath(); ng.moveTo(0, y + .5); ng.lineTo(net.width, y + .5); ng.stroke(); }
+    const ne = document.createElement('div');
+    ne.className = 'prop goalnet';
+    ne.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    ne.style.transform = 'translate3d(' + Math.round(goal.x) + 'px,' + Math.round(goal.y) + 'px,0)';
+    ne.style.zIndex = Math.round(goal.y) + 2;
+    ne.append(net);
+    (opts.layer || layerFor() || document.body).append(ne);
+    return goal;
   }
+  // two posts and a crossbar at the mouth of the goal box, so it reads as a goal and not a rectangle
+  function goalFrame(g, layer) {
+    const mouth = g.x + g.w;
+    const PH = 9, PW = 3, BAR = 54;
+    for (const gy of [g.y, g.y + g.h]) {
+      const cv = document.createElement('canvas');
+      cv.width = PW * ART; cv.height = PH * ART;
+      cv.style.cssText = 'display:block;width:' + (PW * ART) + 'px;height:' + (PH * ART) + 'px;image-rendering:pixelated;';
+      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+      c.fillStyle = '#f7f2e8'; c.fillRect(0, 0, cv.width, cv.height);
+      c.fillStyle = 'rgba(60,52,40,.55)'; c.fillRect(cv.width - ART, 0, ART, cv.height);
+      c.fillStyle = 'rgba(60,52,40,.35)'; c.fillRect(0, cv.height - 6, cv.width, 6);
+      const el = document.createElement('div');
+      el.className = 'prop goalpost';
+      el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+      el.style.transform = 'translate3d(' + Math.round(mouth - PW * ART / 2) + 'px,' + Math.round(gy - PH * ART + 6) + 'px,0)';
+      el.style.zIndex = Math.round(gy) + 1;
+      el.append(cv);
+      (layer || layerFor() || document.body).append(el);
+    }
+    const bar = document.createElement('canvas');
+    const bw = Math.max(2, Math.round(g.h / ART));
+    bar.width = 1 * ART; bar.height = bw * ART;
+    bar.style.cssText = 'display:block;width:' + ART + 'px;height:' + (bw * ART) + 'px;image-rendering:pixelated;';
+    const bc = bar.getContext('2d'); bc.fillStyle = 'rgba(247,242,232,.96)'; bc.fillRect(0, 0, bar.width, bar.height);
+    bc.fillStyle = 'rgba(60,52,40,.45)'; bc.fillRect(bar.width - ART, 0, ART, bar.height);
+    const be = document.createElement('div');
+    be.className = 'prop goalbar';
+    be.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    be.style.transform = 'translate3d(' + Math.round(mouth - ART / 2) + 'px,' + Math.round(g.y - BAR + 6) + 'px,0)';
+    be.style.zIndex = Math.round(g.y) + 1;
+    be.append(bar);
+    (layer || layerFor() || document.body).append(be);
+  }
+
   // ---- an NPC who chases the ball and kicks it back ----
   const CHASERS = [];
   function chaser(el, ballId, opts) {
