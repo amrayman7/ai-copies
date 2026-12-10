@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12o';
+  const BUILD = '2026-12-12q';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -667,7 +667,7 @@
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign), .desk');
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .rlabel:not(.rsign), .rsign-city, .desk');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
@@ -1056,6 +1056,12 @@
     put('الشارع ⬇', 336, 1036);          // beside the front door (x 186..300 on the south wall), not on top of it
     put('المحلات والجامعة ⟶', 1250, 1330);  // on the street, pointing east to the shop and the university
     put('المستشفى والحديقة ⟵', 900, 1330);  // west along the street
+    // every building door carries its own name, in the same plate as the street signs: the street
+    // teaches itself instead of needing a tutorial
+    for (const d of (window.ART_DOORS || [])) {
+      if (!d || !d.name) continue;
+      put(d.name, Math.round(d.x) - 76, Math.round(d.y) - 138, 152);
+    }
   }
 
   function begin(id, name, job) {
