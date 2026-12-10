@@ -190,6 +190,67 @@ function drawScene(cv, sheet, sheet2) {
   [-110, 60, 1700, 1860].forEach((x, i) => spr(257, 128, 14, 32, x + 40 + (i % 2) * 20, 1498));
   R(BUILD.w - 10, 24, 40, BUILD.h + 8, C.shade); R(6, BUILD.h + 6, BUILD.w, 30, C.shade);
 
+  // ---------- the far side of the street ----------
+  // Everything north of the road was bare pavement, so at the new zoom the top of every frame was a band
+  // of nothing that read as a wall. This is the other side of the street: a run of ground-floor fronts
+  // standing on the far kerb, each with its own window, door, step, sign and plinth, a pilaster at each
+  // joint, and a downpipe, a poster, a bin and a lamp where a street has them. The wall carries on up
+  // above the frame and the roof runs away behind it, so walking north shows a building, not a band.
+  const farBay = (x, w, o) => {
+    const G = 1326, H = 168, D = 200, T = G - H;
+    R(x, T - D, w, D, o.roof || '#b0aea4');                                  // the roof, running away behind
+    for (let i = 0; i < Math.floor(D / 34); i++) R(x + 4, T - D + 12 + i * 34, w - 8, 2, 'rgba(90,88,80,.16)');
+    for (let i = 0; i < Math.floor(w / 60); i++) R(x + 10 + i * 60, T - D + 6, 2, D - 26, 'rgba(90,88,80,.12)');
+    R(x - 4, T - D - 8, w + 8, 30, '#bab8ae'); R(x - 4, T - D - 8, w + 8, 6, '#d0cec3');
+    if (o.roofExtra) o.roofExtra(x, T - D, w, D);
+    R(x - 6, T - 8, w + 12, 12, '#8f8d84'); R(x - 6, T - 8, w + 12, 4, '#aaa89f');   // the lit coping
+    R(x - 4, T, w + 8, H, o.wall);
+    R(x - 4, T, w + 8, 4, 'rgba(255,255,255,.16)');
+    R(x - 4, T, 6, H, 'rgba(120,124,120,.16)'); R(x + w - 2, T, 6, H, 'rgba(120,124,120,.16)');
+    R(x - 4, G - 18, w + 8, 18, o.plinth || '#a9a59b'); R(x - 4, G - 18, w + 8, 3, 'rgba(255,255,255,.20)');
+    R(x - 4, G, w + 8, 5, 'rgba(24,28,44,.36)');
+    // the shop window: a frame, a mullion, the street reflected in the glass, a sill under it
+    const wx = x + 14, ww = Math.round(w * 0.5), wy = G - 84, wh = 58;
+    R(wx - 4, wy - 4, ww + 8, wh + 8, C.out2);
+    R(wx, wy, ww, wh, '#3a474c');
+    R(wx + 2, wy + 2, ww - 4, 16, 'rgba(198,222,228,.45)');
+    R(wx + 2, wy + 2, ww - 4, 3, 'rgba(255,255,255,.34)');
+    R(wx + Math.round(ww / 2) - 2, wy, 4, wh, C.out2);
+    R(wx - 8, wy + wh + 4, ww + 16, 6, '#cec2a8');
+    // the sign band over the window
+    R(x + 8, T + 14, w - 16, 28, C.out); R(x + 12, T + 18, w - 24, 20, o.sign);
+    R(x + 18, T + 22, w - 60, 5, o.lit); R(x + 18, T + 29, w - 84, 4, o.lit2 || o.lit);
+    LIVE.push({ k: 'screen', x: x + 12, y: T + 18, w: w - 24, h: 20 });
+    if (o.awn) { for (let i = 0; i < Math.floor((ww + 6) / 16); i++) R(wx - 4 + i * 16, wy - 16, 16, 12, i % 2 ? o.awn : '#f2e7cf'); R(wx - 4, wy - 16, ww + 6, 3, 'rgba(60,40,20,.22)'); }
+    // the door, at the ground line, with a frame, a handle and a step
+    const dw = 50, dx = x + w - dw - 16;
+    R(dx - 6, G - 92, dw + 12, 92, C.out); R(dx, G - 86, dw, 86, o.door || '#7c5a43');
+    R(dx, G - 86, dw, 4, 'rgba(255,255,255,.16)');
+    R(dx + dw - 18, G - 52, 5, 12, C.metalL);
+    R(dx - 10, G - 2, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 6, dw + 20, 3, 'rgba(24,28,44,.28)');
+    R(x + w - 6, T + 6, 10, H - 24, '#8d8674');                              // a downpipe at the joint
+    if (o.poster) { R(x + 18, G - 128, 26, 34, '#e8dcc2'); R(x + 21, G - 125, 20, 28, '#f4ecd8'); R(x + 24, G - 121, 14, 4, '#a35f4d'); R(x + 24, G - 114, 10, 2, '#8a8170'); R(x + 24, G - 110, 14, 2, '#8a8170'); }
+  };
+  const FAR_WALL = ['#cfd3cf', '#e2d6c2', '#d8d2c4', '#e6ddc8', '#d4d6d0', '#c9cdc9'];
+  const FAR_SIGN = ['#2f4a3a', '#7a4a33', '#3d4548', '#4a3226', '#5a3f2a', '#2f4a3a'];
+  const FAR_LIT = ['#f2d9a6', '#e0b64a', '#cfe8d0', '#f2d9a6', '#e0b64a', '#f2d9a6'];
+  const FAR_AWN = [null, '#a35f4d', null, '#8b9a6b', null, '#c0503f'];
+  // the crossing comes up onto the far pavement between 120 and 350, so the row leaves that open
+  [[-1160, 240], [-900, 230], [-650, 240], [-390, 230], [-140, 260], [350, 240], [610, 230], [860, 240], [1120, 230], [1370, 240], [1630, 230]]
+    .forEach(([bx, bw], i) => farBay(bx, bw, {
+      wall: FAR_WALL[i % 6], sign: FAR_SIGN[i % 6], lit: FAR_LIT[i % 6], awn: FAR_AWN[i % 6],
+      poster: i % 3 === 1,
+      roofExtra: i % 3 === 2
+        ? (x, ry, w) => { R(x + Math.round(w * 0.4), ry + 40, 46, 34, '#9aa3a2'); R(x + Math.round(w * 0.4) + 4, ry + 44, 38, 26, '#b6bdbb'); R(x + Math.round(w * 0.4) + 4, ry + 44, 38, 4, 'rgba(255,255,255,.18)'); }
+        : (i % 3 === 0 ? (x, ry) => { R(x + 24, ry + 60, 34, 44, '#8f8d84'); R(x + 28, ry + 64, 26, 36, '#a6a49a'); R(x + 28, ry + 64, 26, 4, 'rgba(255,255,255,.16)'); } : null),
+    }));
+  // and the street furniture that side would have: a bin by the crossing, two lamp brackets, an AC box
+  R(96, 1290, 26, 40, '#9aa3a2'); R(100, 1296, 18, 26, '#b9c2c0');
+  R(560, 1200, 22, 8, '#8f9694'); R(564, 1198, 14, 4, '#ffe9b0');
+  R(1290, 1204, 22, 8, '#8f9694'); R(1294, 1202, 14, 4, '#ffe9b0');
+  R(700, 1258, 40, 22, '#9aa3a2'); R(704, 1262, 32, 14, '#b6bdbb');
+  R(1500, 1288, 26, 40, '#9aa3a2'); R(1504, 1294, 18, 26, '#b9c2c0');
+
   // ---------- the block outside: plaza, tower, kiosk, parking, bus stop ----------
   R(-280, 300, 240, 620, C.walk); fillPat(-280, 300, 240, 620, C.walk, C.walkD, 8, 'grid');
   R(-280, 300, 240, 6, C.walkD); R(-280, 914, 240, 6, C.walkD); R(-286, 300, 6, 620, C.walkD); R(-46, 300, 6, 620, C.walkD);
