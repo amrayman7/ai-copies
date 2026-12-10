@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-46';
+  const BUILD = '2026-12-13-47';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1709,9 +1709,12 @@
     put('المستشفى والحديقة ⟵', 900, 1330);  // west along the street
     // every building door carries its own name, in the same plate as the street signs: the street
     // teaches itself instead of needing a tutorial
+    // a shop's name goes above the doorway, not across it: at y-44 the plate sat at head height and
+    // whoever stood at the door (his own player most of all) wiped out the middle of the name, so the
+    // phone shop read «محل» and stopped. It now clears the top of a head standing on the step.
     for (const d of (window.ART_DOORS || [])) {
       if (!d || !d.name) continue;
-      put(d.name, Math.round(d.x) - 74, Math.round(d.y) - 44, 148);
+      put(d.name, Math.round(d.x) - 74, Math.round(d.y) - 106, 148);
     }
   }
 
