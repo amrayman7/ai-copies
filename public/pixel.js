@@ -34,6 +34,10 @@ const RING_OUTER = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 
 // A perimeter road just inside the walk bound, so no road runs off the edge of the world: 320 wide, its
 // centreline 412 in from the hedge on the north and south and 312 in on the east. There is no west leg
 // because the west edge is sea; the coast road is that side of the loop.
+// The coastline, in one place: the sea stops on this line, the beach starts on it, the shallow water is
+// measured from it and the surf runs along it. Two copies of it would drift and the waterline would stop
+// agreeing with the sand.
+const SHORE = (y) => EXT.x + 2600 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
 const PERIM = { n: EXT.y + 412, s: EXT.y + EXT.h - 412, e: EXT.x + EXT.w - 312 };
 const EDGE = 96;
 const FENCE = { x0: EXT.x + EDGE, y0: EXT.y + EDGE, x1: EXT.x + EXT.w - EDGE, y1: EXT.y + EXT.h - EDGE };
@@ -2097,21 +2101,25 @@ function groundScene(cv, rect, kind) {
     R(X0, Y0, rect.w, rect.h, '#8fbd74');
     // the sea stops 500 inside the hedge and the strip between them is the quay, so the walk bound is on
     // stone and not out on the water
-    const shoreAt = (y) => X0 + 2600 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
+    const shoreAt = SHORE;
     // 40-unit bands, not 120: at a player's zoom a 120 band is a staircase, not a coast
     for (let y = Y0; y < Y1; y += 40) {
       const edge = shoreAt(y);
       R(X0, y, edge - X0, 40, '#2f6f96');
       R(edge - 620, y, 620, 40, '#3f83a8');
-      R(edge - 190, y, 190, 40, '#5fa3c0');
-      R(edge - 16, y, 16, 40, '#7cb8cd');
-      R(edge, y, 340, 40, '#e4d3a8');
-      R(edge, y, 36, 40, '#d3bf92');
-      if ((y / 40) % 3 === 0) R(edge - 90, y, 60, 6, 'rgba(255,255,255,.34)');
+      // a beach wide enough to walk about on: 860 from the waterline, with the wet sand at its edge
+      R(edge, y, 860, 40, '#e4d3a8');
+      R(edge, y, 70, 40, '#d3bf92');
     }
     speck(X0 + 500, Y0, 2100, rect.h, 2600, 'rgba(255,255,255,.16)');
     // water is solid: the sea is the edge of the map and the player walks to the quay, not onto the water
     window.ART_WATER = (x, y) => y >= Y0 && y <= Y1 && x < shoreAt(y);
+    // how deep: 0 at the waterline, 1 about 620 out. The shallows are the first 150 (ankle), waist is
+    // about 380, and past 620 the sea is deep enough to swim rather than wade.
+    window.ART_WATER_DEPTH = (x, y) => {
+      if (y < Y0 || y > Y1 || x >= shoreAt(y)) return 0;
+      return Math.min(1, (shoreAt(y) - x) / 620);
+    };
     window.ART_WATER_RECTS = [];
     for (let i = 0; i < 260; i++) {                    // waves, in rows, so the water reads as water
       const wx = X0 + 200 + rnd() * 2100, wy = Y0 + rnd() * rect.h;
@@ -2180,7 +2188,7 @@ function groundScene(cv, rect, kind) {
     }
     // and the grass between the sand and the promenade, which is a verge and not a lawn
     for (let i = 0; i < 1300; i++) {
-      const ty = Y0 + 80 + rnd() * (rect.h - 160), tx = shoreAt(ty) + 360 + rnd() * 560;
+      const ty = Y0 + 80 + rnd() * (rect.h - 160), tx = shoreAt(ty) + 600 + rnd() * 240;
       if (tx < CR - 460) tuft(tx, ty, 10 + rnd() * 12);
     }
     // ---- the harbour: what a harbour has ----
@@ -2426,6 +2434,52 @@ function groundScene(cv, rect, kind) {
   }
 }
 
+// ---------- the moving water ----------
+// The ground is painted once into five canvases, which is why the sea in them is a still picture. This is
+// the one surface that is redrawn: a strip of coast 1100 wide and the whole height of the map, covering
+// the waterline and the shallows, drawn a dozen times a second from the same SHORE line the sand is drawn
+// on. The deep water under it never changes, so the strip is narrow on purpose - clearing a strip costs a
+// fraction of clearing the coast.
+function waterLayer() {
+  const X0 = -9620, X1 = -8460, W = X1 - X0, H = EXT.h, Y0 = EXT.y;
+  const cv = document.createElement('canvas');
+  cv.className = 'plan wplan';
+  cv.width = Math.round(W / PX); cv.height = Math.round(H / PX);
+  cv.style.cssText = `position:absolute;left:${X0}px;top:${Y0}px;width:${W}px;height:${H}px;image-rendering:pixelated;pointer-events:none`;
+  const g = cv.getContext('2d');
+  const bx = (x) => (x - X0) / PX, bw = (w) => w / PX, bh = 40 / PX;
+  const draw = (ms) => {
+    const t = ms / 1000;
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (let y = Y0; y < Y0 + H; y += 40) {
+      const edge = SHORE(y), Y = (y - Y0) / PX;
+      // the swell: the whole shallow band breathes in and out, so the waterline is never in one place
+      const swell = Math.sin(t * 0.85 + y * 0.0038) * 52 + Math.sin(t * 0.47 + y * 0.0113) * 20;
+      const ankle = 150 + swell * 0.45, waist = 380 + swell;
+      g.fillStyle = '#4d92b3'; g.fillRect(bx(edge - waist), Y, bw(waist - ankle), bh);
+      g.fillStyle = '#6fb2cb'; g.fillRect(bx(edge - ankle), Y, bw(ankle), bh);
+      // the surf itself: a line of white that runs in, breaks and pulls back
+      const surf = Math.sin(t * 1.35 + y * 0.02) * 26 + Math.sin(t * 0.6 + y * 0.006) * 14;
+      g.fillStyle = 'rgba(255,255,255,.62)'; g.fillRect(bx(edge - 34 + surf), Y, bw(30), bh);
+      g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(bx(edge - 84 + surf * 1.4), Y, bw(16), bh);
+      // ripples drifting in, so the surface is in motion and not only the edge
+      for (let k = 0; k < 2; k++) {
+        const d = 120 + ((t * 46 + y * 3.1 + k * 190) % 520);
+        g.fillStyle = k ? 'rgba(255,255,255,.20)' : 'rgba(255,255,255,.30)';
+        g.fillRect(bx(edge - d), Y + (k ? 18 : 6) / PX, bw(30 + k * 22), 3 / PX);
+      }
+    }
+  };
+  draw(performance.now());
+  let last = 0;
+  const loop = (ms) => {
+    if (!document.hidden && ms - last > 68) { last = ms; draw(ms); }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return cv;
+}
+
 function makePlan() {
   const t0 = performance.now();
   const mk = (rect) => {
@@ -2445,6 +2499,7 @@ function makePlan() {
     out.push(rc);
   }
   cv.dataset.chunk = 'core';
+  out.push(waterLayer());                 // last, so the moving water sits over the painted coast
   // what the ground actually cost to paint, so it can be read off the page and not guessed at
   window.ART_PAINT_MS = Math.round(performance.now() - t0);
   return out;

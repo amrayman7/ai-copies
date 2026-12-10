@@ -77,9 +77,8 @@
     // wall: the only way out was the home button. Walls, props and cars are solid; people are not, and a
     // body he walks into steps aside (the NPC layer's make-room and shove handle that).
 
-    // water is solid: the sea is the edge of the map, and a lake is a lake. pixel.js publishes where
-    // the water is, so the surface the player sees and the surface he cannot cross are one thing.
-    if (window.ART_WATER && window.ART_WATER(x, y)) return true;
+    // the sea is not a wall any more: Amr asked to be able to go down to the shore and swim, so walking
+    // into the water is swimming, not a collision. The lakes and the oasis stay solid - a pond is a pond.
     if (window.ART_WATER_RECTS) for (const w of window.ART_WATER_RECTS) {
       if (x > w[0] && x < w[0] + w[2] && y > w[1] && y < w[1] + w[3]) return true;
     }
@@ -3188,8 +3187,10 @@
       }
     }
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
+    // in the sea he swims: slower than he walks, and the water is drawn over him to the chest
+    const wet = !!(window.ART_WATER && window.ART_WATER(pos.x, pos.y));
     if (mag > 0.14 && !inVehicle) {
-      const sp = SPEED * Math.min(1, mag) * dt;
+      const sp = SPEED * (wet ? 0.55 : 1) * Math.min(1, mag) * dt;
       // a thumb a little off-axis is still a press in one direction: never carry the player
       // sideways on an axis they did not ask for
       let jx = joy.x, jy = joy.y;
@@ -3216,6 +3217,27 @@
         fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
       }
       place(el, pos.x, pos.y);
+    }
+    // a wake at his feet while he is in the water: two rings breathing out, so a swimmer reads as moving
+    // through water and not as a man standing in it
+    {
+      // sunk to the chest whenever he is in the water, standing still or swimming: the waterline is the
+      // same line whether he is moving or not
+      const sp0 = el.querySelector('.spr');
+      // cut him off at the waist rather than moving him down: the water is drawn behind him, so the
+      // part of him below the surface is the part that is not there. Moving him down instead left the
+      // whole body on top of the water and he read as a man standing in a puddle.
+      if (sp0) { sp0.style.clipPath = wet ? 'inset(0 0 34% 0)' : ''; sp0.style.transform = ''; }
+      let wake = el.querySelector('.wake');
+      if (wet && !wake) {
+        wake = document.createElement('span'); wake.className = 'wake';
+        wake.style.cssText = 'position:absolute;left:50%;bottom:-4px;width:104px;height:38px;margin-left:-52px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at center,rgba(255,255,255,.62),rgba(255,255,255,.10) 55%,rgba(255,255,255,0) 72%)';
+        el.append(wake);
+      }
+      if (wake) {
+        wake.hidden = !wet;
+        if (wet) { const k = 1 + 0.1 * Math.sin(performance.now() / 200); wake.style.transform = 'scale(' + k.toFixed(3) + ')'; }
+      }
     }
     // one contextual button, for the nearest thing only
     if (actBtn) {
