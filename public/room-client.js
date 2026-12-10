@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13c';
+  const BUILD = '2026-12-13e';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -623,24 +623,47 @@
         },
       },
     },
+    'airport': {
+      name: 'مطار النور', start: 'hall',
+      rooms: {
+        hall: {
+          name: 'صالة المطار', w: 720, h: 460, floor: '#e6e6e0', floor2: '#d8d8d0',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 90, y: 40, w: 220, h: 110, id: 'ap-c1', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الحجز', items: ['تذكرة', 'ورقة'] },
+            { kind: 'counter', x: 380, y: 40, w: 220, h: 110, id: 'ap-c2', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الشنط', items: ['ورقة', 'استيكر'] },
+            { kind: 'chair', x: 150, y: 250, w: 40, h: 40 },
+            { kind: 'chair', x: 250, y: 250, w: 40, h: 40 },
+            { kind: 'chair', x: 350, y: 250, w: 40, h: 40 },
+            { kind: 'chair', x: 450, y: 250, w: 40, h: 40 },
+            { kind: 'crate', x: 600, y: 330, w: 74, h: 62, say: 'شنطة سودة، محدش جه ياخدها.' },
+            { kind: 'plant', x: 40, y: 330, w: 40, h: 46 },
+          ],
+          people: [
+            { name: 'أستاذ كمال', job: 'موظف حجز', x: 200, y: 190, say: 'التذكرة لو سمحت، والرحلة بتتأخر نص ساعة.' },
+            { name: 'هدى', job: 'مسافرة', x: 420, y: 300, say: 'أنا مستنية الرحلة من الصبح، في حد عنده خبر؟' },
+          ],
+        },
+      },
+    },
     // the kiosk is a place you can walk into, not a label on a wall
     'kiosk-sayed': {
       name: 'كشك عم سيد', start: 'shop',
       rooms: {
         shop: {
-          name: 'الكشك من جوه', w: 460, h: 340, floor: '#e9e0cd', floor2: '#dcd0b6',
+          name: 'الكشك من جوه', w: 300, h: 220, floor: '#e9e0cd', floor2: '#dcd0b6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 40, y: 34, w: 300, h: 120, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 360, y: 26, w: 84, h: 130, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
-            { kind: 'fridge', x: 366, y: 180, w: 74, h: 120, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'crate', x: 60, y: 230, w: 70, h: 60, say: 'كراتين اللبان اللي وصلت النهاردة.' },
-            { kind: 'chair', x: 200, y: 210, w: 40, h: 40 },
-            { kind: 'plant', x: 20, y: 176, w: 40, h: 46 },
+            { kind: 'counter', x: 24, y: 22, w: 180, h: 84, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 216, y: 18, w: 70, h: 96, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
+            { kind: 'fridge', x: 220, y: 126, w: 62, h: 82, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'crate', x: 30, y: 140, w: 56, h: 50, say: 'كراتين اللبان اللي وصلت النهاردة.' },
+            { kind: 'chair', x: 130, y: 132, w: 36, h: 36 },
+            { kind: 'plant', x: 10, y: 108, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم سيد', job: 'صاحب الكشك', x: 120, y: 176, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
-            { name: 'سلمى', job: 'زبونة', x: 290, y: 220, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+            { name: 'عم سيد', job: 'صاحب الكشك', x: 96, y: 118, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
+            { name: 'سلمى', job: 'زبونة', x: 178, y: 152, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
           ],
         },
       },
@@ -1008,7 +1031,7 @@
     el.style.transform = `translate3d(${Math.round(x - 48)}px,${Math.round(y - 96)}px,0)`;
     // depth sorting by feet, but the player himself is never buried behind a counter: losing your own
     // character on a phone screen is worse than any amount of correct occlusion
-    el.style.zIndex = Math.max(1, Math.round(y)) + (el.classList.contains('me') ? 4000 : 0);
+    el.style.zIndex = Math.max(1, Math.round(y)) + 4000;
   }
   function bubble(el, text, ms) {
     let b = el.querySelector('.rbub');

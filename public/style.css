@@ -484,7 +484,7 @@ body.typing .rlogbtn { opacity: 0; pointer-events: none; }
 .rpplbtn svg, .rfull svg, .rmsgbtn svg { width: 26px; height: 26px; display: block; }
 .rpplbtn { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: auto; }
 .rfull { top: calc(70px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: auto; }
-.rmsgbtn { left: 50%; transform: translateX(-50%); right: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: #3f6b58; }
+.rmsgbtn { left: auto; transform: none; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: #3f6b58; }
 .rppl { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(10px + env(safe-area-inset-right, 0px)); max-height: 58vh; }
 .ract { display: flex; align-items: center; gap: 8px; right: calc(10px + env(safe-area-inset-right, 0px)); left: auto;
   transform: none; bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
