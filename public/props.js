@@ -655,6 +655,29 @@
     if (k <= 0.02) return;
     sfx(name, Object.assign({}, opts, { volume: (opts.volume == null ? 0.14 : opts.volume) * k * k }));
   }
+  // everyone else's boots too, quieter and only near enough to hear: the city should sound inhabited
+  // when you stand still, not only when you move
+  const OTHERSTEPS = new WeakMap();
+  function crowdSteps() {
+    const me = document.querySelector('.wlk.me');
+    for (const el of document.querySelectorAll('.wlk')) {
+      if (el === me) continue;
+      const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || '');
+      if (!m) continue;
+      const x = +m[1] + 48, y = +m[2] + 96;
+      const l = OTHERSTEPS.get(el);
+      if (!l) { OTHERSTEPS.set(el, { x: x, y: y, n: 0 }); continue; }
+      const moved = Math.hypot(x - l.x, y - l.y);
+      if (moved < 1.5) continue;
+      l.x = x; l.y = y; l.n += moved;
+      if (l.n >= 38) {
+        l.n = 0;
+        const sc = window.__room && window.__room.scene ? window.__room.scene() : null;
+        sfxAt('step-' + (sc && sc.kind === 'city' ? 'grass' : 'floor'), x, y, { volume: 0.10, range: 330 });
+      }
+    }
+  }
+
   // his boots, once every stride, on whatever he is standing on
   let STEP = { x: null, y: null, n: 0, surface: 'floor' };
   function stepSound() {
@@ -799,6 +822,7 @@
     stepBalls(dt);
     stepChasers(dt);
     stepSound();
+    crowdSteps();
     for (const k of KITCHENS) k.tick(now);
   }
 
