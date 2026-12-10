@@ -317,6 +317,14 @@
     d.style.zIndex = Math.max(1, Math.round(y));
   }
   let actBtn = null, nearest = null, cupboardEl = null;
+  // the world draws to the edge of the glass; the controls need their own quiet ground or a tree and a
+  // lamppost come up through the menu button
+  (function topScrim() {
+    if (document.querySelector('.rscrim')) return;
+    const d = document.createElement('div');
+    d.className = 'rscrim'; d.setAttribute('aria-hidden', 'true');
+    document.body.append(d);
+  })();
   // every chair the art draws is a seat, so the list grows with the map instead of being hand kept
   let seatsReady = false;
   function seatTaken(f) {
@@ -1112,9 +1120,10 @@
   }
   function place(el, x, y) {
     el.style.transform = `translate3d(${Math.round(x - 48)}px,${Math.round(y - 96)}px,0)`;
-    // depth sorting by feet, but the player himself is never buried behind a counter: losing your own
-    // character on a phone screen is worse than any amount of correct occlusion
-    el.style.zIndex = Math.max(1, Math.round(y)) + 4000;
+    // depth sorting by feet, but the player himself is never buried behind a counter or a passer-by:
+    // losing your own character on a phone screen is worse than any amount of correct occlusion
+    const mine = el.classList.contains('me');
+    el.style.zIndex = Math.max(1, Math.round(y)) + (mine ? 9000 : 4000);
   }
   function bubble(el, text, ms) {
     let b = el.querySelector('.rbub');
@@ -1221,15 +1230,22 @@
     // nobody on the street wears the player's palette, and no two of them share one: the sheet has six
     // characters, so the fifth and sixth get a hue shift on top of their own instead of a clone.
     const meIdx = sprIdx(me.name);
-    const HUES = [0, 20, -20, 38, -38, 0, 20, -20];
+    // rows before hue: two people sharing a sprite row still read as one person however far the hue moves,
+    // so the eight walkers take the six rows in an order that never gives the same row to neighbours,
+    // then hue, light and saturation separate the pairs that do meet
+    const ROWS = [1, 3, 5, 0, 2, 4, 5, 1];
+    const HUES = [-28, 26, -16, 34, -22, 18, -32, 30];
+    const SATS = [0.82, 1.24, 0.94, 1.34, 0.78, 1.16, 1.02, 1.28];
+    const BRIS = [0.94, 1.06, 1.0, 1.1, 0.9, 1.02, 0.96, 1.08];
     PED_CAST.forEach((c, i) => {
       const el = actorEl({ id: 'ped-' + c.name, name: c.name, job: c.job }, false);
       el.classList.add('rped');
-      let si = i % 6;
+      let si = ROWS[i % ROWS.length];
       if (si === meIdx) si = (si + 2) % 6;
       const wfig = el.querySelector('.wfig');
-      const h = HUES[i % HUES.length] + (i >= 6 ? 12 : 0);
-      if (wfig) wfig.style.filter = (h ? 'hue-rotate(' + h + 'deg) ' : '') + 'saturate(' + (0.9 + (i % 3) * 0.12).toFixed(2) + ')';
+      const h = HUES[i % HUES.length];
+      const sa = SATS[i % SATS.length], br = BRIS[i % BRIS.length];
+      if (wfig) wfig.style.filter = 'hue-rotate(' + h + 'deg) saturate(' + sa.toFixed(2) + ') brightness(' + br.toFixed(2) + ')';
       const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
       const spot = c.stand || PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
       p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
@@ -1253,6 +1269,24 @@
     }
     near.sort((a, b) => a.d - b.d);
     for (let i = 0; i < near.length; i++) near[i].el.classList.toggle('nopl', !(i < 2 && near[i].d < 150));
+    dodgeBubbles();
+  }
+  // a line of dialogue half-covered by the action button reads as a layout bug, so the bubble steps
+  // out of the button's way instead of the button moving: the button is where his thumb already is
+  function dodgeBubbles() {
+    const a = actBtn && !actBtn.hidden ? actBtn.getBoundingClientRect() : null;
+    for (const b of document.querySelectorAll('.rbub')) {
+      if (b.hidden) continue;
+      b.style.setProperty('--dy', '0px'); b.style.setProperty('--dx', '0px');
+      if (!a) continue;
+      let r = b.getBoundingClientRect();
+      const overlaps = !(r.right < a.left - 4 || r.left > a.right + 4 || r.bottom < a.top - 4 || r.top > a.bottom + 4);
+      if (!overlaps) continue;
+      const up = r.bottom - a.top + 8;
+      if (r.top - up > 70) { b.style.setProperty('--dy', -Math.round(up) + 'px'); continue; }
+      const left = r.right - a.left + 8;
+      b.style.setProperty('--dx', -Math.round(left) + 'px');
+    }
   }
 
   function tickPeds(dt) {
@@ -1368,6 +1402,10 @@
     pos = { x: SPAWN.x, y: SPAWN.y };
     const el = actorEl({ id, name, job }, true);
     els.set('me', el); place(el, pos.x, pos.y);
+    // the player is the one figure the eye must find in a glance: his row is his alone (the walkers skip
+    // it), and the light on him is the only one on the street at full strength
+    const meFig = el.querySelector('.wfig');
+    if (meFig) meFig.style.filter = 'saturate(1.3) brightness(1.08)';
     try { follow = 'me'; userMoved = true; } catch (e) {}
     bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
     setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
@@ -1961,6 +1999,17 @@
       if (!inCity()) return;
       for (const p of d.players || []) {
         seen.add(p.id);
+        // the server lists me among the players; drawing that copy puts a second me on the pavement,
+        // half a step behind, with a second nameplate over my head. A reload or a second join replaces
+        // my row under a new id, so the row carrying my name is me even when the id has moved.
+        if (me && p.id === me.id) continue;
+        if (me && p.name && String(p.name).toLowerCase() === String(me.name).toLowerCase()) {
+          const mineEl = els.get('me');
+          if (mineEl) { mineEl.dataset.rid = p.id; place(mineEl, pos.x, pos.y); }
+          me.id = p.id; RT.remote.delete(p.id);
+          const ghost = els.get(p.id); if (ghost) { ghost.remove(); els.delete(p.id); }
+          continue;
+        }
         let el = els.get(p.id);
         if (!el) { el = actorEl(p, false); els.set(p.id, el); place(el, p.x, p.y); }
         const rt = RT.remote.get(p.id);
@@ -1970,7 +2019,7 @@
         el.querySelector('.nmx').textContent = p.name;
         el.querySelector('.tag').textContent = p.job || '';
       }
-      for (const [id, el] of [...els]) if (id !== 'me' && !seen.has(id)) { el.remove(); els.delete(id); RT.remote.delete(id); }
+      for (const [id, el] of [...els]) if (id !== 'me' && (!seen.has(id) || id === (me && me.id))) { el.remove(); els.delete(id); RT.remote.delete(id); }
       cleanHeader(seen.size + 1);
       pollN++;
       if (pollN % 4 === 0) { const panel = document.querySelector('.rppl'); if (panel && !panel.hidden) paintPeople(panel); }
