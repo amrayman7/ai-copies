@@ -16,7 +16,9 @@ const C = {
   red: '#c0503f', yellow: '#e0b64a', amber: '#e0793f', cream: '#f2e7cf',
 };
 const SEATS = [];               // every chair the scene draws becomes a seat the room can offer
+const DRAWN = [];               // every other piece of furniture, registered where it is drawn
 const LIVE = [];                // things that should keep moving: screens, water, washing drums
+const reg = (k, x, y, w, h) => { DRAWN.push({ k: k, x: x, y: y, w: w, h: h }); };
 let _img = null;
 const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const i = new Image(); i.onload = () => { _img = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/urban-tilemap-packed.png'; });
 let _img2 = null;
@@ -83,7 +85,7 @@ function drawScene(cv, sheet, sheet2) {
   R(fx - 54, fy - 54, 108, 10, '#cfe3e2'); R(fx - 8, fy - 30, 16, 60, '#cfe3e2'); R(fx - 30, fy - 8, 60, 16, '#cfe3e2');
   R(fx - 8, fy - 8, 16, 16, C.out);
   for (let i = 0; i < 4; i++) R(fx - 40 + i * 26, fy - 62, 8, 124, 'rgba(255,255,255,.12)');
-  const bench = (x, y) => { R(x - 34, y - 10, 68, 22, C.out); R(x - 30, y - 6, 60, 14, '#b98f63'); R(x - 30, y - 6, 60, 4, '#cfa87b'); R(x - 26, y + 12, 8, 8, C.out); R(x + 18, y + 12, 8, 8, C.out); R(x - 34, y - 22, 68, 10, C.out); R(x - 30, y - 18, 60, 6, '#a87f55'); };
+  const bench = (x, y) => { reg('sofa', x, y, 68, 22); R(x - 34, y - 10, 68, 22, C.out); R(x - 30, y - 6, 60, 14, '#b98f63'); R(x - 30, y - 6, 60, 4, '#cfa87b'); R(x - 26, y + 12, 8, 8, C.out); R(x + 18, y + 12, 8, 8, C.out); R(x - 34, y - 22, 68, 10, C.out); R(x - 30, y - 18, 60, 6, '#a87f55'); };
   bench(-236, 400); bench(-236, 720); bench(-84, 400); bench(-84, 720);
   const lamp = (x, y) => { R(x - 4, y - 96, 8, 96, '#5b5f5e'); R(x - 14, y - 108, 28, 14, '#6f7574'); R(x - 10, y - 104, 20, 8, '#ffe9b0'); R(x - 12, y - 2, 24, 6, 'rgba(60,40,20,.18)'); };
   lamp(-268, 340); lamp(-268, 880); lamp(-52, 340); lamp(-52, 880);
@@ -158,7 +160,7 @@ function drawScene(cv, sheet, sheet2) {
   wheelie(940, -196, '#5f9a63'); wheelie(992, -196, '#6f8fa6'); wheelie(1044, -196, '#c0503f');
   bench(1290, -186);
   R(1364, -182, 16, 32, '#5b5f5e'); R(1360, -186, 24, 8, '#8f9694'); R(1366, -184, 12, 6, '#e0b64a');
-  const planter = (x, y) => { R(x - 26, y - 6, 52, 14, 'rgba(60,40,20,.18)'); R(x - 24, y - 34, 48, 34, C.out); R(x - 18, y - 28, 36, 24, C.pot); R(x - 22, y - 62, 44, 30, C.out2); R(x - 16, y - 56, 32, 20, C.plant); R(x - 10, y - 54, 14, 12, C.plantL); };
+  const planter = (x, y) => { reg('plant', x, y - 30, 52, 92); R(x - 26, y - 6, 52, 14, 'rgba(60,40,20,.18)'); R(x - 24, y - 34, 48, 34, C.out); R(x - 18, y - 28, 36, 24, C.pot); R(x - 22, y - 62, 44, 30, C.out2); R(x - 16, y - 56, 32, 20, C.plant); R(x - 10, y - 54, 14, 12, C.plantL); };
   planter(1424, -170); planter(1424, -272);
   R(950, -330, 122, 6, '#8f9694');
   for (let i = 0; i < 3; i++) {
@@ -200,12 +202,14 @@ function drawScene(cv, sheet, sheet2) {
     R(x - 24, y - 18, 48, 40, C.out); R(x - 18, y - 12, 36, 30, c); R(x - 18, y - 12, 36, U, l);
   };
   const plant = (x, y) => {
+    reg('plant', x, y - 40, 60, 100);
     R(x - 24, y - 6, 48, 12, 'rgba(60,40,20,.20)');
     R(x - 18, y - 36, 36, 36, C.out); R(x - 12, y - 30, 24, 26, C.pot); R(x - 12, y - 30, 24, U, '#d08f6c');
     R(x - 30, y - 90, 60, 58, C.out2); R(x - 24, y - 84, 48, 46, C.plantD); R(x - 24, y - 84, 24, 20, C.plant); R(x - 6, y - 78, 18, 18, C.plantL);
     R(x - 6, y - 114, 12, 30, C.out2); R(x - 3, y - 111, 6, 24, C.plant); R(x - 24, y - 106, 12, 24, C.out2); R(x - 21, y - 103, 6, 18, C.plantD); R(x + 12, y - 106, 12, 24, C.out2); R(x + 15, y - 103, 6, 18, C.plantD);
   };
   const sofa = (x, y, w, h, c, d, l) => {
+    reg('sofa', x + w / 2, y + h / 2, w, h);
     contact(x, y + h, w);
     R(x - 12, y, 24, h, C.out); R(x - 6, y + 6, 12, h - 12, d);
     R(x + w - 12, y, 24, h, C.out); R(x + w - 6, y + 6, 12, h - 12, d);
@@ -214,12 +218,14 @@ function drawScene(cv, sheet, sheet2) {
     R(x + 18, y + 6, w - 36, 6, 'rgba(0,0,0,.10)');
   };
   const sink = (x, y) => {
+    reg('sink', x + 45, y + 22, 90, 44);
     box(x, y, 90, 44, C.white, { top: C.metalL, bot: C.metalD });
     R(x + 22, y + 12, 46, 22, C.out2); R(x + 26, y + 16, 38, 14, C.tealD); R(x + 26, y + 16, 38, 4, '#dff0ee');
     R(x + 40, y - 18, 8, 18, C.metalD); R(x + 40, y - 20, 24, 6, C.metalD);
     R(x + 8, y + 30, 6, 6, C.amber);
   };
   const stall = (x, y) => {
+    reg('toilet', x + 45, y + 62, 90, 124);
     box(x, y, 90, 124, '#c3d2cf', { top: '#d7e2df', bot: '#a9bab7' });
     box(x + 20, y + 74, 50, 40, C.white, { top: C.metalL, bot: C.metalD, sh: false });
     R(x + 30, y + 84, 30, 6, C.metalD); R(x + 74, y + 30, 8, 40, C.metalD);
@@ -240,6 +246,7 @@ function drawScene(cv, sheet, sheet2) {
   const mug = (x, y) => { R(x, y, 12, 12, C.out); R(x + 2, y + 2, 8, 8, C.white); R(x + 12, y + 4, 4, 6, C.out); R(x + 4, y - 8, 4, 6, 'rgba(200,200,190,.7)'); };
   const papers = (x, y) => { R(x, y, 26, 18, C.out); R(x + 2, y + 2, 22, 14, C.cream); R(x + 4, y + 6, 14, 2, '#c9c1b2'); R(x + 4, y + 10, 18, 2, '#c9c1b2'); };
   const tv = (x, y, w, h) => {
+    reg('tv', x + w / 2, y + h / 2, w, h);
     R(x - 6, y - 6, w + 12, h + 12, C.out); R(x, y, w, h, C.dark); R(x + U, y + U, w - 2 * U, h - 2 * U, '#2f6f88');
     R(x + U, y + U, w - 2 * U, 10, '#5fa8c0');
     R(x + 14, y + 24, w * .45, 6, '#a8d8ea'); R(x + 14, y + 38, w * .6, 5, '#7fbfda'); R(x + 14, y + 50, w * .35, 5, '#7fbfda');
@@ -650,7 +657,7 @@ function drawScene(cv, sheet, sheet2) {
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
   window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX;
-  window.ART_WALLS = AW;
+  window.ART_WALLS = AW; window.ART_PROPS = DRAWN;
   window.ART_SEATS = SEATS;
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);
   for (const [x, y1, y2] of AW.v) V(x, y1, y2);
@@ -677,6 +684,25 @@ function drawScene(cv, sheet, sheet2) {
   R(150, BUILD.h - 6, 150, 8, '#7a5c43');
   // entrance sign over the door
   R(158, BUILD.h - 34, 134, 22, C.out); R(164, BUILD.h - 28, 122, 10, '#3d3935'); R(176, BUILD.h - 25, 98, 4, C.yellow);
+  // the front door has to read as a door before anyone reads a sign: an opening you can see the street through,
+  // a dark frame around it, and daylight lying on the floor inside it
+  const DX0 = 186, DX1 = 300, DY = BUILD.h;
+  // clear the old door posts out of the gap first, so what you see matches what you can walk through
+  R(DX0, DY - 16, DX1 - DX0, 56, C.walk);                  // the street shows through the opening
+  fillPat(DX0, DY - 16, DX1 - DX0, 56, C.walk, C.walkD, 8, 'grid');
+  R(DX0 - 16, DY - 14, 16, 54, '#6b4a30'); R(DX1, DY - 14, 16, 54, '#6b4a30');   // the frame
+  R(DX0 - 16, DY - 14, 16, 6, '#8a6340'); R(DX1, DY - 14, 16, 6, '#8a6340');
+  R(DX0 - 24, DY - 22, DX1 - DX0 + 48, 10, '#5a3f2a');     // a lintel over the opening
+  R(DX0, DY - 8, DX1 - DX0, 10, '#e6d6b6');                // the threshold
+  R(DX0 + 4, DY - 6, DX1 - DX0 - 8, 6, '#fff3d8');
+  // daylight on the floor inside, so the eye is pulled to the opening from across the room
+  R(DX0 - 26, DY - 104, DX1 - DX0 + 52, 96, 'rgba(255,240,200,.10)');
+  R(DX0 - 10, DY - 92, DX1 - DX0 + 20, 84, 'rgba(255,240,200,.14)');
+  R(DX0 + 2, DY - 80, DX1 - DX0 - 4, 72, 'rgba(255,244,214,.20)');
+  // a mat, so the last step is a floor you recognise
+  R(DX0 + 14, DY - 74, DX1 - DX0 - 28, 58, '#7d4a33');
+  R(DX0 + 20, DY - 68, DX1 - DX0 - 40, 46, '#a4694a');
+  for (let yy = DY - 66; yy < DY - 24; yy += 10) R(DX0 + 22, yy, DX1 - DX0 - 44, 5, '#b87a56');
   // service door at the back, cut through the frame into the yard
   R(1082, -F, 136, F + 8, '#6b4a33'); R(1090, -F + 6, 120, F - 4, '#7c5a43');
   R(1090, -F + 6, 120, 6, '#8f6a4f'); R(1196, -20, 8, 8, C.metalL); R(1074, -10, 152, 10, '#c8c2b4');

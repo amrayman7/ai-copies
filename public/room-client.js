@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12c';
+  const BUILD = '2026-12-12d';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -853,6 +853,15 @@
       have.add(k);
       FURN.push({ id: 'ch' + i, kind: 'sit', x: x, y: y, label: 'اقعد' });
     });
+    // everything else the art drew: if it is on screen it is touchable, no hand-picked list to fall behind
+    const near = (x, y, d) => FURN.some((f) => Math.hypot(f.x - x, f.y - y) < d);
+    (window.ART_PROPS || []).forEach((p, i) => {
+      if (near(p.x, p.y, 52)) return;
+      if (p.k === 'sofa') FURN.push({ id: 'sf' + i, kind: 'sit', x: p.x, y: p.y + 6, label: 'اقعد' });
+      else if (p.k === 'plant') FURN.push({ id: 'pl' + i, kind: 'look', x: p.x, y: p.y, label: 'بص على الزرعة', say: 'الزرعة مروية وورقها أخضر.' });
+      else if (p.k === 'tv') FURN.push({ id: 'tv' + i, kind: 'look', x: p.x, y: p.y, label: 'بص على التلفزيون', say: 'التلفزيون شغال على نشرة الأخبار.' });
+      else if (p.k === 'sink') FURN.push({ id: 'sk' + i, kind: 'water', x: p.x, y: p.y, label: 'اشرب مياه' });
+    });
     // a drawer in every desk, and the cupboards that already exist become real containers
     if (Array.isArray(window.SLOTS)) {
       window.SLOTS.forEach((sl, i) => FURN.push({ id: 'dr' + i, kind: 'drawer', kind2: 'desk', label: 'افتح الدرج', label2: 'درج المكتب', x: sl[0] + 30, y: sl[1] + 96 }));
@@ -1027,7 +1036,7 @@
       el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;z-index:4200;font-weight:700' + (w ? ';min-width:' + w + 'px;text-align:center' : '');
       world.append(el);
     };
-    put('الشارع ⬇', 190, 1030);          // over the office front door, which is at x 186..300 on the south wall
+    put('الشارع ⬇', 336, 1036);          // beside the front door (x 186..300 on the south wall), not on top of it
     put('المحلات والجامعة ⟶', 1250, 1330);  // on the street, pointing east to the shop and the university
     put('المستشفى والحديقة ⟵', 900, 1330);  // west along the street
   }
@@ -1229,6 +1238,7 @@
       if (f.kind === 'leave') { popScene(); return; }
       if (f.kind === 'take') { takeItem(f); return; }
 
+      if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
       if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); bubble(te, f.say, 4800); } return; }
       if (f.kind === 'board') {
         TR.on = true;

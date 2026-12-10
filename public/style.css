@@ -546,8 +546,8 @@ body.pplopen .rbag { display: none !important; }
 .rcnt .ritem:active { background: #f1e9da; }
 .rcnt .ritem .rico { color: #3f6b58; }
 .rcnt .ritem .rico svg { width: 26px; height: 26px; display: block; }
-.rcnt .ritem .rnm { font-size: 11px; line-height: 1.2; text-align: center; }
-.rcnt .ritem .rc { position: absolute; top: 4px; inset-inline-end: 5px; font: 700 10px system-ui; color: #8a7659; }
+.rcnt .ritem .rnm { font-size: 12px; line-height: 1.25; text-align: center; color: #241c14; font-weight: 700; }
+.rcnt .ritem .rc { position: absolute; top: 4px; inset-inline-end: 5px; font: 800 11px system-ui; color: #5c4a33; }
 
 /* a closed building: the inside is a screen over the city */
 .rint{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:14px;direction:rtl;
