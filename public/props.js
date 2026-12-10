@@ -448,6 +448,64 @@
     (opts.layer || layerFor() || document.body).append(ne);
     return goal;
   }
+  // ---- the kitchen's fixtures, drawn, waiting for a room to stand them in --------------------------
+  // oven, stove and sink are kinds the city does not have yet. The art lives here so the day the room
+  // exists it is a placement, not a build. Same 1 art px = 6 world px as everything else.
+  function fixtureCanvas(kind, w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w / ART); cv.height = Math.round(h / ART);
+    cv.style.cssText = 'display:block;width:' + w + 'px;height:' + h + 'px;image-rendering:pixelated;';
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const W = cv.width, H = cv.height;
+    const metal = '#c9cdd2', metal2 = '#9aa1a8', dark = '#3a4046', dark2 = '#242a30', shine = '#e6eaee';
+    if (kind === 'oven') {
+      g.fillStyle = dark; g.fillRect(0, 0, W, H);
+      g.fillStyle = dark2; g.fillRect(0, H - 2, W, 2);
+      g.fillStyle = metal2; g.fillRect(1, 1, W - 2, 4);              // control strip
+      g.fillStyle = dark2; for (let i = 0; i < 4; i++) g.fillRect(2 + i * 3, 2, 2, 2);   // knobs
+      g.fillStyle = '#1a1f24'; g.fillRect(2, 7, W - 4, H - 11);      // the door
+      g.fillStyle = 'rgba(120,150,170,.35)'; g.fillRect(3, 8, W - 6, H - 13);            // glass
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(3, 8, W - 6, 2);
+      g.fillStyle = metal; g.fillRect(2, 6, W - 4, 1);               // handle
+      g.fillStyle = metal2; g.fillRect(2, H - 4, W - 4, 2);
+    } else if (kind === 'stove') {
+      g.fillStyle = metal; g.fillRect(0, 0, W, H);
+      g.fillStyle = metal2; g.fillRect(0, H - 4, W, 4);
+      g.fillStyle = dark; g.fillRect(1, 1, W - 2, H - 6);
+      for (const [cx, cy] of [[0.27, 0.3], [0.73, 0.3], [0.27, 0.7], [0.73, 0.7]]) {
+        const x = Math.round(W * cx), y = Math.round(H * cy), r = Math.max(2, Math.round(Math.min(W, H) * 0.16));
+        g.fillStyle = '#4a5058'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#2a3036'; g.beginPath(); g.arc(x, y, Math.max(1, r - 2), 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = shine; g.fillRect(1, 1, W - 2, 1);
+    } else if (kind === 'sink') {
+      g.fillStyle = metal; g.fillRect(0, 0, W, H);
+      g.fillStyle = metal2; g.fillRect(0, H - 3, W, 3);
+      g.fillStyle = '#8f979e'; g.fillRect(2, 3, W - 4, H - 7);       // basin
+      g.fillStyle = '#b8c2c9'; g.fillRect(3, 4, W - 6, H - 9);
+      g.fillStyle = '#6f7a83'; g.fillRect(3, Math.round(H * 0.55), W - 6, Math.max(1, Math.round(H * 0.3)));
+      g.fillStyle = metal2; g.fillRect(Math.round(W / 2) - 1, 0, 2, 4);          // tap
+      g.fillStyle = metal2; g.fillRect(Math.round(W / 2) - 1, 0, Math.round(W * 0.22), 1);
+      g.fillStyle = dark2; g.fillRect(1, 1, 1, 3); g.fillRect(W - 2, 1, 1, 3);
+      g.fillStyle = shine; g.fillRect(3, 4, W - 6, 1);
+    } else {
+      g.fillStyle = metal2; g.fillRect(0, 0, W, H);
+    }
+    return cv;
+  }
+  function fixture(kind, x, y, w, h) {
+    const el = document.createElement('div');
+    el.className = 'prop fixture ' + kind;
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    el.style.zIndex = Math.round(y + h);
+    el.append(fixtureCanvas(kind, w, h));
+    (layerFor() || document.body).append(el);
+    return el;
+  }
+  // the whole set in one call: [{kind,x,y,w,h}, ...]
+  function kitchenSet(list) { return (list || []).map((f) => fixture(f.kind, f.x, f.y, f.w, f.h)); }
+
   // two posts and a crossbar at the mouth of the goal box, so it reads as a goal and not a rectangle
   function goalFrame(g, layer) {
     const mouth = g.x + g.w;
@@ -739,7 +797,7 @@
     // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
     setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
     snapshot: snapshot, restore: restore,
-    kitchen: kitchen, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
+    kitchen: kitchen, fixture: fixture, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
     // ---- the frozen seam, answered ----
     use: function () { return true; },          // the city's handover is accepted and not needed
