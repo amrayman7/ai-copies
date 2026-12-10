@@ -1015,17 +1015,18 @@ function drawScene(cv, sheet, sheet2) {
   // and the paving handed the player a lecture hall, with the way out invisible in a dark band of wall.
   // The corridor is the width of an aisle between two seats, and it runs from the south paving to the
   // back wall, so a player who walks in on the paving sees the line he came in on carry straight through.
+  // The paving is the width of the opening cut in the wall, x 3160 to 3320. It used to be 80 wide with
+  // a 36 and a 44 stub of wall painted in the gap either side of it, so the gate the collision leaves
+  // open was twice the width of the gate the drawing showed: a player a step off the paving, inside the
+  // opening, saw wall in front of him and turned round. The wall is where the wall list says it is.
+  pave(3160, 196, 160, 60, 91);
+  R(3160, 246, 160, 6, C.walkD);
+  // inside the hall the walk stays the aisle it is: the first seat of every row sits at 3160 and the
+  // desk runs from 3110, so a 160 strip through the room would paint over the seats. The opening is the
+  // full 160, the aisle is 80, and the change happens at the wall where a door belongs.
   pave(3196, 252, 80, 684, 89);
-  pave(3196, 196, 80, 60, 91);
-  R(3196, 246, 80, 6, C.walkD);
   R(3196, 900, 80, 6, C.walkD);
-  // the stubs either side are wall, drawn the way the wall list draws a wall, so the cut reads as a
-  // doorway instead of a piece of the building that was never painted
-  for (const [sx, sw] of [[3160, 36], [3276, 44]]) {
-    R(sx, 228, sw, 12, C.capL); R(sx, 240, sw, 20, C.face); R(sx, 260, sw, 6, C.faceD);
-    R(sx, 268, sw, 6, 'rgba(52,34,16,.26)'); R(sx, 274, sw, 8, 'rgba(52,34,16,.14)');
-  }
-  R(3190, 228, 8, 44, C.out2); R(3274, 228, 8, 44, C.out2);
+  R(3154, 228, 6, 44, C.out2); R(3320, 228, 6, 44, C.out2);
 
   // ---------- the park, north of the university: wide, with a pond and places to sit ----------
   const PX0 = 2700, PY0 = -300, PW = 1480, PH = 500;
@@ -1039,7 +1040,7 @@ function drawScene(cv, sheet, sheet2) {
   const walkV = (x, w, y, h) => { R(x, y, w, h, C.walk); fillPat(x, y, w, h, C.walk, C.walkD, 8, 'grid'); R(x, y, 6, h, C.walkD); R(x + w - 6, y, 6, h, C.walkD); };
   // the south path is the corridor's own line: it used to start a hundred units east of the back gate,
   // so a player who came out of the building stepped onto grass and had to find the path sideways
-  walkV(3280, 90, -300, 44); walkV(3196, 80, 96, 104);
+  walkV(3280, 90, -300, 44); walkV(3160, 160, 96, 104);
   // the pond
   const pox = 3620, poy = -220;
   R(pox - 8, poy - 8, 296, 236, '#7d8f6a'); R(pox, poy, 280, 220, '#5f8fa6'); R(pox + 8, poy + 8, 264, 204, '#6fa3bb');
@@ -1063,8 +1064,8 @@ function drawScene(cv, sheet, sheet2) {
   // the grass, and clear of the pitch and the pond.
   for (const [tx2, ty2] of [[2700, -260], [2700, -80], [3560, -120], [3600, -260], [3990, -80], [3990, -250], [4100, -90]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
-  R(PX0, 196, 3196 - PX0, 12, '#b9b2a5'); R(PX0, 196, 3196 - PX0, 4, '#d6d0c2');
-  R(3276, 196, PX0 + PW - 3276, 12, '#b9b2a5'); R(3276, 196, PX0 + PW - 3276, 4, '#d6d0c2');
+  R(PX0, 196, 3160 - PX0, 12, '#b9b2a5'); R(PX0, 196, 3160 - PX0, 4, '#d6d0c2');
+  R(3320, 196, PX0 + PW - 3320, 12, '#b9b2a5'); R(3320, 196, PX0 + PW - 3320, 4, '#d6d0c2');
   // ---------- the public toilet by the park gate ----------
   // A city street cannot do without somewhere to go, and this one stands on the open grass by the park
   // walk where a player already passes. It stands clear of the pond above it and of the two trees either

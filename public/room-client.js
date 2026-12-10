@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-81';
+  const BUILD = '2026-12-13-82';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -452,29 +452,24 @@
   let talkPick = null;
   const TALK_GET = 132, TALK_HOLD = 168;
   function pickTalk() {
-    let best = null, bd = 1e9, held = null;
+    let best = null, bd = 1e9, held = null, hd = 1e9;
     for (const f of activeScene().targets()) {
       if (f.kind !== 'talk') continue;
       const d = Math.hypot(f.x - pos.x, f.y - pos.y);
       if (d >= TALK_HOLD) continue;
-      if (talkPick && f.id === talkPick.id) held = f;
+      if (talkPick && f.id === talkPick.id) { held = f; hd = d; }
       if (d < bd) { bd = d; best = f; }
     }
-    // the man the errand in hand belongs to keeps the button. A walker who drifts nearer was taking
-    // «اتكلم» off him, and the press meant to hand the bread over went to a stranger who answered with
-    // street chatter. Only the current giver is exempt from nearest-wins, and he still has to be in reach.
-    if (inCity() && !sqAllDone()) {
-      const gEl = pedEl(SQ.giver); const gp = gEl && readXY(gEl);
-      if (gp && Math.hypot(gp.x - pos.x, gp.y - pos.y) < TALK_GET) {
-        const gf = activeScene().targets().find((f) => f.kind === 'talk' && String(f.id).indexOf(SQ.giver) >= 0);
-        if (gf) return gf;
-      }
-    }
-    // the button may only name someone the press would actually reach. A body held from the previous
-    // frame at 137px kept the talk button while the press reaches 132, so the button named a person the
-    // press could not answer and the answer came from somewhere else. The hold is for hysteresis inside
-    // the reach, never past it: out of reach, the nearest body that is in reach takes the button.
-    if (held && Math.hypot(held.x - pos.x, held.y - pos.y) < TALK_GET) return held;
+    // The nearest body in reach is the one the button names, and nothing outranks him. Two things used
+    // to: the man holding your errand, and whoever the button named in the frame before. So a player who
+    // walked up to عبده while نادية was still inside the reach was offered نادية at 102 against عبده at
+    // 85, and pressing at عبده's face answered the woman he had left.
+    // The errand no longer needs that rank: it has a button of its own, and it is offered while فؤاد is
+    // in reach whoever else is nearer (the errand offer below beats a talk target). The press also names
+    // the person the button showed, so a walker drifting under the button cannot take it.
+    // What is left for the hold is the one thing it is good for: two people on the same spot must not
+    // make the name flicker. Inside 8 units they are a tie, and the tie goes to the name already shown.
+    if (held && hd < TALK_GET && hd - bd <= 8) return held;
     return (best && bd < TALK_GET) ? best : null;
   }
   // the one way a press on a person is answered, used by both buttons
