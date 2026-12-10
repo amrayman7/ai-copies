@@ -438,7 +438,7 @@ function drawScene(cv, sheet, sheet2) {
   R(kx + 4, kT + 84, 92, 8, '#b9b2a5'); R(kx + 4, kT + 92, 92, 3, 'rgba(24,28,44,.24)');  // the counter
   R(kx + 30, kT + 74, 40, 12, C.out); R(kx + 34, kT + 77, 32, 7, '#7c5a43');               // the hatch
   R(kx + 74, kT + 90, 8, 8, '#5b5f5e');                                                     // a bracket
-  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 12 });
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 74 });
   R(kx + 96, kT + 40, 10, 60, '#5b5f5e'); R(kx + 96, kT + 40, 10, 5, '#8f9694');
   // ---------- three more shops west along the same pavement ----------
   // The same rule as the block opposite and the kiosk, because every building on this street had the
@@ -1333,7 +1333,87 @@ function buildRoomScene(spec) {
     else if (k === 'shelf') {
       box3(f.x, f.y, f.w, f.h, C.wood, C.woodL, C.out);
       for (let i = 1; i <= 3; i++) { const yy = f.y + (f.h / 4) * i; R(f.x + 4, yy, f.w - 8, 3, C.out2); }
-      for (let i = 0; i < 6; i++) { const cx = f.x + 8 + (i % 3) * ((f.w - 16) / 3), cy = f.y + 6 + Math.floor(i / 3) * (f.h / 2); R(cx, cy + 6, (f.w - 24) / 3, 12, ['#c0503f', '#6f8fa6', '#8b9a6b', '#e0b64a', '#bf7a58', '#9aa3a2'][i]); }
+      if (f.style === 'books') {
+        // spines, not boxes: every book stands up at its own height and colour, so a bookshop shelf
+        // reads as books from across the room instead of as six coloured cartons
+        const pal = ['#8f3f33', '#3f5b74', '#5f6f42', '#a8843a', '#7a4a63', '#4a6b63', '#8a6a3f', '#3f4a63'];
+        const n = Math.max(6, Math.round((f.w - 12) / 9));
+        const bw = (f.w - 12) / n;
+        for (let row = 0; row < 3; row++) {
+          const baseY = f.y + (f.h / 4) * (row + 1) - 3;
+          for (let i = 0; i < n; i++) {
+            const hh = Math.round((f.h / 4) * (0.54 + ((i * 7 + row * 3) % 5) * 0.08));
+            const c = pal[(i * 3 + row * 5) % pal.length];
+            R(f.x + 6 + i * bw + 1, baseY - hh, bw - 2, hh, c);
+            R(f.x + 6 + i * bw + 1, baseY - hh, bw - 2, 2, 'rgba(255,255,255,.22)');
+            R(f.x + 6 + i * bw + 1, baseY - Math.round(hh * 0.35), bw - 2, 1, 'rgba(255,255,255,.28)');
+          }
+        }
+      } else {
+        for (let i = 0; i < 6; i++) { const cx = f.x + 8 + (i % 3) * ((f.w - 16) / 3), cy = f.y + 6 + Math.floor(i / 3) * (f.h / 2); R(cx, cy + 6, (f.w - 24) / 3, 12, ['#c0503f', '#6f8fa6', '#8b9a6b', '#e0b64a', '#bf7a58', '#9aa3a2'][i]); }
+      }
+    }
+    else if (k === 'glass') {
+      // a display case: dark plinth, glass top, two rows of handsets under the glass, and the glass
+      // itself as a rail plus two reflections so it reads as glass and not as a black box
+      box3(f.x, f.y, f.w, f.h, '#3b3a3f', '#55535a', C.out);
+      R(f.x + 6, f.y + 6, f.w - 12, f.h - 14, '#20202a');
+      for (let row = 0; row < 2; row++) {
+        const yy = f.y + 12 + row * ((f.h - 24) / 2);
+        const n = Math.max(3, Math.round((f.w - 20) / 26));
+        for (let i = 0; i < n; i++) {
+          const xx = f.x + 10 + i * ((f.w - 20) / n);
+          R(xx, yy + 3, 18, 22, '#0f0f14');
+          R(xx + 2, yy + 5, 14, 15, ['#7fb4d8', '#e6d6a8', '#a8d8b0', '#d8a8a8'][(i + row) % 4]);
+          R(xx + 2, yy + 21, 14, 2, '#2a2a32');
+        }
+      }
+      R(f.x + 4, f.y + 4, f.w - 8, 3, 'rgba(220,235,245,.55)');
+      R(f.x + 10, f.y + 10, Math.round(f.w * 0.34), f.h - 20, 'rgba(220,235,245,.13)');
+      R(f.x + Math.round(f.w * 0.62), f.y + 10, Math.round(f.w * 0.18), f.h - 20, 'rgba(220,235,245,.09)');
+    }
+    else if (k === 'bench') {
+      // a repair bench: worktop, a green mat, a phone open on it, a soldering iron on its stand,
+      // a parts tray, and the lamp arm coming over the top
+      box3(f.x, f.y, f.w, f.h, C.deskD, C.deskT, C.out);
+      R(f.x + 8, f.y + 10, Math.round(f.w * 0.46), f.h - 22, '#3f5f4a');
+      R(f.x + 8, f.y + 10, Math.round(f.w * 0.46), 3, 'rgba(255,255,255,.16)');
+      R(f.x + 12, f.y + 18, 22, 14, '#2a2a30');
+      R(f.x + 14, f.y + 20, 18, 10, '#8fc0e0');
+      const tx = f.x + Math.round(f.w * 0.58);
+      R(tx, f.y + 12, 20, 12, '#c8c8d0'); R(tx + 4, f.y + 24, 4, 10, '#8a8a94'); R(tx, f.y + 34, 20, 4, '#5a5a64');
+      R(f.x + f.w - 28, f.y + f.h - 30, 18, 18, '#b9a06a'); R(f.x + f.w - 25, f.y + f.h - 27, 12, 12, '#7a6a44');
+      R(f.x + f.w - 32, f.y - 26, 4, 26, '#4a4a52');
+      R(f.x + f.w - 32, f.y - 26, 26, 4, '#4a4a52');
+      R(f.x + f.w - 12, f.y - 24, 12, 8, '#f0e0a0');
+    }
+    else if (k === 'stack') {
+      // a pile of books on the floor, each one offset, the spines out
+      const pal = ['#8f3f33', '#3f5b74', '#5f6f42', '#a8843a', '#7a4a63', '#4a6b63'];
+      const n = 5;
+      const bh = Math.max(7, Math.round(f.h / (n + 2)));
+      for (let i = 0; i < n; i++) {
+        const w2 = f.w - 10 - ((i * 5) % 14);
+        const xx = f.x + 5 + ((i * 7) % 10);
+        const yy = f.y + f.h - bh * (i + 1);
+        R(xx, yy, w2, bh - 1, pal[i % pal.length]);
+        R(xx, yy, w2, 2, 'rgba(255,255,255,.22)');
+        R(xx + w2 - 4, yy + 2, 3, bh - 4, 'rgba(255,255,255,.35)');
+      }
+    }
+    else if (k === 'peg') {
+      // a pegboard of cases and screens: a wooden frame, a card board behind, cards hanging in a grid
+      box3(f.x, f.y, f.w, f.h, '#6b5340', '#7d6349', C.out);
+      R(f.x + 6, f.y + 6, f.w - 12, f.h - 12, '#c9b89a');
+      const cols = 3, rows = 3;
+      for (let r2 = 0; r2 < rows; r2++) for (let c2 = 0; c2 < cols; c2++) {
+        const cw = (f.w - 24) / cols, ch = (f.h - 24) / rows;
+        const xx = f.x + 12 + c2 * cw, yy = f.y + 12 + r2 * ch;
+        const ix = (r2 * cols + c2) % 9;
+        R(xx, yy, cw - 4, ch - 5, ['#2f3f52', '#3f2f2f', '#2f4a3a', '#4a3a2f', '#33333a', '#3a3a52', '#2f4a4a', '#443a2a', '#2f3a4a'][ix]);
+        R(xx + 2, yy + 2, cw - 8, ch - 9, ['#8fb8d0', '#d0b89a', '#9ad0b0', '#c0a0a0', '#a0a0b8', '#b8c0a0', '#a0c0c0', '#c0b090', '#a0b0c8'][ix]);
+        R(xx + Math.round((cw - 4) / 2) - 1, yy - 3, 3, 4, '#5a5a62');
+      }
     }
     else if (k === 'table') { R(f.x + 4, f.y + f.h - 8, 8, 8, C.out); R(f.x + f.w - 12, f.y + f.h - 8, 8, 8, C.out); box3(f.x, f.y, f.w, Math.max(14, f.h * 0.6), C.deskW, C.deskT, C.out); }
     else if (k === 'chair') { R(f.x, f.y, f.w, f.h, C.out); R(f.x + 2, f.y + 2, f.w - 4, f.h - 4, '#c9b48c'); R(f.x + 2, f.y + 2, f.w - 4, 6, '#8b9a6b'); }

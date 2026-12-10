@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-49';
+  const BUILD = '2026-12-13-50';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -209,7 +209,7 @@
     const quick = fresh.length ? fresh[(n - 1) % fresh.length] : (fallback || 'أهلاً بيك.');
     bubble(el, quick, 6000);
     saidLast.set(id, quick);
-    const body = { staff: id, sid: AI_SID, name: name, job: job, place: aiPlaceName(), facts: aiFacts(), avoid: last, n: n };
+    const body = { staff: id, sid: AI_SID, name: name, job: job, place: aiPlaceName(), facts: aiFacts(readXY(el)), avoid: last, n: n };
     fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json())
       .then((d) => { if (d && d.line && d.line !== last) { bubble(el, d.line, 7000); saidLast.set(id, d.line); } })
@@ -843,15 +843,19 @@
           name: 'المحل من جوه', w: 540, h: 340, floor: '#e7e4ec', floor2: '#d7d3df',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 30, y: 28, w: 190, h: 100, id: 'mb-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'mb-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الموبايلات', items: ['موبايل', 'شاحن', 'سماعة'] },
-            { kind: 'shelf', x: 400, y: 24, w: 120, h: 110, id: 'mb-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الكفرات والشاشات', items: ['كفر', 'شاشة', 'كفر'] },
-            { kind: 'chair', x: 110, y: 154, w: 36, h: 36 },
-            { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
+            { kind: 'counter', x: 26, y: 26, w: 150, h: 92, id: 'mb-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            // a phone shop is a glass case of handsets, a pegboard of cases and screens, and a repair
+            // bench you can see someone working at. The bookshop next door had the same counter, the same
+            // two shelves and the same chair, so the two rooms were one room with two names.
+            { kind: 'glass', x: 200, y: 30, w: 170, h: 88, id: 'mb-case', box: 'desk', label: 'بص في الفاترينة', label2: 'فاترينة الموبايلات', items: ['موبايل', 'موبايل', 'موبايل'] },
+            { kind: 'peg', x: 396, y: 20, w: 120, h: 118, id: 'mb-peg', box: 'pantry', label: 'افتح لوحة الكفرات', label2: 'لوحة الكفرات والشاشات', items: ['كفر', 'كفر', 'شاشة'] },
+            { kind: 'bench', x: 40, y: 200, w: 158, h: 64, id: 'mb-bench', box: 'desk', label: 'افتح طربيزة التصليح', label2: 'طربيزة التصليح', items: ['شاشة', 'سماعة', 'شاحن'] },
+            { kind: 'chair', x: 62, y: 270, w: 34, h: 34 },
+            { kind: 'plant', x: 486, y: 262, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عمرو', job: 'صاحب محل الموبايلات', x: 140, y: 144, say: 'الشاشة دي أصلي، ومعهد الضمان سنة. لو عايز كفر قدامك على الرف.' },
-            { name: 'هشام', job: 'زبون', x: 456, y: 168, say: 'الشاحن بتاعي باظ، عندك واحد زي اللي في إيدي؟' },
+            { name: 'عمرو', job: 'صاحب محل الموبايلات', x: 104, y: 142, say: 'الموبايلات كلها في الفاترينة، والكفرات معلقة على اللوحة.' },
+            { name: 'هشام', job: 'زبون', x: 286, y: 150, say: 'الشاحن بتاعي باظ، عندك واحد زي اللي في إيدي؟' },
           ],
         },
       },
@@ -863,20 +867,21 @@
           name: 'المكتبة من جوه', w: 540, h: 340, floor: '#efe6cf', floor2: '#dfd2b4',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 30, y: 28, w: 180, h: 100, id: 'mk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 230, y: 24, w: 160, h: 112, id: 'mk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الكتب', items: ['كتاب', 'كتاب', 'دفتر'] },
-            { kind: 'shelf', x: 400, y: 24, w: 120, h: 112, id: 'mk-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'مسطرة', 'كشكول'] },
-            { kind: 'chair', x: 108, y: 154, w: 36, h: 36 },
-            { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
+            { kind: 'counter', x: 26, y: 26, w: 150, h: 92, id: 'mk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', style: 'books', x: 200, y: 20, w: 176, h: 122, id: 'mk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الكتب', items: ['كتاب', 'كتاب', 'دفتر'] },
+            { kind: 'shelf', x: 396, y: 20, w: 112, h: 122, id: 'mk-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'مسطرة', 'كشكول'] },
             // the middle of the shop was bare floor: shelves and the counter all along the top wall and
             // two people at the corners left the middle third empty. A reading table with a chair each
             // side gives the eye something at the centre of the room, and the walk round it stays open.
-            { kind: 'table', x: 195, y: 172, w: 150, h: 64 },
-            { kind: 'chair', x: 358, y: 184, w: 36, h: 36 },
+            { kind: 'table', x: 200, y: 178, w: 150, h: 60 },
+            { kind: 'chair', x: 214, y: 244, w: 34, h: 34 },
+            { kind: 'chair', x: 302, y: 244, w: 34, h: 34 },
+            { kind: 'stack', x: 400, y: 206, w: 96, h: 62, id: 'mk-stack', box: 'pantry', label: 'افتح كدسة الكتب', label2: 'كدسة الكتب', items: ['كتاب', 'كتاب', 'كتاب'] },
+            { kind: 'plant', x: 12, y: 254, w: 34, h: 40 },
           ],
           people: [
-            { name: 'أستاذ كامل', job: 'صاحب المكتبة', x: 138, y: 144, say: 'الكتب المدرسية وصلت كلها، والأدوات على الرف اللي على يمينك.' },
-            { name: 'نور', job: 'طالبة', x: 452, y: 166, say: 'محتاجة كشكول وقلم، والامتحان قرب خلاص.' },
+            { name: 'أستاذ كامل', job: 'صاحب المكتبة', x: 104, y: 142, say: 'الكتب المدرسية كلها على الرف اللي على يمينك، والأدوات جنبه.' },
+            { name: 'نور', job: 'طالبة', x: 372, y: 190, say: 'محتاجة كشكول وقلم، والامتحان قرب خلاص.' },
           ],
         },
       },
@@ -2454,7 +2459,7 @@
     const b = BUILDINGS[sc.bid], rm = b && b.rooms[sc.rid];
     return (b ? b.name : '') + (rm ? ' - ' + rm.name : '');
   }
-  function aiFacts() {
+  function aiFacts(sp) {
     const sc = activeScene();
     const b = sc.bid ? BUILDINGS[sc.bid] : null;
     const rm = b && sc.rid ? b.rooms[sc.rid] : null;
@@ -2499,12 +2504,20 @@
       // only what a player can actually open: a piece of furniture with no id and no box is a picture,
       // and a picture that the model names is a promise the world does not keep. The model started
       // naming shelves that answer «بص» and do nothing, which is the doorman's lie made specific.
+      // the rule is the shelf, not the shop: a person may name the things on the piece of furniture he is
+      // standing beside, and nothing else. The room-wide list let عمرو at the counter name a charger that
+      // sits on the repair bench across the room, which is still a thing the player cannot see beside him.
+      const spx = (sp && isFinite(sp.x)) ? sp.x : null, spy = (sp && isFinite(sp.y)) ? sp.y : null;
+      const beside = [];
       for (const f of (rm.furn || [])) {
         if (!f.id || !f.box) continue;
         const lbl = f.label2 || FURN_AR[f.kind];
         if (!lbl) continue;
-        out.here.push(lbl + (f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
+        const close = spx === null || Math.hypot(f.x + f.w / 2 - spx, f.y + f.h / 2 - spy) < 140;
+        out.here.push(lbl + (close && f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
+        if (close) for (const it of (f.items || [])) if (!beside.includes(it)) beside.push(it);
       }
+      out.beside = beside;
       for (const p of (rm.people || [])) out.here.push(p.name + ' - ' + p.job);
       // a shelf is the whole world of things in this room. عمرو told a player his shelf was full of chargers
       // and headphones while the only shelf in the building held كفر، شاشة، كفر: the empty street again, one
