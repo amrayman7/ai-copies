@@ -45,7 +45,12 @@ const leave = async () => {
   await ev('(function(){const b=document.querySelector(".rexit"); if(b&&!b.hidden) b.click();})()');
   for (let i = 0; i < 20; i++) { await sleep(150); if ((await J('window.__room.scene()')).kind === 'city') return; }
 };
-const want = async () => await ev('(document.querySelector(".ract")||{}).dataset ? (document.querySelector(".ract").dataset.want||"") : ""');
+// the city has two act buttons: the thing you are standing at, and the person beside it. A player sees
+// both, so the harness reads both and presses the one that says what it needs.
+const wants = async () => await J('[...document.querySelectorAll(".ract")].filter(b=>!b.hidden).map(b=>b.dataset.want||"")');
+const want = async () => (await wants())[0] || '';
+const lineOf = async (id) => await ev('(function(){const el=document.querySelector("[data-rid="+JSON.stringify(' + JSON.stringify(id) + ')+"]"); if(!el) return "(no element)"; const bs=[...el.querySelectorAll("*")].map(x=>x.textContent.trim()).filter(Boolean); return bs.slice(0,4).join(" / ").slice(0,140);})()');
+const press = async (label) => await ev('(function(){const bs=[...document.querySelectorAll(".ract")].filter(b=>!b.hidden); const b=bs.find(x=>String(x.dataset.want||"").indexOf(' + JSON.stringify(label) + ')===0); if(!b) return "no:"+bs.map(x=>x.dataset.want).join(","); b.click(); return b.dataset.want;})()');
 
 // stand where the button is the one we need: a till or a shelf beside a person can take the button
 const standFor = async (t, label) => {
@@ -53,10 +58,23 @@ const standFor = async (t, label) => {
   for (const o of offs) {
     await ev('window.__room.tp(' + (t.x + o[0]) + ',' + (t.y + o[1]) + ')');
     await sleep(220);
-    if ((await want()).indexOf(label) === 0) return true;
+    if ((await wants()).some((w) => w.indexOf(label) === 0)) return true;
   }
   console.log('    standFor gave up on', label, 'last want:', await want());
   return false;
+};
+
+// stand where the button says what we need and press it, retrying: people move, and a button that was
+// there a moment ago can hide again before the click lands
+const pressNear = async (t, label) => {
+  for (let i = 0; i < 8; i++) {
+    if ((await wants()).some((w) => w.indexOf(label) === 0)) {
+      const r = await press(label);
+      if (String(r).indexOf('no:') !== 0) return r;
+    }
+    await standFor(t, label); await sleep(250);
+  }
+  return 'no:' + label;
 };
 
 // click the drawn item on the shelf, at the place the object layer actually drew it.
@@ -93,10 +111,12 @@ const takeItem = async (item, fridge) => {
 const doors = (mode === 'ride' || mode === 'wash') ? [] : await J('(window.ART_DOORS||[]).map(d=>d.id)');
 for (const bid of doors.slice(0, 12)) { try { await goTo(bid); await sleep(300); } catch (e) { console.log('  skipped', bid, e.message.slice(0, 60)); } }
 await leave(); await sleep(300);
-const room = (mode === 'ride' || mode === 'wash') ? 'kiosk-sayed' : 'shop-noor';
+// the keeper in سوق النور stands beside the till and «افتح درج الكاشير» wins the button from every angle,
+// so the harness asks the kiosk keeper, who can still be talked to
+const room = 'shop-noor';
 await goTo(room); await sleep(600);
 if (mode === 'wrong') console.log('force:', await ev('window.Quests.force("deliver")'));
-if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat' || mode === 'ride' || mode === 'wash') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
+if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat' || mode === 'ride' || mode === 'wash' || mode === 'return') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
 console.log('atlas:', JSON.stringify(Object.keys(await J('window.Quests.debug().atlas'))));
 
 // the washing machines are the city's own computed targets, so the only way to know where they are is to
@@ -117,10 +137,12 @@ if (mode === 'wash') {
 // ---- ask for work ----
 let talks = await J('(window.__room.tgt()||[]).filter(t=>t.kind==="talk")');
 for (let i = 0; i < 12 && !talks.length; i++) { await sleep(500); talks = await J('(window.__room.tgt()||[]).filter(t=>t.kind==="talk")'); }
-const giver = talks[0];
+// the return errand is asked for by هانم when she is on the street: a second giver, so the shape is not
+// only فؤاد's
+const giver = (mode === 'return' ? (talks.find((t) => String(t.id).indexOf('هانم') >= 0) || talks[0]) : talks[0]);
 if (!(await standFor(giver, 'اتكلم'))) throw new Error('could not get the talk button on ' + giver.id);
-console.log('act:', await want());
-await ev('window.__room.act()'); await sleep(500);
+console.log('buttons:', JSON.stringify(await wants()));
+console.log('press:', await pressNear(giver, 'اتكلم')); await sleep(700);
 let st = await J('window.Quests.detail()');
 console.log('quest:', JSON.stringify(st));
 if (!st) throw new Error('no quest offered');
@@ -165,6 +187,8 @@ for (let guard = 0; guard < 14; guard++) {
     console.log('    after take:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 180));
     console.log('    page logs:', logs.slice(-4).join(' || '));
     { const s0 = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync('/tmp/quests-' + mode + '-mid-' + vp + '.png', Buffer.from(s0.data, 'base64')); }
+    // the card must not be the thing under a thumb meant for the stick: ask the page what is on top there
+    console.log('JOY', await ev('(function(){const j=document.querySelector(".rjoy,.joy,#joy,[class*=joy]"); const c=document.querySelector(".rqs"); if(!j) return "no-joystick"; const r=j.getBoundingClientRect(); const cx=Math.round(r.left+r.width/2), cy=Math.round(r.top+r.height/2); const top=document.elementFromPoint(cx,cy); const cr=c?c.getBoundingClientRect():null; const overlap=cr?!(cr.right<cx||cr.left>cx||cr.bottom<cy||cr.top>cy):false; return JSON.stringify({joy:[cx,cy],top:top?(top.className||top.tagName):"none",cardOverlap:overlap});})()'));
   } else if (stage.k === 'carry' || stage.k === 'give') {
     const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
     if (!t) throw new Error('person not here: ' + stage.person);
@@ -180,7 +204,20 @@ for (let guard = 0; guard < 14; guard++) {
       console.log('    state after:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 200));
       break;
     }
-    await ev('window.__room.act()'); await sleep(500);
+    await ev('window.__room.act()'); await sleep(600);
+    if (mode === 'return' && stage.k === 'give') {
+      console.log('    delivered:', JSON.stringify((await J('(window.Quests.debug().quest||{}).ev||null'))));
+      console.log('    his line:', await lineOf(stage.person));
+      console.log('    talk again:', await pressNear(t, 'اتكلم')); await sleep(1400);
+      console.log('    his line after:', await lineOf(stage.person));
+    }
+  } else if (stage.k === 'report') {
+    const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
+    if (!t) throw new Error('giver not here: ' + stage.person);
+    if (!(await standFor(t, 'اتكلم'))) throw new Error('no talk button on the giver');
+    console.log('    report press:', await pressNear(t, 'اتكلم')); await sleep(900);
+    console.log('    after report:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 200), 'bag:', JSON.stringify(await J('window.Quests.debug().bag')));
+    console.log('    giver line:', await lineOf(stage.person));
   } else if (stage.k === 'wash') {
     const sc3 = await J('window.__room.scene()');
     if (sc3.kind === 'room') { await leave(); await sleep(300); }
@@ -236,8 +273,7 @@ for (let guard = 0; guard < 14; guard++) {
   } else if (stage.k === 'talk') {
     const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
     if (!t) throw new Error('person not here: ' + stage.person);
-    if (!(await standFor(t, 'اتكلم'))) throw new Error('no talk button on ' + stage.person);
-    await ev('window.__room.act()'); await sleep(600);
+    console.log('    press:', await pressNear(t, 'اتكلم')); await sleep(600);
   } else { console.log('    no driver for ' + stage.k); break; }
 }
 st = await J('window.Quests.detail()');
