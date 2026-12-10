@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-55';
+  const BUILD = '2026-12-13-56';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2339,12 +2339,20 @@
         const pp = pel && readXY(pel);
         if (!pp) continue;
         const dq = Math.hypot(pp.x - pos.x, pp.y - pos.y);
-        if (dq < 92 && dq < bd) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
+        // he has something for you: that offer takes the button, not «اتكلم» to the same face
+        const sameFace = best && best.kind === 'talk' && String(best.id).indexOf(q.from) >= 0;
+        if (dq < 92 && (dq < bd || sameFace)) { bd = dq; best = { id: 'quest:' + q.from, kind: 'quest', from: q.from, label: 'مهمة' }; }
       }
       // فؤاد stands by the shop door with an errand, and he is the one who takes the bread back
       if (inCity() && !sqAllDone()) {
         const g = pedEl(SQ.giver); const gp = g && readXY(g);
-        if (gp) { const dg = Math.hypot(gp.x - pos.x, gp.y - pos.y); if (dg < 92 && dg < bd) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; } }
+        if (gp) {
+          const dg = Math.hypot(gp.x - pos.x, gp.y - pos.y);
+          // standing in front of him must offer the errand, even when his own «اتكلم» measures the same
+          // distance: that tie was leaving a clean player with nothing but street chatter
+          const sameFace = best && best.kind === 'talk' && String(best.id).indexOf(SQ.giver) >= 0;
+          if (dg < 92 && (dg < bd || sameFace)) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
+        }
       }
       if (sceneHas('wash')) for (let mi = 0; mi < 3; mi++) {
         const mx = -900, my = 820 + mi * 100;
