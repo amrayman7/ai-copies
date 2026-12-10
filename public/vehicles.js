@@ -1227,14 +1227,19 @@
     else if (st.next && T.hornFor !== st.next.id && toNextStop(st) < 340) { T.hornFor = st.next.id; horn(T, true); }
     // every stop, the rider is told which station comes next. It used to be said once, at boarding, and
     // never again: the bubble still read «المحطة الجاية: الحدائق» two stations later.
+    // While the doors are open the line has to agree with the button: the button offers «انزل» for the
+    // station he is standing at, so the line names that station and not the one after it. It becomes the
+    // next-stop line the moment the train pulls out.
     if (lit && st.dwell && st.station && T.said !== st.station.id) {
       T.said = st.station.id;
-      if (st.next) rideLine('المحطة الجاية: ' + st.next.name);
+      rideLine('المحطة: ' + st.station.name);
     }
     // between stations the line stands, and is put back if anything else spoke over it
     if (lit && !st.dwell && st.next) {
       const t0 = nowOf(T);
-      if (!T.lineAt || t0 - T.lineAt > 5000 || T.lineAt > t0) { T.lineAt = t0; rideLine('المحطة الجاية: ' + st.next.name); }
+      // T.wasDwell is still true on the frame the doors shut, so the switch happens at the departure
+      // rather than up to five seconds after it
+      if (!T.lineAt || t0 - T.lineAt > 5000 || T.lineAt > t0 || T.wasDwell) { T.lineAt = t0; rideLine('المحطة الجاية: ' + st.next.name); }
     }
     T.wasDwell = !!st.dwell;
     T.s = st.s;
@@ -1351,7 +1356,7 @@
     showPlayer(false);                                   // he is inside the train now, not in its doorway
     // the end of the line is the one station that says so: it is where a journey on this line finishes
     if (stn.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
-    else if (nx) rideLine('ركبت القطر. المحطة الجاية: ' + nx.name);
+    else if (nx) rideLine('ركبت القطر. المحطة: ' + stn.name);
     else say('ركبت القطر.', 4200);
     freezeTrain(b.T);
     b.T.holdUntil = Date.now() + 1400;                  // he is aboard before it moves
