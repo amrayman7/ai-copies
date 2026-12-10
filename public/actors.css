@@ -1,0 +1,10 @@
+/* actors.css - the character rig's own stylesheet.
+ * Owner: the animation builder. Body poses, limb frames and carried-item anchoring live here.
+ * The city's layout and HUD do not: those stay in style.css. Nothing in this file may be needed by a
+ * building, and nothing in style.css may be needed by a pose.
+ *
+ * The pose the rig is in is on the element as data-pose (see Actors.pose), and what he is holding is on
+ * it as data-carry (see Actors.carry), so a rig can style both without touching the city.
+ */
+.wlk[data-pose="sit"], .rin[data-pose="sit"] { /* seated silhouette */ }
+.wlk[data-pose="walk"], .rin[data-pose="walk"] { /* walking silhouette */ }

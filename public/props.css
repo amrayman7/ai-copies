@@ -1,0 +1,8 @@
+/* props.css - the object layer's own stylesheet.
+ * Owner: the animation and props builder. Item sprites, things lying on the ground, things inside an
+ * open container, and anything carried in a hand live here.
+ *
+ * An instance carries its id and its item id on the element: .rprop[data-item][data-inst].
+ */
+.rprop { position: absolute; pointer-events: none; image-rendering: pixelated; }
+.rprop[data-hold="hand"] { /* anchored to the hand of whoever carries it */ }

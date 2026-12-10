@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-66';
+  const BUILD = '2026-12-13-67';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1131,6 +1131,11 @@
     }
     if (sc.saved) { pos.x = sc.saved.x; pos.y = sc.saved.y; cam.k = sc.saved.k; }
     const meEl = els.get('me');
+    // a pose that takes movement away must not survive a scene change. Leaving a room while seated
+    // put the player on the pavement still sitting: «قوم» was his only control and five drags east
+    // moved him zero, which reads as a frozen game, not as a chair.
+    POSE.sit = null;
+    if (meEl) applyPose(meEl, 'stand');
     if (meEl) { place(meEl, pos.x, pos.y); bubble(meEl, prev.kind === 'city' ? 'طلعت للمدينة.' : 'رجعت ' + (prev.rid || ''), 3000); }
     centerCam(pos.x, pos.y);
     paintItems();
@@ -2885,6 +2890,36 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
+  // ---- the module boundary ----------------------------------------------------------------------
+  // The animation layer (public/actors.js, actors.css) and the object layer (public/props.js, props.css)
+  // live in their own files and are somebody else's to change. This is the only place the city hands
+  // them anything, and it is frozen: a change here has to be told to Main first, because another
+  // builder works on the other side of it.
+  if (window.Actors) window.Actors.use({
+    make: (p) => actorEl(p, false),
+    pose: (el, name, opts) => applyPose(el, name, opts),
+  });
+  if (window.Props) window.Props.use({
+    // what is inside a container right now: the drawer, the shelf, the fridge
+    contents: (id) => (BOXES[id] || []).slice(),
+    // the state that has to survive a reload: what he carries, and what every container holds
+    snapshot: () => ({ inv: Object.assign({}, INV), boxes: JSON.parse(JSON.stringify(BOXES)) }),
+    restore: (st) => {
+      if (!st) return null;
+      for (const k of Object.keys(INV)) delete INV[k];
+      Object.assign(INV, st.inv || {});
+      for (const k of Object.keys(BOXES)) delete BOXES[k];
+      Object.assign(BOXES, st.boxes || {});
+      saveInv(); drawBag(); paintItems();
+      return true;
+    },
+  });
+  // the collision world, so anything the object layer moves can ask instead of copying it
+  window.WorldAPI = {
+    solids: () => wallsAll(),
+    at: (x, y) => hits(x, y),
+  };
+
   window.__room = { build: BUILD, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.

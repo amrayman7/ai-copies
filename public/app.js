@@ -187,7 +187,11 @@ function buildMap() {
   const ctl = (label, title, fn, cls = '') => h('button', { type: 'button', class: 'cbtn ' + cls, title, 'aria-label': title, onclick: fn }, label);
   worldEl = h('div', { class: 'world', style: 'width:1px;height:1px' });
   worldEl.append(makePlan());
-  for (const [t, x, y] of LABELS) worldEl.append(h('span', { class: 'rlabel', style: `left:${x}px;top:${y}px` }, t));
+  // The office floor labels used to be painted into the same .world the city draws on, so a player
+  // standing on the street read «غرفة الاجتماعات، الاستقبال، الممر، المطبخ» over the pavement as rooms
+  // he could walk into. There is no office door in the city: those rooms are the old office map, not
+  // places in this world. The data stays in world.js; the promise comes off the screen.
+  // for (const [t, x, y] of LABELS) worldEl.append(h('span', { class: 'rlabel', style: `left:${x}px;top:${y}px` }, t));
 
   deskLayer = h('div', { class: 'layer desks' }); actorLayer = h('div', { class: 'layer actors' }); worldEl.append(deskLayer, actorLayer);
   initStaff();
