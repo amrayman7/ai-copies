@@ -539,6 +539,9 @@
   const priceOf = (name) => PRICES[name] || 5;
   const SELLING = { 'kiosk-sayed': 1, 'makhbaz': 1, 'saydalia': 1, 'shop-noor': 1 };
   let WALLET = loadJSON('room-wallet', { n: 60 });
+  // a purchase prints a receipt in a bubble. The shopkeeper's own chatter used to land on top of it in the
+  // same second, and two bubbles on one spot read as one garbled block, so the character layer waits
+  let buyQuietUntil = 0;
   if (typeof WALLET.n !== 'number') WALLET = { n: 60 };
   const walletN = () => Math.max(0, Math.round(WALLET.n));
   const saveWallet = () => { try { localStorage.setItem('room-wallet', JSON.stringify(WALLET)); } catch (e) {} };
@@ -3674,10 +3677,21 @@
         b.onclick = () => {
           const pr = priceOf(it);
           const meEl = els.get('me');
+          // the errand's bread is never something he can be priced out of: فؤاد sent him for it, and a
+          // player standing at the counter with no money and an open errand is a dead end the game built
+          const st = sqStage();
+          if (st && st.need === it && (INV[it] || 0) === 0) {
+            items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag();
+            buyQuietUntil = performance.now() + 3200;
+            if (meEl && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meEl, it, 260);
+            if (meEl) bubble(meEl, 'خد ' + it + '، حسابه على فؤاد.', 3600);
+            return;
+          }
           // the shelf does not become free because he cannot pay. He is told the price and keeps his money
           if (walletN() < pr) { if (meEl) bubble(meEl, it + ' بـ' + pr + ' جنيه، ومعاك ' + walletN() + '. مش كفاية يا باشا.', 3600); return; }
           WALLET.n = walletN() - pr; saveWallet();
           items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag();
+          buyQuietUntil = performance.now() + 3200;
           if (meEl && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meEl, it, 260);
           if (meEl) bubble(meEl, 'اشتريت ' + it + ' بـ' + pr + ' جنيه. فاضل معاك ' + walletN() + '.', 3600);
         };
@@ -3706,9 +3720,12 @@
     // who is standing where, for the character layer to reason about
     here: () => PEDS.map((q) => ({ id: 'ped-' + q.name, name: q.name, x: q.x, y: q.y })),
     // what the city already says when you talk to someone, as the floor the layer can improve on
-    say: (id, line) => { const el = document.querySelector('[data-rid="' + id + '"]'); if (el && line) bubble(el, line, 5000); return !!el; },
+    say: (id, line) => {
+      if (performance.now() < buyQuietUntil) return true;   // a receipt is on screen: the shopkeeper waits
+      const el = document.querySelector('[data-rid="' + id + '"]'); if (el && line) bubble(el, line, 5000); return !!el;
+    },
     // what the layer may do to a person: a bubble, a turn, a place, a pose
-    bubble: (el, text, ms) => bubble(el, text, ms),
+    bubble: (el, text, ms) => { if (performance.now() < buyQuietUntil) return; bubble(el, text, ms); },
     faceToward: (el, p) => faceToward(el, p),
     readXY: (el) => readXY(el),
     place: (el, x, y) => place(el, x, y),
