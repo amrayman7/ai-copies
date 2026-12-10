@@ -537,7 +537,7 @@
     'كشكول': 6, 'دوا': 8, 'طبق': 10, 'مفتاح': 10, 'كتاب': 15, 'ختم': 12, 'سكينة': 15,
   };
   const priceOf = (name) => PRICES[name] || 5;
-  const SELLING = { 'kiosk-sayed': 1, 'makhbaz': 1, 'saydalia': 1, 'shop-noor': 1 };
+  const SELLING = { 'kiosk-sayed': 1, 'makhbaz': 1, 'saydalia': 1, 'shop-noor': 1, 'pharm-hosp': 1 };
   let WALLET = loadJSON('room-wallet', { n: 60 });
   // a purchase prints a receipt in a bubble. The shopkeeper's own chatter used to land on top of it in the
   // same second, and two bubbles on one spot read as one garbled block, so the character layer waits
@@ -835,6 +835,27 @@
 
   // a building is a graph of rooms; a door is an exit that pushes the next room instead of popping to the city
   const BUILDINGS = {
+    // the pharmacy by the hospital: one counter, one person behind it, and the medicine line
+    'pharm-hosp': {
+      name: 'صيدلية المستشفى', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'الصيدلية', w: 520, h: 340, floor: '#e8ece6', floor2: '#d8ded6',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 40, y: 30, w: 200, h: 96, id: 'hp-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 280, y: 26, w: 170, h: 112, id: 'hp-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الدوا', items: ['دوا', 'دوا', 'شاي'] },
+            { kind: 'chair', x: 60, y: 200, w: 36, h: 36 },
+            { kind: 'chair', x: 110, y: 200, w: 36, h: 36 },
+            { kind: 'plant', x: 476, y: 250, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'د. سامية', job: 'صيدلانية', x: 150, y: 150, say: 'الدوا ده بعد الأكل، مرتين في اليوم، ولو الحرارة كملت يومين ارجع لي.' },
+            { name: 'أم كريم', job: 'مستنية الدوا', x: 90, y: 236, sit: true, say: 'مستنية الدوا بتاع الضغط، الدكتورة قالت لي أعدي عليه النهاردة.' },
+          ],
+        },
+      },
+    },
     // a public toilet on the pavement by the park gate. The first place in the city where the answer to
     // «فين الحمام؟» is a room and not a sentence, and the room is built the way every other room is.
     'wc-public': {
@@ -2419,6 +2440,9 @@
     put('الشارع ⬇', 336, 1036);          // beside the front door (x 186..300 on the south wall), not on top of it
     put('المحلات والجامعة ⟶', 1250, 1330);  // on the street, pointing east to the shop and the university
     put('المستشفى والحديقة ⟵', 900, 1330);  // west along the street
+    // the hospital's door, named on the strip a player walks from the park, pointing at the gap in its
+    // wall: the plate over the door sits on the facade above head height and reads as part of the building
+    put('مستشفى النور ⟵', 3356, -392, 150);
     // every building door carries its own name, in the same plate as the street signs: the street
     // teaches itself instead of needing a tutorial
     // a shop's name goes above the doorway, not across it: at y-44 the plate sat at head height and

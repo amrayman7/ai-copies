@@ -1052,6 +1052,24 @@ function drawScene(cv, sheet, sheet2) {
   // the way in: the gap in the south wall is 3272..3404 and the sign over it is centred on 3325, so the
   // door sits on the path below that sign. The plate above it is the same plate every shop door carries
   if (window.ART_DOORS) window.ART_DOORS.push({ id: 'hospital', name: 'مستشفى النور', x: 3324, y: -420, r: 110 });
+  // ---------- the pharmacy on the hospital's front walk ----------
+  // A hospital you walk into and cannot buy a box of medicine at is half a hospital. It stands on the
+  // grass strip in front of the facade, east of the door and clear of the sign over it, so a player on
+  // the path from the park walks past it on the way in.
+  const PHX = 3520, PHY = -412, PHW = 122, PHH = 96;
+  R(PHX - 8, PHY - 8, PHW + 16, PHH + 16, C.shade);
+  R(PHX, PHY, PHW, PHH, C.out);
+  R(PHX + 6, PHY + 6, PHW - 12, PHH - 12, '#e9efe8');
+  R(PHX + 6, PHY + 6, PHW - 12, 4, '#f4f8f3');
+  R(PHX + 12, PHY + 30, 40, 44, '#bcd8d0');                       // the glass
+  R(PHX + 14, PHY + 32, 36, 40, '#d9ece6');
+  R(PHX + 58, PHY + 34, 34, 50, '#8d9793'); R(PHX + 61, PHY + 37, 28, 44, '#a3aeaa');
+  R(PHX + 74, PHY + 52, 4, 4, '#5b615e');
+  R(PHX + 30, PHY + 8, 62, 18, '#2f6f5e');                         // the green sign
+  R(PHX + 52, PHY + 11, 18, 4, '#eef3f0'); R(PHX + 59, PHY + 4, 4, 18, '#eef3f0');
+  R(PHX + 26, PHY + PHH - 8, PHW - 52, 6, C.walk);
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'pharm-hosp', name: 'صيدلية المستشفى', x: PHX + 75, y: PHY + PHH - 2 });
+
 
   // ---------- the police station, west of the office: a desk, a cell, a notice board ----------
   const SX = -1400, SY2 = -200, SW = 900, SH = 800;
