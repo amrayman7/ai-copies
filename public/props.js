@@ -513,6 +513,46 @@
     }
     return cv;
   }
+  // a lit burner and a running tap, for the two fixtures that do something. The city owns the act
+  // button; this is what it calls when the player uses them.
+  const FIXTURES = new Map();
+  function redrawFixture(el, on) {
+    const f = FIXTURES.get(el); if (!f) return;
+    const cv = el.querySelector('canvas'); if (!cv) return;
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, cv.width, cv.height);
+    const fresh = fixtureCanvas(f.kind, f.w, f.h);
+    g.drawImage(fresh, 0, 0);
+    if (!on) return;
+    const W = cv.width, H = cv.height;
+    if (f.kind === 'stove') {
+      // two rings lit, with the flame flickering in the gap between them
+      for (const [cx, cy] of [[0.28, 0.32], [0.72, 0.70]]) {
+        const x = Math.round(W * cx), y = Math.round(H * cy);
+        const r = Math.max(2, Math.round(Math.min(W, H) * 0.15));
+        g.fillStyle = 'rgba(60,120,220,.55)'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,190,60,.95)'; g.beginPath(); g.arc(x, y, Math.max(1, r - 1), 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,245,200,.9)'; g.beginPath(); g.arc(x, y, Math.max(1, Math.round(r * 0.45)), 0, Math.PI * 2); g.fill();
+      }
+    } else if (f.kind === 'sink') {
+      const x = Math.round(W / 2);
+      g.fillStyle = 'rgba(150,205,235,.85)'; g.fillRect(x - 1, 3, 2, Math.round(H * 0.5));
+      g.fillStyle = 'rgba(150,205,235,.45)'; g.fillRect(x - 2, 3, 1, Math.round(H * 0.42));
+      g.fillRect(x + 1, 3, 1, Math.round(H * 0.46));
+      g.fillStyle = 'rgba(190,225,245,.75)'; g.fillRect(3, Math.round(H * 0.6), W - 6, Math.max(1, Math.round(H * 0.16)));
+    }
+  }
+  function fixtureUse(el, on, ms) {
+    if (!el || !FIXTURES.has(el)) return false;
+    redrawFixture(el, !!on);
+    if (on && ms) setTimeout(() => redrawFixture(el, false), ms);
+    return true;
+  }
+  function fixtureEl(kind) {
+    for (const [el, f] of FIXTURES) if (f.kind === kind) return el;
+    return null;
+  }
+
   function fixture(kind, x, y, w, h) {
     const el = document.createElement('div');
     el.className = 'prop fixture ' + kind;
@@ -520,6 +560,7 @@
     el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
     el.style.zIndex = Math.round(y + h);
     el.append(fixtureCanvas(kind, w, h));
+    FIXTURES.set(el, { kind: kind, w: w, h: h });
     (layerFor() || document.body).append(el);
     return el;
   }
@@ -958,7 +999,7 @@
     // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
     setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
     snapshot: snapshot, restore: restore,
-    kitchen: kitchen, fixture: fixture, sfxAt: sfxAt, stepSound: stepSound, ambience: ambience, crowd: crowd, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
+    kitchen: kitchen, fixture: fixture, fixtureUse: fixtureUse, fixtureEl: fixtureEl, sfxAt: sfxAt, stepSound: stepSound, ambience: ambience, crowd: crowd, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
     // ---- the frozen seam, answered ----
     use: function () { return true; },          // the city's handover is accepted and not needed
