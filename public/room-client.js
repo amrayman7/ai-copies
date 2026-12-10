@@ -964,11 +964,13 @@
             { kind: 'oven', x: 40, y: 30, w: 96, h: 110, id: 'kt-oven', box: 'pantry', label: 'افتح الفرن', label2: 'الفرن', items: ['عيش', 'كحك'] },
             { kind: 'stove', x: 156, y: 30, w: 112, h: 96, id: 'kt-stove', label: 'اطبخ' },
             { kind: 'sink', x: 300, y: 30, w: 96, h: 96, id: 'kt-sink', label: 'اغسل' },
-            { kind: 'counter', x: 40, y: 150, w: 300, h: 70, id: 'kt-counter', box: 'desk', label: 'افتح الدرج', label2: 'درج المطبخ', items: ['سكينة', 'طبق'] },
+            // the counter sat at y150 and sealed the oven and the stove behind it: the kitchen's whole
+            // north side was unreachable. Against the south wall it leaves a lane along the fixtures
+            { kind: 'counter', x: 40, y: 250, w: 300, h: 70, id: 'kt-counter', box: 'desk', label: 'افتح الدرج', label2: 'درج المطبخ', items: ['سكينة', 'طبق'] },
             { kind: 'cupboard', x: 380, y: 30, w: 96, h: 120, id: 'kt-cup', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب المطبخ', items: ['كوباية', 'طبق'] },
           ],
           people: [
-            { name: 'أم يوسف', job: 'بتطبخ', x: 300, y: 250, say: 'الفرن سخن، لو عايز حاجة تتشوى حطها على النار.' },
+            { name: 'أم يوسف', job: 'بتطبخ', x: 100, y: 220, say: 'الفرن سخن، لو عايز حاجة تتشوى حطها على النار.' },
           ],
         },
       },
