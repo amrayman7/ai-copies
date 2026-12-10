@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-21';
+  const BUILD = '2026-12-13-22';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -640,7 +640,7 @@
       rooms: {
         hall: {
           // 580x240 with its walls is exactly a phone frame at 1.34x: nothing is cropped in either direction
-          name: 'صالة السوق', w: 580, h: 240, floor: '#efe7d6', floor2: '#e3d8c2',
+          name: 'صالة السوق', w: 580, h: 360, floor: '#efe7d6', floor2: '#e3d8c2',
           doors: [{ side: 's', at: 0.5 }, { side: 'w', at: 0.7, to: 'store', label: 'المخزن' }],
           furn: [
             { kind: 'rug', x: 120, y: 90, w: 240, h: 110 },
@@ -661,7 +661,7 @@
           ],
         },
         store: {
-          name: 'مخزن السوق', w: 540, h: 220, floor: '#e7ddc9', floor2: '#dbceb4',
+          name: 'مخزن السوق', w: 540, h: 340, floor: '#e7ddc9', floor2: '#dbceb4',
           doors: [{ side: 'e', at: 0.7, to: 'hall', label: 'الصالة' }],
           furn: [
             { kind: 'crate', x: 50, y: 60, w: 66, h: 56, say: 'الكرتونة دي فيها معلبات.' },
@@ -680,7 +680,7 @@
       name: 'مطار النور', start: 'hall',
       rooms: {
         hall: {
-          name: 'صالة المطار', w: 580, h: 240, floor: '#e6e6e0', floor2: '#d8d8d0',
+          name: 'صالة المطار', w: 580, h: 360, floor: '#e6e6e0', floor2: '#d8d8d0',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
             { kind: 'counter', x: 40, y: 30, w: 200, h: 100, id: 'ap-c1', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الحجز', items: ['تذكرة', 'ورقة'] },
@@ -706,7 +706,7 @@
         shop: {
           // 560x260 is the room shape that a phone frame shows whole at 1.5x: the aspect matches the
           // viewport, so cover crops nothing and every fixture stays inside the frame from the doorway.
-          name: 'الكشك من جوه', w: 560, h: 220, floor: '#e9e0cd', floor2: '#dcd0b6',
+          name: 'الكشك من جوه', w: 560, h: 340, floor: '#e9e0cd', floor2: '#dcd0b6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
             { kind: 'counter', x: 40, y: 34, w: 210, h: 82, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
@@ -728,7 +728,7 @@
       name: 'مخبز الحاج رجب', start: 'shop',
       rooms: {
         shop: {
-          name: 'المخبز من جوه', w: 540, h: 220, floor: '#f0e2c6', floor2: '#e3d1ae',
+          name: 'المخبز من جوه', w: 540, h: 340, floor: '#f0e2c6', floor2: '#e3d1ae',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
             { kind: 'counter', x: 30, y: 30, w: 190, h: 104, id: 'bk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
@@ -748,7 +748,7 @@
       name: 'صيدلية النور', start: 'shop',
       rooms: {
         shop: {
-          name: 'الصيدلية من جوه', w: 540, h: 220, floor: '#e8ece6', floor2: '#d8ded6',
+          name: 'الصيدلية من جوه', w: 540, h: 340, floor: '#e8ece6', floor2: '#d8ded6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
             { kind: 'counter', x: 30, y: 28, w: 190, h: 100, id: 'ph-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
@@ -768,7 +768,7 @@
       name: 'قهوة النور', start: 'shop',
       rooms: {
         shop: {
-          name: 'القهوة من جوه', w: 540, h: 220, floor: '#e9dcc2', floor2: '#dccbaa',
+          name: 'القهوة من جوه', w: 540, h: 340, floor: '#e9dcc2', floor2: '#dccbaa',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
             { kind: 'counter', x: 30, y: 28, w: 190, h: 102, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
@@ -1398,13 +1398,19 @@
     const hud = [];
     const qc = document.querySelector('.rq'); if (qc && !qc.hidden) hud.push(qc.getBoundingClientRect());
     if (actBtn && !actBtn.hidden) hud.push(actBtn.getBoundingClientRect());
-    if (hud.length) for (const n of near) {
-      if (n.el.classList.contains('nopl')) continue;
+    for (const n of near) {
       const nm = n.el.querySelector('.wnm');
       if (!nm) continue;
+      if (n.el.classList.contains('nopl')) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
       const r = nm.getBoundingClientRect();
-      if (r.width < 2) continue;
-      if (hud.some((h) => !(r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom))) n.el.classList.add('nopl');
+      if (r.width < 2 || !hud.length) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
+      const hit = hud.find((h) => !(r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom));
+      if (!hit) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
+      // a name is not deleted because a quest is running: it moves out of the chip's way, and if there
+      // is nowhere to go it stays on the body and fades instead of disappearing
+      const up = r.bottom - hit.top + 6;
+      if (r.top - up > 64) { nm.style.transform = 'translate(-50%, ' + Math.round(-6 - up) + 'px)'; nm.style.opacity = ''; }
+      else { nm.style.transform = ''; nm.style.opacity = '0.4'; }
     }
     dodgeBubbles();
   }

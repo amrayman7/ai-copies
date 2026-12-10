@@ -1002,6 +1002,13 @@ function buildRoomScene(spec) {
     if (cur < S.a1) { const r = S.rect(cur, S.a1); block(r[0], r[1], r[2], r[3]); walls.push(r); }
   }
   const box3 = (x, y, w, h, base, top, edge) => { R(x, y, w, h, edge); R(x + 2, y + 2, w - 4, h - 4, base); R(x + 2, y + 2, w - 4, Math.max(3, h * 0.22), top); };
+  // furniture in a room is a thing you walk around, not paint you walk through: a counter across the
+  // floor is what makes a shop feel like a shop. Rugs stay flat; everything with a body collides.
+  for (const f of (spec.furn || [])) {
+    if (f.kind === 'rug') continue;
+    const inset = 5;
+    if (f.w - inset * 2 > 10 && f.h - inset * 2 > 10) walls.push([f.x + inset, f.y + inset, f.w - inset * 2, f.h - inset * 2]);
+  }
   for (const f of (spec.furn || [])) {
     const k = f.kind;
     if (k === 'rug') { R(f.x, f.y, f.w, f.h, '#d8c9ae'); R(f.x + 6, f.y + 6, f.w - 12, f.h - 12, '#e6d9c0'); }
