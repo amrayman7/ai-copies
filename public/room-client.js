@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12n';
+  const BUILD = '2026-12-12o';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -92,17 +92,16 @@
       const ox = pos.x, oy = pos.y;
       if (!hits(tx, pos.y)) pos.x = tx;
       if (!hits(pos.x, ty)) pos.y = ty;
-      // wedged into a corner where both axes are blocked: feel along the wall for any way out
+      // wedged with both axes blocked: ease out along the axis the player is actually pressing,
+      // never sideways. If that axis is blocked too, stand still rather than being carried.
       if (pos.x === ox && pos.y === oy && d > 0) {
-        let bx = 0, by = 0, bd = 1e9;
-        for (let a = 0; a < 8; a++) {
-          const ang = (a * Math.PI) / 4;
-          const px2 = pos.x + Math.cos(ang) * 5, py2 = pos.y + Math.sin(ang) * 5;
-          if (hits(px2, py2)) continue;
-          const dd = Math.hypot(nx - px2, ny - py2);
-          if (dd < bd) { bd = dd; bx = px2; by = py2; }
+        const ax = nx - ox, ay = ny - oy;
+        const useX = Math.abs(ax) >= Math.abs(ay);
+        const sx = useX ? Math.sign(ax) : 0, sy = useX ? 0 : Math.sign(ay);
+        for (let k = 1; k <= 8; k++) {
+          const px2 = ox + sx * k * 1.5, py2 = oy + sy * k * 1.5;
+          if (!hits(px2, py2)) { pos.x = px2; pos.y = py2; break; }
         }
-        if (bd < 1e9) { pos.x = bx; pos.y = by; }
       }
     }
     const p = resolve(pos.x, pos.y);
@@ -1551,7 +1550,12 @@
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
     if (mag > 0.14) {
       const sp = SPEED * (carI >= 0 ? 2.3 : 1) * Math.min(1, mag) * dt;
-      stepTo(pos.x + joy.x * sp, pos.y + joy.y * sp);
+      // a thumb a little off-axis is still a press in one direction: never carry the player
+      // sideways on an axis they did not ask for
+      let jx = joy.x, jy = joy.y;
+      const jax = Math.abs(jx), jay = Math.abs(jy);
+      if (jax > jay * 1.8) jy = 0; else if (jay > jax * 1.8) jx = 0;
+      stepTo(pos.x + jx * sp, pos.y + jy * sp);
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
       const now = performance.now();
