@@ -2972,9 +2972,13 @@
           // standing in front of him must offer the errand, even when his own «اتكلم» measures the same
           // distance: that tie was leaving a clean player with nothing but street chatter
           const sameFace = best && best.kind === 'talk' && String(best.id).indexOf(SQ.giver) >= 0;
+          // a walker who drifts up to him must not take the button: the man you are doing the errand
+          // for beats any passer-by who happens to be nearer, or the hand-in silently goes to a
+          // stranger and the player presses again and again at the face that is holding his bread
+          const beatsWalker = best && best.kind === 'talk';
           // the errand answers from as far as his own «اتكلم» does. At 92 the button vanished a step
           // before the talk button appeared, so a player standing in front of فؤاد saw only «اتكلم»
-          if (dg < 132 && (dg < bd || sameFace)) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
+          if (dg < 132 && (dg < bd || sameFace || beatsWalker)) { bd = Math.min(bd, dg); best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
         }
       }
       if (sceneHas('doors')) for (const d of (window.ART_DOORS || [])) {
@@ -2992,6 +2996,14 @@
         // still in reach of the door, and none of them can be pressed from inside a moving carriage
         if (Vehicles.riding()) best = vn ? { id: 'train', kind: 'vehicle', label: vn.label } : null;
         else if (vn && (vn.action === 'out' || vn.d < 48 || vn.d < bd)) best = { id: vn.id, kind: 'vehicle', label: vn.label };
+      }
+      // more than one person in reach: say who the button will address, so a press that goes to a
+      // passer-by is a press the player chose and not a surprise
+      if (best && best.kind === 'talk') {
+        const nm = String(best.id || '').replace(/^ped-/, '');
+        let nTalk = 0;
+        for (const f of activeScene().targets()) if (f.kind === 'talk' && Math.hypot(f.x - pos.x, f.y - pos.y) < 132) nTalk++;
+        if (nm && nTalk > 1) best = Object.assign({}, best, { label: 'اتكلم مع ' + nm });
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       // the button names the machine he is standing at, and a machine mid-cycle says so. Three identical
@@ -3012,6 +3024,16 @@
         if (d2 < 132 && d2 < bd2) { bd2 = d2; talkNear = f; }
       }
       if (talkNear && best && best.kind === 'talk' && best.id === talkNear.id) talkNear = null;
+      // the man the errand in hand belongs to keeps the talk button. A walker who drifts nearer was
+      // taking «اتكلم» off him, and the press that was meant to hand the bread over went to a stranger
+      // who answered with street chatter. Only the current giver is exempt from nearest-wins.
+      if (inCity() && !sqAllDone()) {
+        const gEl2 = pedEl(SQ.giver); const gp2 = gEl2 && readXY(gEl2);
+        if (gp2 && Math.hypot(gp2.x - pos.x, gp2.y - pos.y) < 132) {
+          const gf2 = activeScene().targets().find((f) => f.kind === 'talk' && String(f.id).indexOf(SQ.giver) >= 0);
+          if (gf2 && !(best && best.kind === 'talk' && best.id === gf2.id)) talkNear = gf2;
+        }
+      }
       // the one-slot problem the other way round: a person standing on a shop's frontage holds the main
       // button, so the door behind him is never offered and the shop looks like paint. If the main button
       // is a person, the door within reach gets the second slot.
