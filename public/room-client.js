@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12q';
+  const BUILD = '2026-12-12s';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1001,7 +1001,7 @@
     if (top) {
       let line = top.querySelector('.rtopline');
       if (!line) { line = document.createElement('span'); line.className = 'rtopline'; top.append(line); }
-      line.textContent = 'المكتب · ' + (n || 1) + ' متصل';
+      line.textContent = 'المكتب ' + (n || 1) + ' - متصل';
     }
   }
 
@@ -1116,9 +1116,9 @@
     const JR = 54;
     const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px,${dy}px)`; };
     // any way the finger can leave the pad must zero the stick, or the player keeps drifting
-    const end = () => { drag = false; pid = null; joy = { x: 0, y: 0 }; setKnob(0, 0); };
+    const end = () => { drag = false; pid = null; joy = { x: 0, y: 0 }; setKnob(0, 0); pad.classList.remove('dragging'); };
     pad.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); drag = true; pid = e.pointerId;
+      e.preventDefault(); drag = true; pid = e.pointerId; pad.classList.add('dragging');
       try { pad.setPointerCapture(e.pointerId); } catch (err) {}
       const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
       move(e);

@@ -402,6 +402,12 @@ html, body { height: 100%; overflow: hidden; background: #2b2116; }
 
 /* while the keyboard is up: no controls to fat-finger, no layout jump */
 body.typing .rpad, body.typing .rpplbtn, body.typing .rfull, body.typing .rrot { opacity: 0; pointer-events: none; }
+/* the pad nearly vanishes at rest and comes up under the thumb: a control must not read as
+   something lying in the street, and a bright knob at rest covers the world he is looking at */
+.rpad { opacity: .3; transition: opacity .16s ease; }
+.rpad .rknob { opacity: .5; transition: opacity .16s ease; }
+.rpad.dragging { opacity: 1; }
+.rpad.dragging .rknob { opacity: 1; }
 body.typing .rbub { opacity: 1; }
 
 
