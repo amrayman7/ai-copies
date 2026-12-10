@@ -374,7 +374,15 @@
   function showPlayer(on) {
     const el = CITY && CITY.playerEl ? CITY.playerEl() : null;
     if (!el) return;
-    el.style.opacity = on ? '' : '0';
+    // important, because the room's own draw sets this element's style every frame and a plain value is
+    // overwritten on the next one: that is how he was still standing in the doorway after boarding
+    if (on) {
+      el.style.removeProperty('display');
+      el.style.removeProperty('opacity');
+    } else {
+      el.style.setProperty('display', 'none', 'important');
+      el.style.setProperty('opacity', '0', 'important');
+    }
   }
 
   function say(text, ms) { if (CITY && CITY.bubble) CITY.bubble(text, ms || 3200); }
@@ -456,76 +464,266 @@
     return mount(id);
   }
 
-  // ---- the metro: a line up high, three platforms, and a train that keeps a schedule -------------
-  // The viaduct is drawn by the map (x 2456..2512); the train is drawn here, 78 wide, so it overhangs
-  // its deck a little the way a train overhangs a bridge. It stops at each platform, opens, waits, and
-  // carries the player on to the next one.
+  // ---- the metro: a double track that rings the city ---------------------------------------------
+  // Two tracks side by side, each with its own centreline and its own direction of travel. The map's old
+  // viaduct was one straight band up the east side (x 2456..2512); this is a closed loop instead: the
+  // east leg along the viaduct, a curve at each end of it, the north leg, the west leg and the south leg,
+  // drawn here at the map's own 6px grid so the deck lands on the same pixels as the street under it.
+  //
+  // The lanes are not one drawing used twice. Each is the loop offset by half a deck, so the inner lane
+  // runs on a tighter curve than the outer one (radius 122 against 178) and its east leg is at a
+  // different x. A train is placed from its own lane's arc length, so it cannot drift off its deck.
+  //
+  // The route was laid against the city's wall list: the east leg has 235px clear between the city wall
+  // and the buildings to its east, the north leg runs through empty ground, the south leg passes over the
+  // plaza's benches, and the west leg has exactly the 112px between the map's edge and the western
+  // building line. 144 does not fit there - see the note in README-vehicles.md.
   const TRAIN_ON = true;
+  const RING = { x0: -1466, x1: 2516, y0: -900, y1: 1490, r: 245 };   // down the middle of the two decks
+  const DECK = 56;                                                    // one deck, and one lane, wide
+  const LANES = [
+    { id: 'down', d: -DECK / 2, dir: 1, path: null },     // inner lane, beside the platforms
+    { id: 'up', d: DECK / 2, dir: -1, path: null },       // outer lane, the other way round
+  ];
   const TR = {
-    x: 2484, w: 48, len: 156, gap: 10, cars: 3,
-    speed: 180, dwell: 4500, pause: 3000,
-    top: -940, bottom: 1900,
-    y: -940, sched: null, riding: false, els: [], bucket: -1,
+    w: 48, len: 156, gap: 10, cars: 5,
+    speed: 180, dwell: 4500,
+    lane: 0, s: 0, sched: null, riding: false, els: [],
+    off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, wasDwell: null, hornFor: null, horns: 0,
   };
-  const trainStops = () => (window.ART_STATIONS || []).slice().sort((a, b) => a.y - b.y);
+  // The two stations Amr asked for, a start and an end, go into the same list the city already reads, so the
+  // picker, the quests and the train name the same five places. They stand on the east leg, which is the only
+  // stretch the platforms are on, in the two windows the three old stations leave free.
+  const NEW_STATIONS = [
+    { id: 'st-start', name: 'محطة البداية', y: -100 },
+    { id: 'st-end', name: 'محطة النهاية', y: 750 },
+  ];
+  function stations() {
+    if (!window.ART_STATIONS) window.ART_STATIONS = [];
+    for (const st of NEW_STATIONS) {
+      if (!window.ART_STATIONS.some((s) => s.id === st.id)) window.ART_STATIONS.push({ id: st.id, name: st.name, y: st.y });
+    }
+    return window.ART_STATIONS;
+  }
+  const trainStops = () => stations().slice().sort((a, b) => a.y - b.y);
 
-  function trainSchedule() {
-    if (TR.sched) return TR.sched;
-    const stopsY = trainStops().map((s) => s.y);
-    // A shuttle, not a conveyor. The line used to run top to bottom and start again at the top, so a
-    // player who stayed aboard past the last station was thrown the whole length of the city when the
-    // schedule wrapped, with the camera following him. Now the train runs down to the end of the line and
-    // comes back up, and every station is served in both directions.
-    const runs = [
-      { dir: 1, ys: [TR.top, ...stopsY, TR.bottom] },
-      { dir: -1, ys: [TR.bottom, ...stopsY.slice().reverse(), TR.top] },
-    ];
+  // The schedule is a pure function of a clock, so that the countdown and the train can never disagree. The
+  // clock is this one, not performance.now(): while the player is getting on or off the train is held still,
+  // and the clock is held with it, so nothing else shifts underneath him.
+  function clockNow() {
+    if (TR.freezeT != null) return TR.freezeT;
+    return performance.now() - TR.off;
+  }
+  function freezeTrain() {
+    if (TR.freezeT != null) return;
+    const n = performance.now();
+    TR.freezeT = n - TR.off;
+    TR.freezeStart = n;
+  }
+  function releaseTrain() {
+    if (TR.freezeT == null) return;
+    TR.off += performance.now() - TR.freezeStart;
+    TR.freezeT = null;
+  }
+
+  // one lane's centreline: eight pieces, four straight legs and the four curves between them
+  function lanePath(lane) {
+    if (lane.path) return lane.path;
+    const d = lane.d, r = RING.r + d;
+    const x0 = RING.x0 - d, x1 = RING.x1 + d, y0 = RING.y0 - d, y1 = RING.y1 + d;
     const segs = [];
-    let t = 0;
-    for (const run of runs) {
-      for (let i = 1; i < run.ys.length; i++) {
-        const dur = Math.abs(run.ys[i] - run.ys[i - 1]) / TR.speed * 1000;
-        segs.push({ from: run.ys[i - 1], to: run.ys[i], t0: t, dur, dir: run.dir });
-        t += dur;
-        // the ends of the line are not stations: it turns round there without opening
-        const atStation = stopsY.indexOf(run.ys[i]) >= 0;
-        const wait = atStation ? TR.dwell : TR.pause;
-        segs.push({ y: run.ys[i], t0: t, dur: wait, dwell: true, dir: run.dir, station: atStation });
-        t += wait;
+    const L = (x, y, ang, len) => segs.push({ arc: false, x, y, ang, len });
+    const A = (cx, cy, a0, a1) => segs.push({ arc: true, cx, cy, a0, a1, len: Math.abs(a1 - a0) * r });
+    L(x0 + r, y0, 0, (x1 - r) - (x0 + r));                  // north leg, running east
+    A(x1 - r, y0 + r, -Math.PI / 2, 0);                     // north-east curve
+    L(x1, y0 + r, Math.PI / 2, (y1 - r) - (y0 + r));        // east leg, the viaduct, running south
+    A(x1 - r, y1 - r, 0, Math.PI / 2);                      // south-east curve
+    L(x1 - r, y1, Math.PI, (x1 - r) - (x0 + r));            // south leg, running west
+    A(x0 + r, y1 - r, Math.PI / 2, Math.PI);                // south-west curve
+    L(x0, y1 - r, -Math.PI / 2, (y1 - r) - (y0 + r));       // west leg, running north
+    A(x0 + r, y0 + r, Math.PI, Math.PI * 1.5);              // north-west curve
+    let acc = 0;
+    for (const g of segs) { g.s0 = acc; acc += g.len; }
+    lane.path = { segs, len: acc, x0, x1, y0, y1, r };
+    return lane.path;
+  }
+
+  // a point on a lane's centreline, s px along it from the start of the north leg
+  function at(lane, s) {
+    const p = lanePath(lane);
+    const t = ((s % p.len) + p.len) % p.len;
+    for (const g of p.segs) {
+      if (t > g.s0 + g.len) continue;
+      const u = t - g.s0;
+      if (!g.arc) return { x: g.x + Math.cos(g.ang) * u, y: g.y + Math.sin(g.ang) * u, ang: g.ang };
+      const a = g.a0 + (g.a1 - g.a0) * (u / g.len);
+      return { x: g.cx + Math.cos(a) * p.r, y: g.cy + Math.sin(a) * p.r, ang: a + Math.PI / 2 };
+    }
+    const g0 = p.segs[0];
+    return { x: g0.x, y: g0.y, ang: g0.ang };
+  }
+
+  // where the train is, given how far it has come: a lane running the other way reads its own arc length
+  // backwards, so the two directions are one piece of geometry and never two drawings to keep in step
+  function posOf(lane, s) {
+    const p = lanePath(lane);
+    return at(lane, lane.dir > 0 ? s : p.len - s);
+  }
+
+  // every station stands on the east leg, which is the third piece of the lane
+  function sAtY(lane, y) {
+    const p = lanePath(lane);
+    return p.segs[2].s0 + (y - (p.y0 + p.r));
+  }
+
+  // ---- the deck the two lanes run on ---------------------------------------------------------------
+  // One canvas for the whole loop, drawn at the map's own art resolution and blown up by the browser, so
+  // the deck, its parapets and its sleepers land on the same pixel grid as the street under it. Drawn
+  // once and never touched again: nothing on it moves.
+  let TRACK_CV = null, TRACK_EL = null;
+  const TRACK_OX = -1500, TRACK_OY = -980, TRACK_K = 6, TRACK_W = 5958, TRACK_H = 2976;
+
+  function trackCanvas() {
+    if (TRACK_CV) return TRACK_CV;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(TRACK_W / TRACK_K); cv.height = Math.round(TRACK_H / TRACK_K);
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const X = (x) => (x - TRACK_OX) / TRACK_K, Y = (y) => (y - TRACK_OY) / TRACK_K;
+    const w = DECK / TRACK_K;
+    g.lineJoin = 'round'; g.lineCap = 'butt';
+    // only the pieces we ask for: the deck is wider through the four curves, because a 156-long carriage
+    // on a 217-radius bend cuts the corner and its inside corner would cross the parapet
+    const strokeOf = (lane, kind) => {
+      const p = lanePath(lane);
+      const path = new Path2D();
+      let started = false;
+      for (let i = 0; i < p.segs.length; i++) {
+        const sg = p.segs[i];
+        if (kind && ((kind === 'A') !== !!sg.arc)) continue;
+        if (!sg.arc) {
+          const x0 = X(sg.x), y0 = Y(sg.y);
+          if (!started) { path.moveTo(x0, y0); started = true; }
+          path.lineTo(x0 + Math.cos(sg.ang) * sg.len / TRACK_K, y0 + Math.sin(sg.ang) * sg.len / TRACK_K);
+        } else {
+          const cx = X(sg.cx), cy = Y(sg.cy), r = p.r / TRACK_K;
+          if (!started) { path.moveTo(cx + Math.cos(sg.a0) * r, cy + Math.sin(sg.a0) * r); started = true; }
+          path.arc(cx, cy, r, sg.a0, sg.a1);
+        }
+      }
+      if (!kind) path.closePath();
+      return path;
+    };
+    const WIDE = 20;                    // the deck is 20 wider through each curve, 10 each side
+    for (const lane of LANES) {
+      for (const kind of ['A', 'L']) {
+        const path = strokeOf(lane, kind);
+        const ww = (DECK + (kind === 'A' ? WIDE : 0)) / TRACK_K;
+        g.strokeStyle = 'rgba(38,30,20,.15)'; g.lineWidth = ww + 2.6; g.stroke(path);   // what it throws on the street
+        g.strokeStyle = '#8e887b'; g.lineWidth = ww + 0.6; g.stroke(path);              // the parapet
+        g.strokeStyle = '#b8b2a4'; g.lineWidth = ww - 1.0; g.stroke(path);              // the deck
+        g.strokeStyle = '#a29b8c'; g.lineWidth = ww - 2.0; g.stroke(path);              // the deck, walked over
+        g.strokeStyle = '#c3bdb0'; g.lineWidth = ww - 3.2; g.stroke(path);              // the crown of the deck
+        g.setLineDash([1.6, 3.4]);
+        g.strokeStyle = '#9d9688'; g.lineWidth = ww - 4.4; g.stroke(path);              // the sleepers
+        g.setLineDash([]);
       }
     }
-    TR.sched = { segs, total: t };
-    return TR.sched;
+    // a platform for each of the two stations the map does not draw one for, built the way the map builds
+    // the three it has: a paved island against the inner deck, a dark sign standing on it, a cream plate
+    for (const st of NEW_STATIONS) {
+      const px = Math.round(X(2364)), py = Math.round(Y(st.y - 92));
+      const pw = Math.round(88 / TRACK_K), ph = Math.round(184 / TRACK_K);
+      g.fillStyle = '#4a3226'; g.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+      g.fillStyle = '#e6d6b2'; g.fillRect(px, py, pw, ph);
+      g.fillStyle = '#c7b189';
+      g.fillRect(px, py, pw, 1); g.fillRect(px, py + ph - 1, pw, 1);
+      g.fillRect(px, py, 1, ph); g.fillRect(px + pw - 1, py, 1, ph);
+      g.fillStyle = '#4a3226'; g.fillRect(px + 2, py + 5, Math.round(64 / TRACK_K), Math.round(26 / TRACK_K));
+      g.fillStyle = '#3d3935'; g.fillRect(px + 3, py + 6, Math.round(56 / TRACK_K), Math.round(18 / TRACK_K));
+      g.fillStyle = '#f2e7cf'; g.fillRect(px + 4, py + 7, Math.round(48 / TRACK_K), Math.round(4 / TRACK_K));
+      g.fillStyle = '#e0b64a'; g.fillRect(px + 4, py + 9, Math.round(30 / TRACK_K), Math.round(3 / TRACK_K));
+    }
+    // the seam down the middle, so two tracks read as two and not one wide road
+    const mid = strokeOf({ d: 0 });
+    g.strokeStyle = '#6f6a5e'; g.lineWidth = 0.9; g.stroke(mid);
+    // a pillar under each outer edge every 240px, the rhythm the map's own viaduct keeps
+    g.fillStyle = '#8e887b';
+    const p0 = lanePath(LANES[0]);
+    for (let acc = 0; acc < p0.len; acc += 240) {
+      const q = at({ d: 0 }, acc);
+      const nx = -Math.sin(q.ang), ny = Math.cos(q.ang);
+      for (const side of [-1, 1]) {
+        const px = Math.round(X(q.x + nx * side * (DECK / 2 - 4)));
+        const py = Math.round(Y(q.y + ny * side * (DECK / 2 - 4)));
+        g.fillRect(px - 1, py - 1, 3, 3);
+      }
+    }
+    TRACK_CV = cv;
+    return cv;
   }
 
-  function trainState(now) {
-    const sc = trainSchedule();
-    const k = now % sc.total;
+  function trackEl() {
+    if (TRACK_EL && TRACK_EL.isConnected) return TRACK_EL;
+    const d = document.createElement('div');
+    d.className = 'rvtrack';
+    const cv = trackCanvas();
+    cv.style.cssText = 'display:block;width:' + TRACK_W + 'px;height:' + TRACK_H + 'px;image-rendering:pixelated';
+    d.append(cv);
+    d.style.transform = 'translate3d(' + TRACK_OX + 'px,' + TRACK_OY + 'px,0)';
+    d.style.zIndex = '1';
+    stage().append(d);
+    TRACK_EL = d;
+    return d;
+  }
+
+  function trainSchedule(lane) {
+    if (lane.sched) return lane.sched;
+    const p = lanePath(lane);
+    const stops = trainStops().map((st) => ({ st, s: sAtY(lane, st.y) }));
+    if (lane.dir < 0) stops.reverse();
+    const segs = [];
+    let t = 0;
+    for (let i = 0; i < stops.length; i++) {
+      const a = stops[i].s, b = stops[(i + 1) % stops.length].s;
+      let len = lane.dir > 0 ? b - a : a - b;
+      if (len <= 0) len += p.len;
+      const dur = len / TR.speed * 1000;
+      segs.push({ from: a, to: a + lane.dir * len, t0: t, dur, idx: i });
+      t += dur;
+      segs.push({ at: b, t0: t, dur: TR.dwell, dwell: true, idx: (i + 1) % stops.length });
+      t += TR.dwell;
+    }
+    lane.sched = { segs, total: t, stops };
+    return lane.sched;
+  }
+
+  function trainState(now, lane) {
+    const ln = lane || LANES[TR.lane];
+    const sc = trainSchedule(ln);
+    const k = ((now % sc.total) + sc.total) % sc.total;
     for (const g of sc.segs) {
       if (k < g.t0 || k >= g.t0 + g.dur) continue;
-      const y = g.dwell ? g.y : g.from + (g.to - g.from) * ((k - g.t0) / g.dur);
-      const st = g.dwell && g.station ? (trainStops().find((s) => s.y === g.y) || null) : null;
-      return { y, dwell: !!g.dwell, station: st, dir: g.dir, next: nextStop(y, g.dir) };
+      const s = g.dwell ? g.at : g.from + (g.to - g.from) * ((k - g.t0) / g.dur);
+      const q = posOf(ln, s);
+      const st = g.dwell ? (sc.stops[g.idx] ? sc.stops[g.idx].st : null) : null;
+      const nx = sc.stops[(g.idx + 1) % sc.stops.length];
+      return { s, x: q.x, y: q.y, ang: q.ang, dwell: !!g.dwell, station: st, next: nx ? nx.st : null, lane: ln };
     }
-    return { y: TR.top, dwell: false, station: null, dir: 1, next: nextStop(TR.top, 1) };
+    const q0 = posOf(ln, 0);
+    return { s: 0, x: q0.x, y: q0.y, ang: q0.ang, dwell: false, station: null, next: sc.stops[0] ? sc.stops[0].st : null, lane: ln };
   }
 
-  // the next station in the direction the train is going, so the carriage names the stop it is
-  // actually heading for and not the one it has just left
-  function nextStop(y, dir) {
-    const sts = trainStops();
-    if (dir < 0) { for (let i = sts.length - 1; i >= 0; i--) if (sts[i].y < y - 4) return sts[i]; return null; }
-    for (const s of sts) if (s.y > y + 4) return s;
-    return null;
-  }
-
-  // how long until the train stands at this platform, in seconds
+  // how long until a train stands at this platform, in seconds
   function secondsUntil(now, y) {
-    const sc = trainSchedule();
+    const ln = LANES[TR.lane];
+    const sc = trainSchedule(ln);
     const k = now % sc.total;
+    const want = sAtY(ln, y);
     let best = 1e9;
     for (const g of sc.segs) {
-      if (!g.dwell || !g.station || Math.abs(g.y - y) > 4) continue;
+      if (!g.dwell) continue;
+      if (Math.abs(g.at - want) > 4) continue;
       let dt = g.t0 - k;
       if (dt < 0) dt += sc.total;
       if (dt < best) best = dt;
@@ -533,12 +731,13 @@
     return best === 1e9 ? 0 : best / 1000;
   }
 
-  // the front carriage's top edge: everything else is measured from it
-  function trainTopY(st) { return st.y; }
-
-  // the middle of the door band in the carriage: art rows 9..12 of a 26-row carriage, whose top edge is
-  // st.y - len/2. The button and the picture have to agree about where the door is
-  function trainDoorY(st) { return st.y - 15; }
+  // the door band of the front carriage, in the world: 15px back from the nose, on the side of the train
+  // that faces the platform. On the east leg that is straight to the west, the same place it has always
+  // been; on a curve it follows the carriage round, which is what the player rides at
+  function doorPos(st) {
+    const c = Math.cos(st.ang), sn = Math.sin(st.ang);
+    return { x: st.x - sn * (TR.w / 2 - 6) - c * 15, y: st.y + c * (TR.w / 2 - 6) - sn * 15 };
+  }
 
   function trainCarEl(i) {
     if (TR.els[i] && TR.els[i].isConnected) return TR.els[i];
@@ -555,13 +754,13 @@
     return d;
   }
 
-  let TRAIN_SPR = null;
+  let TRAIN_SPR = null, TRAIN_SPR_LIT = null;
   // The carriage is drawn the way the rest of the street is drawn, not from straight above: the flank
   // that faces the platform is the face you read, with three bands of windows and the doors in the
   // middle of them, and the roof runs away from it as a lighter band. The first attempt striped the
   // whole box across its width, which at this size read as a barber pole rather than a train.
-  function trainSprite() {
-    if (TRAIN_SPR) return TRAIN_SPR;
+  function trainSprite(lit) {
+    if (lit ? TRAIN_SPR_LIT : TRAIN_SPR) return lit ? TRAIN_SPR_LIT : TRAIN_SPR;
     const W = 8, H = 26;
     const lay = new Lay(W, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -585,76 +784,136 @@
     const cols = {
       2: '#e8e2d1',   // body
       3: '#cfc7b4',   // body, in shadow
-      4: '#8fb4c6',   // glass
+      4: lit ? '#ffe6a8' : '#8fb4c6',   // glass, lit from inside while someone is aboard
       5: '#bdb5a2',   // the door leaf
       6: '#efe9d8',   // roof
       7: '#d9d1bd',   // the roof line
       8: '#4a4238',   // front and back faces
       9: '#a35f4d',   // the line's colour, the red the university roof wears
-      10: '#f2e7cf',  // headlight
+      10: '#fffbe6',  // the headlight, at the front
       11: '#3b3730',  // the open doorway
     };
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     compose(lay, cols, g);
-    TRAIN_SPR = cv;
+    if (lit) TRAIN_SPR_LIT = cv; else TRAIN_SPR = cv;
     return cv;
+  }
+
+  // A two-tone horn, made here rather than asked of the sound layer: it has to sound before the train
+  // moves and again as it comes into a platform, and neither of those is a queue it can wait behind.
+  let AC = null;
+  function horn(long) {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      const t0 = AC.currentTime, dur = long ? 1.15 : 0.5;
+      const out = AC.createGain();
+      out.gain.setValueAtTime(0.0001, t0);
+      out.gain.linearRampToValueAtTime(0.13, t0 + 0.05);
+      out.gain.setValueAtTime(0.13, t0 + dur - 0.14);
+      out.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      out.connect(AC.destination);
+      TR.horns = (TR.horns || 0) + 1;
+      TR.lastHorn = long ? 'long' : 'short';
+      for (const f of [311, 370, 466]) {
+        const o = AC.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f, t0);
+        o.frequency.linearRampToValueAtTime(f * 0.975, t0 + dur);
+        const g2 = AC.createGain();
+        g2.gain.value = f === 370 ? 0.5 : 0.28;
+        o.connect(g2); g2.connect(out);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+    } catch (e) { /* no audio, no horn: the train still runs */ }
+  }
+
+  // how far the train still has to go to the next platform, along its own lane
+  function toNextStop(st) {
+    if (!st.next) return 1e9;
+    const len = lanePath(st.lane).len;
+    return (((sAtY(st.lane, st.next.y) - st.s) * st.lane.dir) % len + len) % len;
   }
 
   function placeTrain(now) {
     const st = trainState(now);
-    TR.y = st.y;
+    // the horn: a short blast as it starts away from a platform, a longer one as it comes in, never on a
+    // timer and never twice for the same stop
+    if (TR.wasDwell === true && !st.dwell) horn(false);
+    if (st.dwell) TR.hornFor = null;
+    else if (st.next && TR.hornFor !== st.next.id && toNextStop(st) < 340) { TR.hornFor = st.next.id; horn(true); }
+    TR.wasDwell = !!st.dwell;
+    TR.s = st.s;
+    trackEl();
     for (let i = 0; i < TR.cars; i++) {
       const d = trainCarEl(i);
-      const y = st.y + i * (TR.len + TR.gap);
-      d.style.transform = 'translate3d(' + Math.round(TR.x - TR.w / 2) + 'px,' + Math.round(y - TR.len / 2) + 'px,0)';
+      const p = posOf(st.lane, st.s - st.lane.dir * i * (TR.len + TR.gap));
+      const y = p.y;
+      // The carriage is drawn for one view: nose up, flank on its left. Rotating it keeps the flank toward
+      // the viewer while the train runs east or south. Running west or north the rotation alone would turn
+      // the roof to the camera, so those two are mirrored in their own frame and the flank faces out again.
+      const flip = Math.cos(p.ang) < -0.001 || Math.sin(p.ang) < -0.001;
+      d.style.transform = 'translate3d(' + Math.round(p.x - TR.w / 2) + 'px,' + Math.round(p.y - TR.len / 2) + 'px,0)'
+        + ' rotate(' + (p.ang + Math.PI / 2) + 'rad)' + (flip ? ' scaleX(-1)' : '');
       d.style.zIndex = String(Math.round(y + 60) + 4200);
       const cv = d.firstChild;
-      if (!cv.__drawn) {
+      // the windows light up while he is aboard, and go out when he steps off
+      if (cv.__lit !== TR.riding) {
         const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-        g.drawImage(trainSprite(), 0, 0);
-        cv.__drawn = true;
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.drawImage(trainSprite(TR.riding), 0, 0);
+        cv.__lit = TR.riding;
       }
     }
     return st;
   }
 
   function trainNear(x, y) {
+    const st = trainState(clockNow());
     if (TR.riding) {
-      const st = trainState(performance.now());
       if (st.dwell && st.station) return { id: 'train', action: 'alight', label: 'انزل', kind: 'vehicle', station: st.station, d: 0 };
       return null;
     }
-    const st = trainState(performance.now());
     if (!st.dwell || !st.station) return null;
-    // the platform is beside the viaduct; the door is where the front carriage's doors are
+    // the platforms are on the east leg only: if the train is somewhere else on the ring it is not here
+    if (Math.abs(st.x - lanePath(st.lane).x1) > 40) return null;
     const dy = Math.abs(y - (st.y + 54));
     if (dy < 130 && x > 2300 && x < 2560) return { id: 'train', action: 'board', label: 'اركب', kind: 'vehicle', station: st.station, d: Math.round(dy) };
     return null;
   }
 
   function trainAct() {
-    const st = trainState(performance.now());
+    const st = trainState(clockNow());
     if (TR.riding) {
       TR.riding = false;
-      const spot = { x: 2418, y: Math.round((st.station ? st.station.y : TR.y) + 40) };
+      // he steps off onto the platform beside the door, and everything he was is put back: drawn again,
+      // standing on his own feet, free to act. Nothing of his state was touched while he rode.
+      const spot = { x: 2418, y: Math.round((st.station ? st.station.y : st.y) + 40) };
       showPlayer(true);
+      if (CITY && CITY.sfxAt) CITY.sfxAt('step', spot.x, spot.y, { volume: 0.18 });
       say('نزلت في ' + (st.station ? st.station.name : 'المحطة') + '.', 3400);
+      freezeTrain();
+      TR.holdUntil = Date.now() + 700;                 // he is off before it pulls out
       return spot;
     }
     if (!st.dwell || !st.station) return null;
     TR.riding = true;
-    // boarding at the end of the line: there is no next station to name, so it says so and tells him to
-    // get off, rather than telling a player who just got on that the train is simply moving
-    const nx = st.next;
-    say(nx ? ('ركبت القطر. المحطة الجاية: ' + nx.name) : 'دي آخر محطة. انزل هنا.', 4200);
-    return { x: Math.round(TR.x - TR.w / 2 + 6), y: Math.round(trainDoorY(st)) };
+    showPlayer(false);                                   // he is inside the train now, not in its doorway
+    // the end of the line is the one station that says so: it is where a journey on this line finishes
+    if (st.station.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
+    else say(st.next ? ('ركبت القطر. المحطة الجاية: ' + st.next.name) : 'ركبت القطر.', 4200);
+    freezeTrain();
+    TR.holdUntil = Date.now() + 1400;                   // he is aboard before it moves
+    const q = doorPos(st);
+    return { x: Math.round(q.x), y: Math.round(q.y) };
   }
 
   function stepRide() {
-    const st = trainState(performance.now());
-    return { x: Math.round(TR.x - TR.w / 2 + 6), y: Math.round(trainDoorY(st)) };
+    const st = trainState(clockNow());
+    const q = doorPos(st);
+    return { x: Math.round(q.x), y: Math.round(q.y) };
   }
 
   // ---- standing on a platform ------------------------------------------------------------------
@@ -670,7 +929,7 @@
     }
     if (!here) return;
     const st = trainState(now);
-    if (st.dwell && st.station && Math.abs(st.y - here.y) < 5) return;      // it is standing here: nothing to say
+    if (st.dwell && st.station && Math.abs(st.station.y - here.y) < 5) return;   // it is standing here: nothing to say
     if (now - HINT < 11000) return;
     HINT = now;
     const wait = secondsUntil(now, here.y);
@@ -684,16 +943,21 @@
     SHOWN = on;
     for (const v of VEH.values()) if (v.el) v.el.style.visibility = on ? '' : 'hidden';
     for (const d of TR.els) if (d) d.style.visibility = on ? '' : 'hidden';
+    if (TRACK_EL) TRACK_EL.style.visibility = on ? '' : 'hidden';
   }
 
   // ---- one frame ------------------------------------------------------------------------------
   function tick(dt, p) {
     if (!CITY) return null;
-    const now = performance.now();
+    const now = clockNow();
     const inCity = CITY.inCity ? !!CITY.inCity() : true;
     showAll(inCity);
     if (!inCity) return null;
-    if (TRAIN_ON) placeTrain(now);
+    if (TRAIN_ON) {
+      // the hold is measured on the wall clock, not the train's own: the train's clock is the frozen one
+      if (TR.freezeT != null && Date.now() >= TR.holdUntil) releaseTrain();
+      placeTrain(now);
+    }
     if (TRAIN_ON && TR.riding) return stepRide();
     if (TRAIN_ON) platformHint(now, p);
     if (DRIVE) return stepDrive(dt || 0.016, p || { x: 0, y: 0, jx: 0, jy: 0 });
@@ -720,15 +984,26 @@
     const out = [];
     for (const v of VEH.values()) out.push({ id: v.spec.id, kind: v.spec.kind, x: Math.round(v.x), y: Math.round(v.y), angle: +v.ang.toFixed(3), speed: Math.round(v.speed), driving: DRIVE === v.spec.id });
     if (TRAIN_ON) {
-      const st = trainState(performance.now());
-      out.push({ id: 'train', kind: 'train', x: TR.x, y: Math.round(st.y), angle: Math.PI / 2, speed: st.dwell ? 0 : TR.speed, at: st.station ? st.station.name : null, riding: TR.riding });
+      const st = trainState(clockNow());
+      out.push({ id: 'train', kind: 'train', x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3), speed: st.dwell ? 0 : TR.speed, at: st.station ? st.station.name : null, riding: TR.riding });
     }
     return out;
   }
 
   function train() {
-    const st = trainState(performance.now());
-    return { y: Math.round(st.y), at: st.station ? st.station.name : null, dwell: st.dwell, next: st.next ? st.next.name : null, riding: TR.riding, stations: trainStops().map((s) => ({ name: s.name, y: s.y })) };
+    const st = trainState(clockNow());
+    const p = lanePath(st.lane);
+    return {
+      lane: st.lane.id, dir: st.lane.dir, s: Math.round(st.s), ring: Math.round(p.len),
+      x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3),
+      at: st.station ? st.station.name : null, atId: st.station ? st.station.id : null,
+      stopS: st.station ? Math.round(sAtY(st.lane, st.station.y)) : null,
+      dwell: st.dwell, held: TR.freezeT != null, next: st.next ? st.next.name : null,
+      horns: TR.horns || 0, lastHorn: TR.lastHorn || null, lit: !!TR.riding,
+      riding: TR.riding,
+      // what the platform sign counts down to, per station, so a test can hold it against the real arrival
+      stations: trainStops().map((s) => ({ id: s.id, name: s.name, y: s.y, until: Math.round(secondsUntil(clockNow(), s.y)) })),
+    };
   }
 
   function city(h) {
@@ -749,7 +1024,19 @@
     driving: function () { return DRIVE ? DRIVE : null; },
     riding: function () { return !!TR.riding; },
     // what a test or a sign wants to read: where everything is and what state it is in
-    state: function () { return { driving: DRIVE, riding: TR.riding, shown: SHOWN, dbg: DBG, vehicles: list(), train: train() }; },
+    state: function () {
+      const el = CITY && CITY.playerEl ? CITY.playerEl() : null;
+      return { driving: DRIVE, riding: TR.riding, shown: SHOWN, dbg: DBG, vehicles: list(), train: train(),
+        playerHidden: !!(el && el.style && el.style.getPropertyValue('display') === 'none') };
+    },
+    // one lane's centreline: where it is, which way it faces, and how long it is. A read, not a state:
+    // it is the same answer before and after a frame, so a test can walk a whole lap in one go.
+    lane: function (i, s) {
+      const ln = LANES[i || 0];
+      const p = lanePath(ln);
+      const q = at(ln, s == null ? 0 : s);
+      return { id: ln.id, dir: ln.dir, len: p.len, x: +q.x.toFixed(2), y: +q.y.toFixed(2), ang: +q.ang.toFixed(5), deck: DECK, width: TR.w };
+    },
     // the palette and the grid, so anything drawing beside a vehicle matches it
     ART: ART,
   };

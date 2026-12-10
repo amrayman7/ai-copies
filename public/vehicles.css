@@ -8,3 +8,7 @@
 }
 /* the metro is up on the viaduct: a wider, softer shadow under the deck, not under a car */
 .rvh.rvtrain > canvas.rvcv { filter: drop-shadow(0 8px 6px rgba(30,24,16,.42)); }
+
+/* the deck the double track runs on: one canvas at the map own art resolution, on the same grid */
+.rvtrack { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.rvtrack > canvas { display: block; }
