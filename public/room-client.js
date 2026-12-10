@@ -2958,6 +2958,19 @@
     cityApplyPose(el, kind, d);
     if (window.Actors && window.Actors.cityPose) window.Actors.cityPose(el, kind, d);
   };
+  // things lying on the ground are the object layer's: a drawn sprite standing on the point it was put
+  // down at, and a «التقط» target beside it so a thing he put down is never lost
+  paintItems = () => {
+    for (const el of itemEls.values()) el.remove();
+    itemEls = new Map(); itemTargets = [];
+    const list = itemsOf(sceneKey());
+    for (const it of list) {
+      const el = (window.Props && window.Props.itemEl) ? window.Props.itemEl(it.name, it.x, it.y) : null;
+      if (!el) continue;
+      itemEls.set(it.id, el);
+      itemTargets.push({ id: 'wi:' + it.id, kind: 'take', label: 'التقط', name: it.name, x: it.x, y: it.y });
+    }
+  };
   const cityCloseContainer = closeContainer;
   closeContainer = () => { cityCloseContainer(); if (window.Props && window.Props.closeContainer) window.Props.closeContainer(); };
   openContainer = (f) => {

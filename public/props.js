@@ -636,5 +636,9 @@
 
     // the container the city opened: drawn over the real furniture, with what is inside it on the shelves
     openContainer: openCityContainer, closeContainer: closeContainer,
+
+    // one thing lying on the ground, drawn as its real sprite with its feet at (x, y): the same anchor
+    // the rest of the world uses, so a bottle put down at 405,164 is drawn at 405,164 and not up the wall
+    itemEl: function (item, x, y) { const el = makeEl(item, x, y); layerFor().append(el); return el; },
   };
 })();
