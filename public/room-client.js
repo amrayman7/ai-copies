@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12s';
+  const BUILD = '2026-12-12t';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1060,7 +1060,7 @@
     // teaches itself instead of needing a tutorial
     for (const d of (window.ART_DOORS || [])) {
       if (!d || !d.name) continue;
-      put(d.name, Math.round(d.x) - 76, Math.round(d.y) - 138, 152);
+      put(d.name, Math.round(d.x) - 74, Math.round(d.y) - 62, 148);
     }
   }
 
