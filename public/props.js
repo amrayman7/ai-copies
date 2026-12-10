@@ -320,8 +320,34 @@
     for (const b of BALLS.values()) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
     return best ? { id: best.id, x: best.x, y: best.y, d: bd } : null;
   }
+  // a still ball has to notice a boot: this runs before the "is it moving" test, or a ball at rest would
+  // sit through the whole thing and never be kicked. Only a figure that actually moved this frame counts,
+  // so standing next to the ball does not vibrate it.
+  const WLKLAST = new WeakMap();
+  function figureMoved(el, px, py) {
+    const l = WLKLAST.get(el);
+    WLKLAST.set(el, { x: px, y: py });
+    return !!l && Math.hypot(px - l.x, py - l.y) > 0.4;
+  }
+  function kickFromFigures(b) {
+    let hit = false;
+    for (const el of document.querySelectorAll('.wlk')) {
+      const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || '');
+      if (!m) continue;
+      const px = +m[1] + 48, py = +m[2] + 96;
+      const dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
+      if (d >= 40 || d <= 0.1) continue;
+      if (!figureMoved(el, px, py)) continue;
+      const k = 1 / d;
+      b.vx = dx * k * 320; b.vy = dy * k * 320;
+      hit = true;
+    }
+    if (hit) { sfx('bounce'); paintBall(b); }
+  }
+
   function stepBalls(dt) {
     for (const b of BALLS.values()) {
+      kickFromFigures(b);
       if (Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.z <= 0) continue;
       const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
       const W2 = window.WorldAPI;
@@ -329,13 +355,6 @@
       else b.x = nx;
       if (W2 && W2.at && (W2.at(b.x, ny) || W2.at(b.x, ny + Math.sign(b.vy) * 18))) { b.vy = -b.vy * 0.62; sfx('bounce'); }
       else b.y = ny;
-      for (const el of document.querySelectorAll('.wlk')) {
-        const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || '');
-        if (!m) continue;
-        const px = +m[1] + 48, py = +m[2] + 96;
-        const dx = b.x - px, dy = (b.y - 20) - (py - 20), d = Math.hypot(dx, dy);
-        if (d < 40 && d > 0.1) { const k = 1 / d; b.vx = dx * k * 320; b.vy = dy * k * 320; sfx('bounce'); }
-      }
       if (b.z > 0 || b.vz !== 0) {
         b.vz -= 700 * dt; b.z += b.vz * dt;
         if (b.z <= 0) { b.z = 0; if (Math.abs(b.vz) > 60) { b.vz = -b.vz * 0.42; sfx('bounce'); } else b.vz = 0; }
@@ -368,8 +387,8 @@
     cv.style.width = rect.w + 'px'; cv.style.height = rect.h + 'px'; cv.style.imageRendering = 'pixelated';
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     const W = cv.width, H = cv.height;
-    g.fillStyle = 'rgba(120,170,96,.62)'; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < H; i += 3) { g.fillStyle = i % 6 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; g.fillRect(0, i, W, 3); }
+    // the park is already grass: a pitch painted over it would hide the trees, so this is lines on the
+    // ground and the faint mow stripes between them, nothing filled in
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1;
     g.strokeRect(1, 1, W - 2, H - 2);
     g.beginPath(); g.moveTo(W / 2, 1); g.lineTo(W / 2, H - 1); g.stroke();
@@ -611,6 +630,21 @@
       },
     });
   }
+
+  // ---- the park's pitch and the ball on it ------------------------------------------------------
+  // The object layer puts them there itself: it waits for the city to be on screen, then draws a pitch
+  // in the park and a ball on the spot. Any figure that walks into the ball knocks it on (stepBalls),
+  // it bounces off the walls the map reports, and it slows to a stop by itself.
+  function worldStart() {
+    if (worldStart.done) return;
+    const stage = document.querySelector('.layer.actors');
+    const sc = window.__room && window.__room.scene ? window.__room.scene() : null;
+    if (!stage || !sc || sc.kind !== 'city') { setTimeout(worldStart, 700); return; }
+    worldStart.done = true;
+    const goal = pitch({ x: 2860, y: -250, w: 640, h: 340 });
+    ball(3180, -80, { goal: goal });
+  }
+  setTimeout(worldStart, 900);
 
   window.Props = {
     ART: ART,
