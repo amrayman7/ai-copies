@@ -22,6 +22,17 @@
   font-family: system-ui, Tahoma, sans-serif;
 }
 .rqs[hidden] { display: none !important; }
+/* A card that opens by itself must never eat a touch meant for the game. On a phone in landscape the
+   movement joystick sits under the bottom of this card, so the card takes no touches at all: only the ×
+   (and a finished card, which is tapped to put it away) answers a finger. The joystick underneath stays
+   live, and the player can always walk. */
+.rqs { pointer-events: none; }
+.rqs .rqsx, .rqs.done, .rqs.stale { pointer-events: auto; }
+/* and it never grows into the joystick on a short screen: the step list is what the player needs, the
+   empty space below it is not */
+@media (max-height: 460px) {
+  .rqs { max-height: calc(100vh - 190px); overflow: hidden; }
+}
 .rqs b { display: block; font: 700 11px/1.4 system-ui, Tahoma, sans-serif; color: #d9a24a; letter-spacing: .02em; }
 .rqs .rqst { display: block; margin-top: 2px; font: 700 13px/1.45 system-ui, Tahoma, sans-serif; }
 .rqs .rqsl { list-style: none; margin: 7px 0 0; padding: 0; }
