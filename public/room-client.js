@@ -66,11 +66,11 @@
     return wallsAll();
   }
   function hits(x, y) {
-    const sc0 = STACK[STACK.length - 1];
-    if (sc0 && sc0.npcs) for (const n of sc0.npcs) {
-      const dx = x - n.x, dy = y - n.y, rr = R + n.r;
-      if (dx * dx + dy * dy < rr * rr) return true;
-    }
+    // a character never blocks the player. Six people outside the grocery pinned him to three units of
+    // movement in twelve joystick drags, and a knot of people between the spawn and the shops was a hard
+    // wall: the only way out was the home button. Walls, props and cars are solid; people are not, and a
+    // body he walks into steps aside (the NPC layer's make-room and shove handle that).
+
     // a car is solid: you walk up to it and round it, not through it
     if (window.Vehicles && window.Vehicles.hit(x, y, R)) return true;
     for (const w of sceneWalls()) {
@@ -470,6 +470,9 @@
     if (!f) return false;
     const id = String(f.id);
     if (talkToGiver(id)) { if (window.NPC && NPC.meet) NPC.meet(id); return true; }
+    // the street body was spawned without a say, but the city already knows the sentence he says when the
+    // model rests: that is his script, and the ladder is only the silence under it
+    if (window.NPC && NPC.attachScript && f.name) NPC.attachScript(id, STREET_SAY[f.name]);
     if (window.NPC && NPC.talkTo && NPC.talkTo(id)) return true;
     const te = document.querySelector('[data-rid="' + id + '"]') || document.querySelector('[data-staff="' + id + '"]');
     if (te) { faceToward(te, pos); sayTo(id, te, f.say); return true; }
@@ -1843,6 +1846,30 @@
     if (sqAllDone()) { bubble(g, 'تسلم يا صاحبي، شوف شغلك وأنا هنا لو احتجتني.', 4200); return true; }
     return false;
   }
+  // a painted plate cannot say anything, so the words a street sign carries live in the DOM beside it:
+  // the art publishes ART_SIGNS and this hangs the words over the plate, inside the world layer so the
+  // label walks with the camera. Nothing here is a target: a sign is read, not pressed.
+  let signsReady = false;
+  function mergeSigns() {
+    if (signsReady || !window.ART_SIGNS || !window.ART_SIGNS.length) return;
+    signsReady = true;
+    const layer = (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : document.body;
+    const seen = new Set();
+    for (const s of window.ART_SIGNS) {
+      if (!s || !s.text) continue;
+      // the city art is drawn again on a re-entry and publishes the same plate twice: one plate, one label
+      const key = Math.round(s.x) + ',' + Math.round(s.y) + ',' + s.text;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const el = document.createElement('div');
+      el.className = 'wsign';
+      el.textContent = String(s.text);
+      el.style.cssText = 'position:absolute;left:0;top:0;transform:translate3d(' + Math.round(s.x - 60) + 'px,' + Math.round(s.y - 46) + 'px,0);' +
+        'font:600 12px/1.3 system-ui,sans-serif;color:#f3ecd8;background:rgba(35,30,24,.85);padding:2px 6px;border-radius:3px;' +
+        'white-space:nowrap;pointer-events:none;z-index:2600;direction:rtl;box-shadow:0 1px 3px rgba(0,0,0,.35)';
+      layer.append(el);
+    }
+  }
   function mergeSeats() {
     if (seatsReady || !window.ART_SEATS) return;
     seatsReady = true;
@@ -3012,7 +3039,7 @@
       // resolved before the target loop, so the label and the press read the same person
       talkPick = pickTalk();
       let best = null, bd = 1e9;
-      if (inCity()) mergeSeats();
+      if (inCity()) { mergeSeats(); mergeSigns(); }
       for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
         // a door out of the room wins over whatever furniture happens to sit beside the doorway
         // a shelf or a drawer he has walked up to beats the person standing beside it: otherwise the one

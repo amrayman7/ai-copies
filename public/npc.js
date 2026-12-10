@@ -89,6 +89,58 @@
     ],
     ask: ['محتاج منك حاجة تانية لو فاضي.', 'عندي طلب صغير لو تحب.'],
   };
+  // A face you know says something about where he is standing, not the same pavement line wherever he is:
+  // «جبت العيش؟» in a pharmacy is a line from a body that has not noticed the shelves. The known rung
+  // leads with the place he is in and the name lines answer after it, so familiarity lands somewhere.
+  const PLACE_KNOWN = {
+    'saydalia': ['الرف اللي ورايا فيه اللي بيسأل عليه الناس، قولي وأنا أدور.', 'لو الدوا ناقص قولي، أطلبه وأنا هنا.',
+      'الطابور الصبح طويل، لو روشتة جديدة هاتها وأنا أجهزها.', 'التلاجة اللي جنبك فيها اللي بيحتاج تثليج، خده منها.'],
+    'shop-noor': ['الرف التاني فيه اللي بيخلص بسرعة، خده قبل ما يخلص.', 'أنا فاتح من الصبح، لو ناقص حاجة قولي.',
+      'شوالات الرز والسكر ورا، قولي عايز كام وأنا أطلعلك.', 'العربية بتيجي تحمل بعد العصر، لو حاجة ناقصة بتيجي معاها.'],
+    'kiosk-sayed': ['الكشك ده بيقف هنا من سنين، عارفه حاجة حاجة.', 'اللي بيطلب حاجة الصبح بيلاقيها عندي.',
+      'الجرايد بتوصل بدري، لو بتحب واحدة معينة قولي أخليها.', 'الشباك صغير بس كل حاجة بتلاقيها فيه.'],
+    'makhbaz': ['العيش سخن دلوقتي، خده وأنت خارج.', 'الفرن ولع من بدري، ريحة العيش في الشارع كله.',
+      'العجين بيقوم قبل الفجر، والسخن بيخلص أول ما يطلع.', 'الصينية اللي على الرف لسه طالعة، استنى دقيقة.'],
+    'qahwa': ['اقعد على الطرابيزة اللي جنب الشباك، أحسن قعدة.', 'الشاي هنا على النار طول اليوم، قولي لو عايز كباية.',
+      'الطرابيزة اللي ورا هادية، لو عايز تقعد لوحدك.', 'القهوة عندنا على الرملة، طعمها غير أي حتة تانية.'],
+    'maktaba': ['الرف اللي فوق فيه الكتب القديمة، لو بتدور على حاجة قولي.', 'الورق والقلم عندي، خد اللي محتاجه.',
+      'الموسم بيبدأ أول الدراسة، والكشاكيل بتخلص بسرعة.', 'الكتب المدرسية وصلت، لو ناقص كتاب قولي.'],
+    'hospital': ['الطبيب اللي في الأوضة الجوه مشغول دلوقتي، استنى شوية.', 'لو حد تعبان قولي بسرعة، أنا هنا.',
+      'الطابور على الشباك، والملف لازم يكون معاك.', 'التمريض بيعدي كل شوية، لو محتاج حاجة نده.'],
+    'university': ['المحاضرة بعد شوية، لو جاي تسأل عن قاعة قولي.', 'أنا في الكلية دي من الصبح، عارف الطرق كلها.',
+      'المدرج الكبير على الناحية التانية، والصوت بيوصل لآخره.', 'الامتحان الأسبوع الجاي، والمكتبة مليانة.'],
+    'police': ['لو حصل حاجة في الشارع قولي، أنا واقف هنا.', 'القسم ده مفتوح، خد راحتك.',
+      'المكتب اللي جنب الباب هو اللي بيكتب المحضر، قولي وأنا أوديك.', 'الأوراق بتحتاج وقت، لو جاي تقدم حاجة هاتها معاك.'],
+    'bank': ['الشباك اللي جنبي بيفتح بدري، لو جاي تحسب حاجة.', 'الفلوس في الخزنة، وأنا على الشباك لو محتاج.',
+      'الخزنة بتقفل بعد العصر، لو جاي تحط حاجة تعالى قبلها.', 'المدير في المكتب اللي فوق، لو محتاج قرض اسأله.'],
+    'mobiles': ['الأجهزة اللي في الفترينة جديدة، لو عايز تشوف حاجة قولي.', 'لو الموبايل باظ هاته، بشوفه.',
+      'الشواحن والجرابات على الرف اللي جنبك، خد اللي يناسبك.', 'التصليح بياخد يوم، لو مستعجل قولي.'],
+    'airport': ['الطيارة بتقوم بعد شوية، خد بالك من الوقت.', 'الرحلة اللي جاية على البوابة اللي جنبنا.',
+      'الشنطة لازم تتوزن قبل البوابة، والشباك على الناحية التانية.', 'لو الرحلتك اتأخرت، اللوحة اللي فوق بتقول كل حاجة.'],
+  };
+  const PLACE_PITCH = ['أنا واقف هنا على الملعب كل يوم، الكورة في العربية.', 'الملعب ده أحسن حاجة في الحتة، تعال العب.'];
+  // what he can see where he stands, from the same facts the model would be handed
+  function placeLines(c) {
+    const bid = String(c.scene || '').split('/')[0];
+    if (PLACE_KNOWN[bid]) return PLACE_KNOWN[bid];
+    if (bid && bid !== 'city') return null;
+    let where = '';
+    try {
+      const F = call('facts', { x: bodyX(c), y: bodyY(c) });
+      where = F && F.where ? String(F.where) : '';
+    } catch (e) { where = ''; }
+    if (/ملعب|بيتشر|جنينة|حديقة|بارك|pitch|park/i.test(where)) return PLACE_PITCH;
+    return null;
+  }
+  // the rung's own order first, then the lines that carry the name
+  function knownLines(c) {
+    const out = [];
+    const place = placeLines(c);
+    if (place) for (const l of place) out.push(l);
+    for (const l of LADDER.known) out.push(l);
+    return out;
+  }
+
   // A person the city gave a line to says that line. The ladder is the silence filler for the people
   // who have nothing scripted, and it never talks over a shopkeeper with a sentence to say: د. سامية's
   // «الدوا ده بعد الأكل...» is her answer, not a random line from the pool and not a neighbour's.
@@ -105,7 +157,7 @@
   const SPOKEN = { talk: 1, click: 1, notice: 1, nod: 1, known: 1, ask: 1 };
   const RUNG = (kind) => (kind === 'notice' || kind === 'nod' || kind === 'known' || kind === 'ask') ? kind : null;
   function rungLine(c, rung, name) {
-    const list = LADDER[rung] || LADDER.notice;
+    const list = rung === 'known' ? knownLines(c) : (LADDER[rung] || LADDER.notice);
     const at = (c.rungAt && c.rungAt[rung]) || 0;
     for (let i = 0; i < list.length; i++) {
       const k = (at + i) % list.length;
@@ -324,21 +376,44 @@
     return out.filter(Boolean);
   }
 
+  // the one tail every spoken answer runs: remember it, count it, and let the model improve on it later
+  function spoken(c, words, ctx) {
+    c.lastLine = words;
+    c.lastLineAt = nowMs();
+    c.said += 1;
+    c.dirty = true;
+    if (c.model) askModel(c, ctx);
+    return words;
+  }
+
   function say(id, ctx) {
     const kind0 = ctx && ctx.kind;
     const c = CHAR.get(id);
     if (!c) return '';
     ctx = ctx || {};
-    // his own line first: a scripted person answers with it whatever rung he is on
+    // one place decides what a body says on a press, and familiarity outranks the script: a shopkeeper
+    // who knows the player talks about the shop and then about the thing he sells, one bubble a press.
+    // Below knows the script is the whole answer, because that is what the shop says to someone it does
+    // not know, and a body with no script at all uses the ladder.
     if (SPOKEN[kind0]) {
-      const script = scriptOf(c);
-      if (script) {
-        c.lastLine = script;
-        c.lastLineAt = nowMs();
-        c.said += 1;
-        c.dirty = true;
-        if (c.model) askModel(c, ctx);
-        return script;
+      const knows = !!(c.led && c.led.knows);
+      const place = knows ? placeLines(c) : null;
+      const scripted = !!(c.say || (c.lines && c.lines.length));
+      if (scripted && place && place.length) {
+        if (!c.placeTurn) {
+          const words = place[(c.placeAt || 0) % place.length];
+          if (words) {
+            c.placeAt = (c.placeAt || 0) + 1;
+            c.placeTurn = 1;
+            return spoken(c, words, ctx);
+          }
+        }
+        c.placeTurn = 0;
+        const script = scriptOf(c);
+        if (script) return spoken(c, script, ctx);
+      } else {
+        const script = scriptOf(c);
+        if (script) return spoken(c, script, ctx);
       }
     }
     // a rung is an ordered ladder, not a pool: the meeting count picks the rung and the rung's own
@@ -856,6 +931,17 @@
     // a talk that would swallow a pending hand-in is not this layer's to answer: the city's own
     // quest path runs first, and the host says whether one is pending. No quest state is read here.
     talkTo: function (id) { if (call('handInPending', id)) return false; return interact(id, 'talk'); },
+    // a body spawned without a line of its own still has one: the city keeps the sentence it says when
+    // the model rests, and that sentence is his script, not the ladder's. The talk path hands it in
+    // before the press is answered, so the spawner never has to remember to attach it.
+    attachScript: function (id, line) {
+      const c = CHAR.get(String(id));
+      const w = line ? String(line) : '';
+      if (!c || !w || c.say || (c.lines && c.lines.length)) return false;
+      c.say = w;
+      c.dirty = true;
+      return true;
+    },
     // the city answered the press itself (an errand, a hand-in) and said its own line: the meeting
     // still counts, so the ledger hears about it without this layer speaking over the quest
     meet: meet,

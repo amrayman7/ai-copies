@@ -958,6 +958,24 @@ function drawScene(cv, sheet, sheet2) {
   if (window.ART_DOORS) window.ART_DOORS.push({ id: 'university', name: 'جامعة النور', x: 2700, y: 630 });
   R(2760, 176, 360, 46, C.out); R(2768, 184, 344, 30, '#3d3935'); R(2800, 194, 280, 10, '#e0b64a');
 
+  // the south gate: the paving runs through the opening, so the two ends of the wall read as a gate from
+  // the street instead of a hole somebody knocked in it. The opening itself is cut in the wall arrays;
+  // this is the threshold a player walks over and the kerb it lands on.
+  pave(3152, 936, 176, 216, 83);
+  R(3152, 936, 176, 10, C.walk);
+  R(3152, 1140, 176, 8, C.line);
+  R(3158, 996, 8, 40, C.out2); R(3314, 996, 8, 40, C.out2);
+  // the sign on the street side. A painted plate cannot say anything, so the words live in the DOM:
+  // the city publishes them here and room-client hangs them on the plate.
+  R(3192, 1156, 96, 52, C.out);
+  R(3197, 1161, 86, 42, '#e8e3d6');
+  R(3202, 1166, 76, 32, '#3d3935');
+  R(3210, 1171, 52, 7, '#e0b64a');
+  R(3210, 1190, 24, 4, '#8f8a7c');
+  R(3244, 1194, 18, 4, '#e0b64a'); R(3248, 1190, 10, 4, '#e0b64a'); R(3251, 1186, 4, 4, '#e0b64a');
+  R(3234, 1208, 12, 30, '#5b4a36');
+  (window.ART_SIGNS || (window.ART_SIGNS = [])).push({ x: 3240, y: 1182, text: 'من هنا للجنينة والملعب' });
+
   // ---------- the park, north of the university: wide, with a pond and places to sit ----------
   const PX0 = 2700, PY0 = -300, PW = 1480, PH = 500;
   R(PX0, PY0, PW, PH, '#8fbd74');
