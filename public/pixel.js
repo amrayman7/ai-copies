@@ -289,7 +289,20 @@ function drawScene(cv, sheet, sheet2) {
   };
   const counterTop = (x, y, w, h, c = '#cdb089', t = '#e1c9a2') => {
     contact(x, y + h, w);
-    R(x, y, w, h, C.out); R(x + U, y + U, w - 2 * U, h - 2 * U, c); R(x + U, y + U, w - 2 * U, U, t); R(x + U, y + h - 2 * U, w - 2 * U, U, '#b89a76');
+    R(x, y, w, h, C.out); R(x + U, y + U, w - 2 * U, h - 2 * U, c);
+    // the top slab, then a lip that overhangs the front and casts a line of shade under itself
+    R(x + U, y + U, w - 2 * U, U, t); R(x + U, y + 2 * U, w - 2 * U, U, 'rgba(255,255,255,.10)');
+    R(x + U, y + 3 * U, w - 2 * U, 2, 'rgba(60,40,20,.22)');
+    R(x + U, y + h - 2 * U, w - 2 * U, U, '#b89a76');
+    // front panels: two seams, a lit edge on each and a kick plate at the foot
+    const mid = x + w / 2;
+    for (const [px, pw] of [[x + 3 * U, mid - x - 4 * U], [mid + U, x + w - mid - 4 * U]]) {
+      if (pw < 3 * U) continue;
+      R(px, y + 5 * U, pw, Math.max(U, h - 8 * U), 'rgba(60,40,20,.13)');
+      R(px + U, y + 5 * U, pw - 2 * U, Math.max(U, h - 8 * U), c);
+      R(px + U, y + 5 * U, pw - 2 * U, 1, 'rgba(255,255,255,.16)');
+    }
+    R(x + 3 * U, y + h - 3 * U, w - 6 * U, U, 'rgba(60,40,20,.18)');
   };
 
   // ---------- top wall decor ----------
@@ -696,6 +709,17 @@ function drawScene(cv, sheet, sheet2) {
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
+  // one warm key light over the middle of the world and a cool ambient that takes the edges,
+  // so the frame is not one flat value from corner to corner
+  try {
+    const g = ctx.createRadialGradient(Math.round(cv.width * 0.42), Math.round(cv.height * 0.36), 0,
+      Math.round(cv.width * 0.42), Math.round(cv.height * 0.36), Math.max(cv.width, cv.height) * 0.78);
+    g.addColorStop(0, 'rgba(255,206,140,.13)');
+    g.addColorStop(0.45, 'rgba(255,206,140,.05)');
+    g.addColorStop(0.72, 'rgba(40,44,80,.05)');
+    g.addColorStop(1, 'rgba(30,36,72,.17)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  } catch (e) {}
   window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX;
   window.ART_WALLS = AW; window.ART_PROPS = DRAWN;
   window.ART_SEATS = SEATS;
