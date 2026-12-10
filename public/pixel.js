@@ -689,7 +689,7 @@ function drawScene(cv, sheet, sheet2) {
   // one source of truth for walls: the art draws these and the room collision reads the same numbers
   const AW = {
     h: [[560, 893, 1005], [560, 1145, 1355], [560, 1495, 1780], [560, 1920, 2404],
-        [680, 16, 300], [680, 440, 680], [680, 860, 1120], [680, 1260, 1400],
+        [680, 16, 150], [680, 440, 680], [680, 860, 1120], [680, 1260, 1400],
         [680, 1560, 1650], [680, 1790, 1875], [680, 2015, 2120], [680, 2260, 2404]],
     v: [[1250, 16, 560], [460, 680, 880], [1100, 680, 1100], [1330, 680, 1100],
         [1592, 16, 560], [1592, 680, 1100], [1830, 680, 1100], [2092, 680, 1100]],
@@ -723,6 +723,8 @@ function drawScene(cv, sheet, sheet2) {
   window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX;
   window.ART_WALLS = AW; window.ART_PROPS = DRAWN;
   window.ART_SEATS = SEATS;
+  // a threshold on the floor at the office's own doorway, so the way out is drawn and not just permitted
+  R(150, 664, 290, 34, '#b9ac92'); R(154, 668, 282, 26, '#d6c9ae'); R(154, 680, 282, 3, '#a2957c');
   for (const [y, x1, x2] of AW.h) H(y, x1, x2);
   for (const [x, y1, y2] of AW.v) V(x, y1, y2);
   // bathroom 1 doorway
