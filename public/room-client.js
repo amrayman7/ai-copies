@@ -1397,7 +1397,12 @@
     const sign = document.createElement('span');
     sign.className = 'rlabel rsign';
     sign.textContent = r.name;
-    sign.style.cssText = 'left:10px;top:-24px;z-index:4000';
+    // the room's name is a title for the frame, not a thing on the floor: it sat at the room canvas's
+    // top-left corner, which is also where «اطلع للمدينة» lives, so walking into the university or the
+    // police station put the name of the room behind the button that leaves it. It is fixed to the
+    // screen now, centred, at the same height as the exit button and under it in the stack, so the two
+    // can never cover each other whatever the room's size or the camera's position
+    sign.style.cssText = 'position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top, 0px));transform:translateX(-50%);z-index:8100';
     return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: () => targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
   }
 
@@ -1421,7 +1426,7 @@
     sc.saved = { x: pos.x, y: pos.y, k: cam.k };
     STACK.push(sc);
     const world = document.querySelector('.world');
-    if (world) { sc.canvas.classList.add('rnow'); sc.sign.classList.add('rnow'); world.classList.add('inroom'); world.append(sc.canvas); world.append(sc.sign); }
+    if (world) { sc.canvas.classList.add('rnow'); sc.sign.classList.add('rnow'); world.classList.add('inroom'); world.append(sc.canvas); document.body.append(sc.sign); }
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = 'hidden';
     hideCityBits(true);
