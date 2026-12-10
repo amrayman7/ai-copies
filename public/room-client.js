@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-19';
+  const BUILD = '2026-12-13-20';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -66,6 +66,23 @@
     }
     return false;
   }
+  // A position inside a wall is not a position: if every candidate move is refused the player is
+  // trapped for good, which is how a man ends up reloading the page inside the bakery. So when the
+  // resolved spot still collides, step outwards until something is free.
+  function freeNear(px, py, maxR) {
+    if (!hits(px, py)) return { x: px, y: py };
+    const sc0 = activeScene();
+    const bx = sc0.kind === 'city' ? B : { x0: 8, y0: 8, x1: sc0.w - 8, y1: sc0.h - 8 };
+    for (let r = 5; r <= (maxR || 160); r += 5) {
+      for (let a = 0; a < 20; a++) {
+        const t = (a / 20) * Math.PI * 2;
+        const x = Math.min(bx.x1, Math.max(bx.x0, px + Math.cos(t) * r));
+        const y = Math.min(bx.y1, Math.max(bx.y0, py + Math.sin(t) * r));
+        if (!hits(x, y)) return { x, y };
+      }
+    }
+    return null;
+  }
   // never leave the player inside a wall: push out of the nearest surface
   function resolve(px, py) {
     for (let i = 0; i < 4; i++) {
@@ -114,6 +131,8 @@
     const sc0 = activeScene();
     const bx = sc0.kind === 'city' ? B : { x0: 6, y0: 6, x1: sc0.w - 6, y1: sc0.h - 6 };
     pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
+    // clamping can leave him standing in the wall band; a wall is not somewhere a person stands
+    if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 150); if (f) { pos.x = f.x; pos.y = f.y; } }
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
@@ -203,6 +222,7 @@
   // cars you can drive, parked where they belong: one outside the office, one up at the university
   const CARS = [{ x: 930, y: 1364, el: null }, { x: 2640, y: 300, el: null }];
   let carI = -1;
+  let stuckSince = 0;
   function carEl(i) {
     if (CARS[i].el) return CARS[i].el;
     const d = document.createElement('div');
@@ -833,6 +853,7 @@
     for (const [id, el] of els) if (id !== 'me') el.hidden = true;
     pos.x = (from && from.x) || sc.entry.x;
     pos.y = (from && from.y) || sc.entry.y;
+    if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 170); if (f) { pos.x = f.x; pos.y = f.y; } }
     POSE.sit = null;
     const meEl = els.get('me');
     if (meEl) { meEl.style.opacity = ''; applyPose(meEl, 'stand'); place(meEl, pos.x, pos.y); }
@@ -2010,7 +2031,19 @@
       let jx = joy.x, jy = joy.y;
       const jax = Math.abs(jx), jay = Math.abs(jy);
       if (jax > jay * 1.8) jy = 0; else if (jay > jax * 1.8) jx = 0;
+      const bx0 = pos.x, by0 = pos.y;
       stepTo(pos.x + jx * sp, pos.y + jy * sp);
+      // if pressing does nothing at all for long enough to feel broken, put him back at the room's
+      // entrance and let him carry on. No dialog, no drama: a stuck player must never need a reload.
+      if (Math.hypot(pos.x - bx0, pos.y - by0) < 0.5) {
+        if (!stuckSince) stuckSince = performance.now();
+        else if (performance.now() - stuckSince > 900) {
+          const scn = activeScene();
+          const f = freeNear(pos.x, pos.y, 220) || (scn && scn.entry) || null;
+          if (f) { pos.x = f.x; pos.y = f.y; const e2 = els.get('me'); if (e2) place(e2, pos.x, pos.y); }
+          stuckSince = 0;
+        }
+      } else stuckSince = 0;
       const dir = Math.abs(joy.x) > Math.abs(joy.y) ? (joy.x < 0 ? 'left' : 'right') : (joy.y < 0 ? 'up' : 'down');
       el.querySelector('.spr').style.backgroundPosition = sprPos(sprIdx(me.name), dir, [0, 1, 0, 2][Math.floor(performance.now() / 130) % 4]);
       const now = performance.now();
