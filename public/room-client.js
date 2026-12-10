@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-47';
+  const BUILD = '2026-12-13-48';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -864,6 +864,11 @@
             { kind: 'shelf', x: 400, y: 24, w: 120, h: 112, id: 'mk-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'مسطرة', 'كشكول'] },
             { kind: 'chair', x: 108, y: 154, w: 36, h: 36 },
             { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
+            // the middle of the shop was bare floor: shelves and the counter all along the top wall and
+            // two people at the corners left the middle third empty. A reading table with a chair each
+            // side gives the eye something at the centre of the room, and the walk round it stays open.
+            { kind: 'table', x: 195, y: 172, w: 150, h: 64 },
+            { kind: 'chair', x: 358, y: 184, w: 36, h: 36 },
           ],
           people: [
             { name: 'أستاذ كامل', job: 'صاحب المكتبة', x: 138, y: 144, say: 'الكتب المدرسية وصلت كلها، والأدوات على الرف اللي على يمينك.' },
