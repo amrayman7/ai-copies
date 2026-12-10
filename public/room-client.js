@@ -1367,6 +1367,17 @@
       const left = r.right - a.left + 8;
       b.style.setProperty('--dx', -Math.round(left) + 'px');
     }
+    // a plate never sits on a line of dialogue: while someone is talking, the words are the label
+    for (const b of document.querySelectorAll('.rbub')) {
+      if (b.hidden) continue;
+      const br = b.getBoundingClientRect();
+      if (br.width < 2) continue;
+      for (const nm of document.querySelectorAll('.wlk:not(.speaking) .wnm')) {
+        const nr = nm.getBoundingClientRect();
+        if (nr.width < 2) continue;
+        if (!(nr.right <= br.left || nr.left >= br.right || nr.bottom <= br.top || nr.top >= br.bottom)) nm.closest('.wlk').classList.add('nopl');
+      }
+    }
     // and a line that would run off the top of the glass comes back down over the speaker
     for (const b of document.querySelectorAll('.rbub')) {
       if (b.hidden) continue;
@@ -1496,6 +1507,8 @@
     if (meFig) meFig.style.filter = 'saturate(1.3) brightness(1.08)';
     try { follow = 'me'; userMoved = true; } catch (e) {}
     bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
+    // a reload must not lose the errand he is in the middle of: the chip comes back with the page
+    try { drawQuestChip(); } catch (e) {}
     setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);

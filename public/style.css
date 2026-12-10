@@ -640,3 +640,6 @@ body.pplopen .rbag { display: none !important; }
 /* a person who is talking is never hidden behind another person's plate */
 .wlk.speaking { z-index: 12000 !important; }
 .wlk.speaking .wnm { z-index: 3; }
+
+/* the person talking does not also carry a plate: the bubble is his name */
+.wlk.speaking .wnm { display: none; }
