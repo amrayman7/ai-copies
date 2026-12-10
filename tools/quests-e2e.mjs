@@ -83,9 +83,12 @@ const takeItem = async (item, fridge) => {
   return JSON.parse(out);
 };
 
-// ---- build the atlas: two rooms ----
-await goTo('kiosk-sayed'); await sleep(500); await leave();
+// ---- build the atlas: every door on the street, so a plan can be built from the whole city ----
+const doors = await J('(window.ART_DOORS||[]).map(d=>d.id)');
+for (const bid of doors.slice(0, 12)) { try { await goTo(bid); await sleep(300); } catch (e) { console.log('  skipped', bid, e.message.slice(0, 60)); } }
+await leave(); await sleep(300);
 await goTo('shop-noor'); await sleep(600);
+if (mode === 'print' || mode === 'drink' || mode === 'sit') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
 console.log('atlas:', JSON.stringify(Object.keys(await J('window.Quests.debug().atlas'))));
 
 // ---- ask for work ----
@@ -105,7 +108,10 @@ for (let guard = 0; guard < 14; guard++) {
   const q = await J('window.Quests.debug().quest');
   const stage = q.stages[q.i];
   console.log('  stage', q.i, stage.k, JSON.stringify(stage).slice(0, 130));
-  if (stage.k === 'enter') { await goTo(stage.bid); await sleep(400); }
+  if (stage.k === 'enter') {
+    if (stage.bid) { await goTo(stage.bid); await sleep(400); }
+    else { const sc = await J('window.__room.scene()'); if (sc.kind === 'room') await leave(); await sleep(400); }
+  }
   else if (stage.k === 'take') {
     const sc = await J('window.__room.scene()');
     const key = sc.kind === 'city' ? 'city' : sc.bid + '/' + sc.rid;
@@ -150,12 +156,31 @@ for (let guard = 0; guard < 14; guard++) {
       break;
     }
     await ev('window.__room.act()'); await sleep(500);
+  } else if (stage.k === 'print' || stage.k === 'drink' || stage.k === 'sit') {
+    const sc2 = await J('window.__room.scene()');
+    const key2 = sc2.kind === 'city' ? 'city' : sc2.bid + '/' + sc2.rid;
+    if (key2 !== stage.scene) { await goTo(stage.bid); await sleep(400); }
+    const t = await J('(window.__room.tgt()||[]).find(x=>x.id===' + JSON.stringify(stage.spot) + ')||null');
+    if (!t) throw new Error('spot not here: ' + stage.spot);
+    const label = stage.k === 'print' ? 'اطبع ورقة' : stage.k === 'drink' ? 'اشرب مياه' : 'اقعد';
+    if (!(await standFor(t, label))) throw new Error('no act button for ' + label);
+    console.log('    spot:', stage.spot, 'want:', await want());
+    await ev('window.__room.act()'); await sleep(700);
+    if (stage.k === 'sit') { await sleep(2400); console.log('    stand want:', await want()); await ev('window.__room.act()'); await sleep(600); }
+    if (stage.k === 'print') await sleep(1200);
+    console.log('    after act:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 170));
+  } else if (stage.k === 'talk') {
+    const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
+    if (!t) throw new Error('person not here: ' + stage.person);
+    if (!(await standFor(t, 'اتكلم'))) throw new Error('no talk button on ' + stage.person);
+    await ev('window.__room.act()'); await sleep(600);
   } else { console.log('    no driver for ' + stage.k); break; }
 }
 st = await J('window.Quests.detail()');
 console.log('FINAL', mode, st ? st.status : 'none', 'stage', st && st.stage, 'bag', JSON.stringify(await J('window.Quests.debug().bag')));
 console.log('NOTE', st && st.note ? st.note : '(none)');
 console.log('STEPS', JSON.stringify(st && st.stages ? st.stages.map((s) => s.text + ' [' + s.state + ']') : []));
+console.log('HOOKS', await ev('JSON.stringify([window.Quests.questDone("nope"), window.Quests.hasErrand("nope"), window.Quests.questDone(), window.Quests.hasErrand(), window.Quests.questDone(' + JSON.stringify(st && st.id) + '), window.Quests.hasErrand("rmp-shop-noorhall500")])'));
 console.log('CARD', await ev('(function(){const c=document.querySelector(".rqs"); if(!c) return "none"; const r=c.getBoundingClientRect(); const cs=getComputedStyle(c); return JSON.stringify({hidden:c.hidden,rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],bg:cs.backgroundColor,pos:cs.position,top:cs.top,html:c.innerHTML.slice(0,90)});})()'));
 console.log('CSS', await ev('[...document.styleSheets].map(s=>String(s.href).split("/").pop()).join(",")'));
 const shot = await send('Page.captureScreenshot', { format: 'png' });

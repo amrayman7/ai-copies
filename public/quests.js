@@ -186,6 +186,10 @@
         p.name = nm; p.job = personJob(t.id) || p.job || '';
         p.x = t.x; p.y = t.y; p.at = now();
         atlasDirty = true;
+      } else if (t.kind === 'sit' || t.kind === 'water' || t.kind === 'print') {
+        const sp = A.spots || (A.spots = {});
+        sp[t.id] = { kind: t.kind, label: t.label || '', x: t.x, y: t.y, at: now() };
+        atlasDirty = true;
       } else if (t.kind === 'door') {
         A.doors[t.id] = { to: t.to, label: t.label || '', x: t.x, y: t.y };
       }
@@ -203,6 +207,19 @@
         const live = W.contents(id);
         const items = live.length ? live : (c.items || []);
         if (items.indexOf(item) >= 0) out.push({ key, id, label: c.label || 'الرف', item, items });
+      }
+    }
+    return out;
+  }
+  // the places where a thing can only be finished by doing it: a seat, a water point, a printer
+  function spotsFor(kind, notKey) {
+    const out = [];
+    for (const key of Object.keys(atlas)) {
+      if (notKey && key === notKey) continue;
+      const A = atlas[key]; if (!A || !A.spots) continue;
+      for (const id of Object.keys(A.spots)) {
+        const sp = A.spots[id];
+        if (sp && sp.kind === kind) out.push({ key, id, label: sp.label, x: sp.x, y: sp.y, kind });
       }
     }
     return out;
@@ -362,12 +379,15 @@
       text: (st) => 'ادخل ' + (st.place || 'جوه'),
       hint: (st) => (st.place ? 'الباب بتاع ' + st.place + ' على الشارع.' : 'روح للمكان اللي فيه ' + (st.item || 'الحاجة') + '.'),
       on: (st, q, ev) => {
-        if (!st.bid) return 'done';   // a stage with no door to name is not a step the player can fail
+        if (!st.bid) return (ev.k === 'scene') ? 'done' : null;
         return (ev.k === 'scene' && ev.bid && ev.bid === st.bid) ? 'done' : null;
       },
+      // the door event is one proof; standing in the place is the other, and it is the one that holds when
+      // the step is only "get out to the street" and there is no door id to name
+      poll: (st) => (st.scene && W.key() === st.scene) ? 'done' : null,
     },
     sit: {
-      text: (st) => 'اقعد على ' + (st.label || 'الكرسي'),
+      text: (st) => 'اقعد شوية' + (st.label && st.label !== 'اقعد' ? ' على ' + st.label : ''),
       hint: () => 'دوس «اقعد»، واستنى شوية، وبعدين «قوم».',
       on: (st, q, ev) => {
         if (ev.k !== 'act') return null;
@@ -397,7 +417,11 @@
       poll: (st, q) => {
         if (!st._asked || now() - st._asked > 4000) return null;
         const bag = W.bag() || {};
-        return (bag['ورقة'] > 0) ? 'done' : null;
+        if (!(bag['ورقة'] > 0)) return null;
+        // it came out of the printer into his hand: from here the chain can carry it and hand it over
+        q.ev = { took: { item: 'ورقة', at: now() }, lost: false };
+        st.item = 'ورقة';
+        return 'done';
       },
     },
     wash: {
@@ -407,7 +431,10 @@
       poll: (st, q) => {
         if (!st._asked || now() - st._asked > 9000) return null;
         const bag = W.bag() || {};
-        return (bag['قميص نضيف'] > 0) ? 'done' : null;
+        if (!(bag['قميص نضيف'] > 0)) return null;
+        q.ev = { took: { item: 'قميص نضيف', at: now() }, lost: false };
+        st.item = 'قميص نضيف';
+        return 'done';
       },
     },
     ride: {
@@ -479,9 +506,25 @@
   // the chain: the thing, where it comes from, who it goes to, and the stages that prove each part
   function buildStages(spec, fromKey) {
     const st = [];
-    if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), place: sceneName(spec.src.key) });
+    // an act, then what follows from it: a printed paper is carried back and handed over, a chair and a
+    // glass of water are finished by themselves
+    if (spec.shape === 'print' || spec.shape === 'wash' || spec.shape === 'drink' || spec.shape === 'sit') {
+      if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
+      st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label, item: spec.item || '' });
+      if (spec.dest && spec.dest.key) {
+        if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
+        if (spec.item) {
+          st.push({ k: 'carry', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, place: sceneName(spec.dest.key) });
+          st.push({ k: 'give', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, reward: spec.reward || '' });
+        } else {
+          st.push({ k: 'talk', person: spec.dest.id, name: spec.dest.name, place: sceneName(spec.dest.key) });
+        }
+      }
+      return st;
+    }
+    if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
     st.push({ k: 'take', item: spec.item, container: spec.src.id, label: spec.src.label, scene: spec.src.key, sceneName: sceneName(spec.src.key) });
-    if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), place: sceneName(spec.dest.key) });
+    if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
     st.push({ k: 'carry', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, place: sceneName(spec.dest.key) });
     st.push({ k: 'give', item: spec.item, person: spec.dest.id, name: spec.dest.name, scene: spec.dest.key, reward: spec.reward || '' });
     return st;
@@ -512,6 +555,14 @@
         cands.push({ shape: 'fetch', item, src, dest: { key: here, id: giverId, name: giverName, job: giverJob }, weight: 2 });
       }
     }
+    // (3) an errand only an act can finish, in a place the atlas knows: print a paper and bring it back,
+    // drink a glass of water, sit down for a minute. Nothing here is invented: if the atlas has not stood
+    // in front of the printer or the cooler, the chain is not offered.
+    const asker = { key: here, id: giverId, name: giverName, job: giverJob };
+    for (const s of spotsFor('print', here)) cands.push({ shape: 'print', item: 'ورقة', src: s, dest: asker, weight: 3.2 });
+    for (const s of spotsFor('water', here)) cands.push({ shape: 'drink', item: '', src: s, dest: asker, weight: 1.6 });
+    for (const s of spotsFor('sit', here)) cands.push({ shape: 'sit', item: '', src: s, dest: asker, weight: 1.4 });
+    if (S.force) for (let i = cands.length - 1; i >= 0; i--) if (cands[i].shape !== S.force) cands.splice(i, 1);
     if (!cands.length) return null;
 
     // never the same thing twice in a row: the signature is who, what, from where, to whom
@@ -533,10 +584,19 @@
     const c = pick.c;
     c.reward = rewardFor(c.dest.key);
     const stages = buildStages(c, here);
-    const title = c.shape === 'deliver' ? (c.item + ' لـ' + c.dest.name) : (c.item + ' لـ' + c.dest.name);
-    const why = c.shape === 'deliver'
-      ? (c.dest.name + ' ' + (c.dest.job || 'محتاج') + ': عايز ' + c.item + '. ' + c.src.label + ' في ' + sceneName(c.src.key) + ' فيه ' + c.item + '.')
-      : (giverName + ' محتاج ' + c.item + '. ' + c.src.label + ' في ' + sceneName(c.src.key) + ' فيه ' + c.item + '.');
+    const title = c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
+      : c.shape === 'drink' ? 'شربة مياه لـ' + giverName
+        : c.shape === 'sit' ? 'اقعد شوية لـ' + giverName
+          : (c.item + ' لـ' + c.dest.name);
+    const why = c.shape === 'print'
+      ? (giverName + ' محتاج ورقة مطبوعة. الطابعة في ' + sceneName(c.src.key) + '، اطبعها وهاتها.')
+      : c.shape === 'drink'
+        ? (giverName + ' شايفك تعبان: روح اشرب مياه من ' + sceneName(c.src.key) + ' وارجع كلمني.')
+        : c.shape === 'sit'
+          ? (giverName + ' بيقولك اقعد شوية على ' + (c.src.label || 'الكرسي') + ' في ' + sceneName(c.src.key) + '.')
+          : c.shape === 'deliver'
+            ? (c.dest.name + ' ' + (c.dest.job || 'محتاج') + ': عايز ' + c.item + '. ' + c.src.label + ' في ' + sceneName(c.src.key) + ' فيه ' + c.item + '.')
+            : (giverName + ' محتاج ' + c.item + '. ' + c.src.label + ' في ' + sceneName(c.src.key) + ' فيه ' + c.item + '.');
     return { sig: pick.sig, shape: c.shape, item: c.item, src: c.src, dest: c.dest, title, why, stages };
   }
 
@@ -545,6 +605,8 @@
   if (!S.hist) S.hist = [];
   if (!S.skip) S.skip = {};
   const saveState = () => save(STATE_KEY, { q: S.q, hist: S.hist.slice(-20), skip: S.skip });
+
+  function force(shape) { S.force = shape || null; return S.force; }
 
   function offer(npcId) {
     if (S.q && S.q.st === 'active') return null;
@@ -755,11 +817,32 @@
     dismiss: dismiss,
     // what the module knows, for the playtester and for me
     debug: () => ({ scene: W.key(), bag: W.bag(), atlas: clone(atlas), quest: S.q, hist: S.hist.slice(-5) }),
+
+    // ---- the two questions the character layer asks ----
+    // Read only, no side effects, and a plain false for anything it does not know: a character deciding
+    // whether to mention an errand must never break because of an id that is not there.
+    questDone: (id) => {
+      try {
+        const q = S.q;
+        if (!q || !id) return false;
+        if (q.id !== id) return false;      // only the errand this layer is holding can answer for itself
+        return q.st === 'done';
+      } catch (e) { return false; }
+    },
+    hasErrand: (id) => {
+      try {
+        const q = S.q;
+        if (!q || !id) return false;
+        if (q.st !== 'active') return false;
+        return q.giver === id;              // the man who is asking, not the one it is being carried to
+      } catch (e) { return false; }
+    },
   };
   window.Quests.use(SURFACE);
   // the shell forwards the six hooks the city calls and nothing else. These are the layer's own: the card
   // redraw, the tick, and the handle the playtester reads.
-  for (const k of ['detail', 'tick', 'board', 'dismiss', 'debug']) window.Quests[k] = SURFACE[k];
+  SURFACE.force = force;
+  for (const k of ['detail', 'tick', 'board', 'dismiss', 'debug', 'force', 'questDone', 'hasErrand']) window.Quests[k] = SURFACE[k];
 
   boot();
 })();
