@@ -182,6 +182,17 @@ st = await J('window.Quests.detail()');
 console.log('FINAL', mode, st ? st.status : 'none', 'stage', st && st.stage, 'bag', JSON.stringify(await J('window.Quests.debug().bag')));
 console.log('NOTE', st && st.note ? st.note : '(none)');
 console.log('STEPS', JSON.stringify(st && st.stages ? st.stages.map((s) => s.text + ' [' + s.state + ']') : []));
+// ---- after one finished chain: does the next ask repeat it, and what did the loop cost ----
+if (mode === 'happy' || mode === 'phonel') {
+  const first = st && st.title;
+  const net0 = await J('window.__room.net()');
+  await ev('(function(){const c=document.querySelector(".rqs"); if(c) c.click();})()'); await sleep(400);
+  await ev('window.__room.act()'); await sleep(700);
+  const st2 = await J('window.Quests.detail()');
+  console.log('NEXT', JSON.stringify({ first, second: st2 && st2.title, same: !!(st2 && st2.title === first), stages: st2 && st2.stages.map((s) => s.text) }));
+  const net1 = await J('window.__room.net()');
+  console.log('FRAMES', JSON.stringify({ before: { avg: net0.avgMs, p95: net0.p95Ms, worst: net0.worstMs }, after: { avg: net1.avgMs, p95: net1.p95Ms, worst: net1.worstMs } }));
+}
 console.log('HOOKS', await ev('JSON.stringify([window.Quests.questDone("nope"), window.Quests.hasErrand("nope"), window.Quests.questDone(), window.Quests.hasErrand(), window.Quests.questDone(' + JSON.stringify(st && st.id) + '), window.Quests.hasErrand("rmp-shop-noorhall500")])'));
 console.log('CARD', await ev('(function(){const c=document.querySelector(".rqs"); if(!c) return "none"; const r=c.getBoundingClientRect(); const cs=getComputedStyle(c); return JSON.stringify({hidden:c.hidden,rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],bg:cs.backgroundColor,pos:cs.position,top:cs.top,html:c.innerHTML.slice(0,90)});})()'));
 console.log('CSS', await ev('[...document.styleSheets].map(s=>String(s.href).split("/").pop()).join(",")'));

@@ -607,10 +607,11 @@
   }
 
   // ---------- the state ----------
-  const S = load(STATE_KEY, { q: null, hist: [], skip: {} });
+  const S = load(STATE_KEY, { q: null, hist: [], skip: {}, doneIds: [] });
   if (!S.hist) S.hist = [];
   if (!S.skip) S.skip = {};
-  const saveState = () => save(STATE_KEY, { q: S.q, hist: S.hist.slice(-20), skip: S.skip });
+  if (!S.doneIds) S.doneIds = [];
+  const saveState = () => save(STATE_KEY, { q: S.q, hist: S.hist.slice(-20), skip: S.skip, doneIds: S.doneIds.slice(-24) });
 
   function force(shape) { S.force = shape || null; return S.force; }
 
@@ -679,6 +680,9 @@
 
   function complete(q) {
     q.st = 'done'; q.doneAt = now();
+    // keep the id of what was finished: a character may ask about his errand after the player has walked
+    // on to the next one, and "I do not hold that id" is not the same answer as "he did not do it"
+    S.doneIds = (S.doneIds || []).filter((x) => x !== q.id).concat(q.id).slice(-24);
     S.hist.push({ sig: q.sig, shape: q.shape, giver: q.giver, at: now() });
     S.hist = S.hist.slice(-20);
     saveState(); draw();
@@ -829,10 +833,10 @@
     // whether to mention an errand must never break because of an id that is not there.
     questDone: (id) => {
       try {
+        if (!id) return false;
+        if ((S.doneIds || []).indexOf(id) >= 0) return true;   // finished, even if he has moved on since
         const q = S.q;
-        if (!q || !id) return false;
-        if (q.id !== id) return false;      // only the errand this layer is holding can answer for itself
-        return q.st === 'done';
+        return !!(q && q.id === id && q.st === 'done');
       } catch (e) { return false; }
     },
     hasErrand: (id) => {
