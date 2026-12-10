@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-18';
+  const BUILD = '2026-12-13-19';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -954,7 +954,7 @@
 
   // ---------- quests: a real thing to do, given by a person, finished in the world ----------
   const QUESTS = [
-    { id: 'q1', from: 'sf-guard', title: 'وصّل الورقة لمكتب المدير', hint: 'مكتب المدير في آخر الممر الشمالي', tx: 1075, ty: 250, r: 80 },
+    { id: 'q1', from: 'sf-guard', need: 'ورقة', title: 'وصّل الورقة لمكتب المدير', hint: 'الورق في رف الأدوات في البانتري، ومكتب المدير في آخر الممر الشمالي', tx: 1075, ty: 250, r: 80 },
     { id: 'q2', from: 'sf-eat1', title: 'هات كوباية شاي من البانتري', hint: 'البانتري ورا الممر اللي في النص', tx: 866, ty: 330, r: 80 },
     { id: 'q3', from: 'sf-clean', title: 'روح شوف غرفة الأمن وصلّح الكرسي', hint: 'غرفة الأمن على يمين المبنى', tx: 1950, ty: 846, r: 90 },
   ];
@@ -1008,6 +1008,13 @@
     for (const q of QUESTS) {
       if (QS[q.id] !== 'active') continue;
       if (Math.hypot(q.tx - pos.x, q.ty - pos.y) < q.r) {
+        // standing in the right place with empty hands is not the errand: the paper has to be in the bag
+        if (q.need && !(INV[q.need] > 0)) {
+          const meEl0 = els.get('me');
+          if (meEl0 && bubbleHold.get('need:' + q.id) !== 1) { bubbleHold.set('need:' + q.id, 1); bubble(meEl0, 'محتاج ' + q.need + ' الأول. ' + q.hint, 4200); setTimeout(() => bubbleHold.delete('need:' + q.id), 9000); }
+          continue;
+        }
+        if (q.need) { INV[q.need]--; if (INV[q.need] <= 0) delete INV[q.need]; saveInv(); drawBag(); }
         QS[q.id] = 'done';
         saveQ();
         drawQuestChip();
@@ -1659,7 +1666,10 @@
 
     // chat log: a small button on the left, a scrollable panel when opened
     const logBtn = document.createElement('button');
-    logBtn.className = 'rlogbtn'; logBtn.type = 'button'; logBtn.textContent = '💬';
+    logBtn.className = 'rlogbtn'; logBtn.type = 'button';
+    // an emoji here is a font bet: on a phone without that glyph it draws an empty box, so the icon is
+    // a shape like every other button in the game
+    logBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     logBtn.setAttribute('aria-label', 'سجل الكلام');
     const logPanel = document.createElement('div');
     logPanel.className = 'rlog'; logPanel.hidden = true;
