@@ -472,17 +472,52 @@
   // front. It runs in the margin the map grew for it, drawn here at the map's own 6px grid so the deck
   // lands on the same pixels as the street under it.
   //
-  // The numbers are the city's, not the drawing's. The outermost building is at x -1409..4380,
-  // y -912..1976; the street's asphalt ends at x -1500 and 4460 and the map's walkable edge, published as
-  // ART_WALK, is x -1698..4668, y -1198..2268. The deck is 56 wide per lane, so it reaches 56 either side
-  // of the centreline on a straight and 66 through a curve; the outer edge lands 40 inside the walkable
-  // edge on all four sides, so a player walks the whole ring outside it and every pillar is within reach.
+  // The corridor comes from the map, not from this file. The city's own buildings sit inside the ring -
+  // the outermost at x -1409..4380, y -912..1976 in the old town - and the map publishes both the walkable
+  // edge (ART_WALK) and the rectangle the ring takes (ART_RING, a 200 inset of the map extent with the
+  // deck reaching 48 either side of the centreline). The outer edge lands 40 inside the walkable edge on
+  // all four sides, so a player walks the whole ring outside it and every pillar is within reach.
   //
   // The lanes are not one drawing used twice. Each is the loop offset by half a deck, so the inner lane
   // runs on a tighter curve than the outer one and its legs sit at a different offset. A train is placed
   // from its own lane's arc length, so it cannot drift off its deck.
   const TRAIN_ON = true;
-  const RING = { x0: -1610, x1: 4580, y0: -1110, y1: 2180, r: 245 };   // down the middle of the two decks
+  // The corridor is not four numbers here any more. The map publishes the rectangle the ring takes as
+  // window.ART_RING - the centreline and how far the deck reaches either side of it - so a bigger map
+  // moves the ring without this file being touched. If it is ever missing, the same rectangle is derived
+  // from the walkable margin (window.ART_WALK) with the ring's own two constants: HALF, how far the deck
+  // reaches either side of the centreline, and CLEAR, the clearance it keeps inside the walkable edge.
+  const HALF = 48, CLEAR = 40, RADIUS = 245;
+  // The map publishes ART_RING and ART_WALK while it draws, which is after this file loads, so the
+  // corridor is filled on first use and not at load time: every ring-shaped thing calls corridor()
+  // before it reads RING, and the first call after the map has drawn is the one that sticks.
+  const RING = { x0: 0, x1: 0, y0: 0, y1: 0, r: RADIUS, half: HALF };
+  let ringFor = null;
+  function corridor() {
+    const a = window.ART_RING, w = window.ART_WALK;
+    let c, key;
+    if (a && a.x1 != null) { c = { x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, r: RADIUS, half: a.deck || HALF }; key = 'ring'; }
+    else if (w) { const d = CLEAR + HALF; c = { x0: w.x0 + d, x1: w.x1 - d, y0: w.y0 + d, y1: w.y1 - d, r: RADIUS, half: HALF }; key = 'walk'; }
+    else { c = { x0: -1610, x1: 4580, y0: -1110, y1: 2180, r: RADIUS, half: HALF }; key = 'old'; }
+    if (key !== ringFor) {
+      const first = ringFor === null;
+      ringFor = key;
+      Object.assign(RING, c);
+      if (!first) rebuildRing();
+    }
+    return RING;
+  }
+  // the map can publish its rectangle after the first frame has already been drawn from the old one, so
+  // the deck, the platforms and the paths are thrown away and drawn again when the corridor changes
+  function rebuildRing() {
+    for (const l of LANES) l.path = null;
+    TRACK_CV = null;
+    if (TRACK_EL && TRACK_EL.parentNode) TRACK_EL.remove();
+    TRACK_EL = null;
+    if (PATHS_EL && PATHS_EL.parentNode) PATHS_EL.remove();
+    PATHS_EL = null;
+    for (const st of STATIONS) st.path = pathOf(st);
+  }
   const DECK = 56;                                                    // one deck, and one lane, wide
   const LANES = [
     { id: 'down', d: -DECK / 2, dir: 1, path: null },     // inner lane, beside the platforms
@@ -502,27 +537,40 @@
   // after; it is the only part of a station that lies outside the ring's own drawing.
   // the deck reaches DECK either side of the centreline: one lane's deck is DECK wide and the two lanes'
   // decks sit side by side, so the pair spans twice DECK/2. The platform stands PLAT_GAP clear of that.
-  const PLAT_D = 56, PLAT_L = 184, PLAT_GAP = 8;
+  const PLAT_D = 56, PLAT_L = 184, PLAT_GAP = 8, PATH_W = 80, VERGE = 260;
   const STATIONS = [
-    { id: 'st-start', name: 'محطة البداية', leg: 'west', at: 207,
-      path: { x: -1490, y: 167, w: 81, h: 80, dir: 'x' } },   // east to the office wall at x -1409
-    { id: 'st-hosp', name: 'محطة المستشفى', leg: 'north', at: 3354,
-      path: { x: 3314, y: -990, w: 80, h: 78, dir: 'y' } },   // south to the hospital wall at y -912
-    { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400,
-      path: { x: 4197, y: 360, w: 263, h: 80, dir: 'x' } },   // west, the forecourt to the university wall
-    { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200,
-      path: { x: 4456, y: 1292, w: 64, h: 38, dir: 'y' } },   // south onto the street's north kerb at y 1330
-    { id: 'st-end', name: 'محطة النهاية', leg: 'south', at: 20,
-      path: { x: -20, y: 1650, w: 80, h: 410, dir: 'y' } },   // north up the alley to the shop fronts at y 1650
+    // `at` is the building's own line and does not move when the map grows: the office door (y 207), the
+    // hospital (x 3354), the university (y 400), the street's north kerb (y 1200), the alley (x 20).
+    // Everything ring-shaped is derived from the corridor, so a bigger map moves the stations with the
+    // track and they stay on their own buildings' lines.
+    { id: 'st-start', name: 'محطة البداية', leg: 'west', at: 207 },
+    { id: 'st-hosp', name: 'محطة المستشفى', leg: 'north', at: 3354 },
+    { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400 },
+    { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200 },
+    { id: 'st-end', name: 'محطة النهاية', leg: 'south', at: 20 },
   ];
   // the platform a station stands on: a rect against the inner side of the deck, its long side along the leg
   function platformOf(st) {
+    corridor();
     const d = PLAT_D, g = PLAT_GAP, h = PLAT_L / 2, edge = DECK + g;   // DECK: the deck's own half-width
     if (st.leg === 'west') return { x: RING.x0 + edge, y: st.at - h, w: d, h: PLAT_L };
     if (st.leg === 'east') return { x: RING.x1 - edge - d, y: st.at - h, w: d, h: PLAT_L };
     if (st.leg === 'north') return { x: st.at - h, y: RING.y0 + edge, w: PLAT_L, h: d };
     return { x: st.at - h, y: RING.y1 - edge - d, w: PLAT_L, h: d };
   }
+  // the way in: from the platform, across the grass verge, to the city's first paving. The map keeps
+  // VERGE between the ring and its first block, so the path crosses exactly that and ends on ground
+  // rather than in a field. Same shape at every station, turned to its own leg and recomputed from the
+  // corridor, so nothing here is a fixed rectangle.
+  function pathOf(st) {
+    corridor();
+    const off = DECK + PLAT_GAP + PLAT_D, reach = RING.half + VERGE, len = reach - off, w = PATH_W / 2;
+    if (st.leg === 'west') return { x: RING.x0 + off, y: st.at - w, w: len, h: PATH_W, dir: 'x' };
+    if (st.leg === 'east') return { x: RING.x1 - reach, y: st.at - w, w: len, h: PATH_W, dir: 'x' };
+    if (st.leg === 'north') return { x: st.at - w, y: RING.y0 + off, w: PATH_W, h: len, dir: 'y' };
+    return { x: st.at - w, y: RING.y1 - reach, w: PATH_W, h: len, dir: 'y' };
+  }
+  for (const st of STATIONS) st.path = pathOf(st);
   function stationCentre(st) {
     const p = platformOf(st);
     return { x: Math.round(p.x + p.w / 2), y: Math.round(p.y + p.h / 2) };
@@ -571,6 +619,7 @@
 
   // one lane's centreline: eight pieces, four straight legs and the four curves between them
   function lanePath(lane) {
+    corridor();
     if (lane.path) return lane.path;
     const d = lane.d, r = RING.r + d;
     const x0 = RING.x0 - d, x1 = RING.x1 + d, y0 = RING.y0 - d, y1 = RING.y1 + d;
@@ -619,10 +668,20 @@
   // once and never touched again: nothing on it moves.
   let TRACK_CV = null, TRACK_EL = null;
   // the ring plus its platforms, and nothing else: 1670..4640 by 1170..2240, on the 6px grid
-  const TRACK_OX = -1670, TRACK_OY = -1170, TRACK_K = 6, TRACK_W = 6312, TRACK_H = 3408;
+  // the canvas the deck is drawn on: the corridor's own extent plus a margin for the pillars and the
+  // platforms. Read through trackBox() and never cached, because the corridor is not known until the map
+  // has published it and this canvas may be asked for before that.
+  const TRACK_K = 6;
+  function trackBox() {
+    corridor();
+    const m = 96;                                      // the outer lane's shadow reaches ~74 out; keep 22 spare
+    return { ox: RING.x0 - m, oy: RING.y0 - m, w: (RING.x1 - RING.x0) + 2 * m, h: (RING.y1 - RING.y0) + 2 * m };
+  }
 
   function trackCanvas() {
+    corridor();
     if (TRACK_CV) return TRACK_CV;
+    const { ox: TRACK_OX, oy: TRACK_OY, w: TRACK_W, h: TRACK_H } = trackBox();
     const cv = document.createElement('canvas');
     cv.width = Math.round(TRACK_W / TRACK_K); cv.height = Math.round(TRACK_H / TRACK_K);
     const g = cv.getContext('2d');
@@ -736,6 +795,7 @@
     return cv;
   }
   function pathsEl() {
+    corridor();
     if (PATHS_EL && PATHS_EL.isConnected) return PATHS_EL;
     const box = document.createElement('div');
     box.className = 'rvpaths';
@@ -757,7 +817,9 @@
   }
 
   function trackEl() {
+    corridor();
     if (TRACK_EL && TRACK_EL.isConnected) return TRACK_EL;
+    const { ox: TRACK_OX, oy: TRACK_OY, w: TRACK_W, h: TRACK_H } = trackBox();
     const d = document.createElement('div');
     d.className = 'rvtrack';
     const cv = trackCanvas();
