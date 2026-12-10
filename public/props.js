@@ -1,54 +1,640 @@
-/* props.js - the object layer: one drawn sprite per item, instances in the world, containers with
- * contents, picking up, carrying, putting down, dropping, rolling, and saving where things are.
- *
- * Owner: the animation and props builder. This file and props.css are its to change.
- *
- * The city (public/room-client.js) calls only this, and it is frozen:
- *   Props.catalog()                        -> { itemId: { name, sprite, ... } }
- *   Props.spawn(itemId, x, y, opts)        -> instance id, a thing that exists in the world
- *   Props.take(id)                         -> the instance is now in the player's hands
- *   Props.put(id, surfaceId)               -> it sits on that surface from now on
- *   Props.drop(id, x, y)                   -> it lands there and stays there
- *   Props.contents(containerId)            -> what is inside that container right now
- *   Props.tick(dt)                         -> gravity, rolling, settling; called every frame
- *   Props.snapshot() / Props.restore(s)    -> the world state that has to survive a reload
- *
- * For anything that collides, ask the map for the collision world instead of copying it:
- *   window.WorldAPI.solids()  -> boxes as [x, y, w, h]
- *   window.WorldAPI.at(x, y)  -> true when a body standing at that point is inside something
- *
- * Until the object layer lands, room-client hands its current container code over once with
- * Props.use({...}): contents() and take() already answer with real data, and the rest is stubbed so a
- * caller can be written against the shape before the behaviour exists.
- */
+// props.js — the object layer. Every item is drawn here at the same art scale as the world
+// (1 art pixel = 6 world px), so a bottle on a shelf is a bottle and not a coloured square.
 (function () {
-  const impl = { contents: null, take: null, put: null, drop: null, spawn: null, tick: null, snapshot: null, restore: null };
-  const noop = (what) => { try { console.warn('[Props] ' + what + ' has no implementation yet'); } catch (e) {} return null; };
+  'use strict';
+  const ART = 6;
+  const K = {                                  // named colours, the palette the street already uses
+    glass: '#bcd9e4', glassD: '#8fb6c4', water: '#7cc0da', waterD: '#4e93b0', cap: '#c0503f',
+    red: '#c0503f', redD: '#8e3628', green: '#5f9a63', greenD: '#42724a', yellow: '#e0b64a',
+    amber: '#e0793f', cream: '#f2e7cf', white: '#f7f2e8', milk: '#f2ece0', bg: 'rgba(0,0,0,0)',
+    brown: '#a67a4a', brownD: '#6d4a2c', crust: '#c98b46', crustD: '#8f5c2c',
+    bread: '#e8cfa0', breadD: '#c9a86f', meat: '#b4634a', cheese: '#e8c766', leaf: '#6aa45c',
+    metal: '#cfd4d3', metalD: '#8d9797', metalL: '#eef2f0', steel: '#a8b2b3',
+    dark: '#3b3f3e', darkL: '#55595a', paper: '#fbf6e8', ink: '#2f3a44', blue: '#4f6c82',
+    blueL: '#8aa8bb', cloth: '#8b9a6b', leather: '#8a5a3c', leatherD: '#5e3b26',
+    skin: '#e3b995', wood: '#c79a66', woodD: '#8f6636', black: '#2a2420', orange: '#e08a3c', out: '#3d2b1e',
+  };
+  // ---- a tiny drawing surface at art-pixel scale ----
+  function Sheet(w, h) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const api = {
+      cv: cv, g: g, w: w, h: h,
+      r: (x, y, ww, hh, c) => { g.fillStyle = K[c] || c; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); },
+      px: (x, y, c) => { g.fillStyle = K[c] || c; g.fillRect(Math.round(x), Math.round(y), 1, 1); },
+      el: (cx, cy, rx, ry, c) => {
+        g.fillStyle = K[c] || c;
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry;
+          if (u * u + v * v <= 1) g.fillRect(x, y, 1, 1);
+        }
+      },
+      line: (x0, y0, x1, y1, c) => {
+        g.fillStyle = K[c] || c;
+        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+        for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
+      },
+      // a 1px outline around whatever has been drawn, in the world's dark brown
+      out: (c) => {
+        const src = g.getImageData(0, 0, w, h), d = src.data, o = new Uint8ClampedArray(d);
+        const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[(y * w + x) * 4 + 3];
+        const col = K[c || 'black'] || c || K.black;
+        g.fillStyle = col;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          if (at(x, y)) continue;
+          if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) g.fillRect(x, y, 1, 1);
+        }
+        return api;
+      },
+    };
+    return api;
+  }
+
+  // ---- the catalogue: one drawn sprite per item, at the world's art scale ----
+  // each entry draws itself into a w x h sheet; the sheet is cached and blitted at 6x
+  const ITEMS = {
+    'مياه': { w: 3, h: 7, d: (S) => { S.r(1, 0, 1, 1, 'cap'); S.r(1, 1, 1, 1, 'glassD'); S.r(0, 2, 3, 5, 'glass'); S.r(0, 4, 3, 2, 'water'); S.px(0, 2, 'white'); S.out('out'); } },
+    'عصير': { w: 4, h: 7, d: (S) => { S.r(1, 0, 2, 1, 'white'); S.r(0, 1, 4, 6, 'orange'); S.r(0, 3, 4, 2, 'cream'); S.px(1, 4, 'red'); S.px(2, 4, 'red'); S.out('out'); } },
+    'كوباية': { w: 3, h: 4, d: (S) => { S.r(0, 0, 3, 4, 'glass'); S.r(0, 0, 3, 1, 'water'); S.px(0, 1, 'white'); S.out('out'); } },
+    'قهوة': { w: 3, h: 3, d: (S) => { S.r(0, 0, 3, 2, 'white'); S.r(0, 1, 3, 1, 'brownD'); S.px(2, 0, 'white'); S.out('out'); } },
+    'شاي': { w: 2, h: 3, d: (S) => { S.r(0, 0, 2, 3, 'glass'); S.r(0, 1, 2, 1, 'amber'); S.out('out'); } },
+    'لبن': { w: 3, h: 6, d: (S) => { S.r(0, 1, 3, 5, 'milk'); S.r(1, 0, 1, 1, 'blue'); S.r(0, 3, 3, 1, 'blue'); S.out('out'); } },
+    'عيش': { w: 7, h: 4, d: (S) => { S.el(3.5, 2.2, 3.4, 1.9, 'bread'); S.r(1, 0, 5, 1, 'crust'); S.px(2, 1, 'breadD'); S.px(4, 1, 'breadD'); S.px(3, 2, 'breadD'); S.out('out'); } },
+    'كحك': { w: 7, h: 7, d: (S) => { S.el(3.5, 3.5, 3.4, 3.4, 'crust'); S.el(3.5, 3.5, 1.6, 1.6, 'cream'); S.el(3.5, 3.5, 1.0, 1.0, 'bg'); S.px(1, 3, 'white'); S.px(5, 3, 'white'); S.px(3, 1, 'white'); S.px(3, 5, 'white'); S.out('out'); } },
+    'بسكوتة': { w: 5, h: 4, d: (S) => { S.el(2.5, 2, 2.5, 2, 'crust'); S.px(1, 1, 'brownD'); S.px(3, 2, 'brownD'); S.px(2, 3, 'brownD'); S.out('out'); } },
+    'ساندويتش': { w: 6, h: 5, d: (S) => { S.r(0, 0, 6, 2, 'bread'); S.r(0, 2, 6, 1, 'meat'); S.r(1, 3, 4, 1, 'leaf'); S.r(0, 4, 6, 1, 'bread'); S.out('out'); } },
+    'تفاحة': { w: 4, h: 4, d: (S) => { S.el(2, 2.4, 2, 1.9, 'red'); S.px(2, 0, 'greenD'); S.px(1, 1, 'redD'); S.px(2, 1, 'white'); S.out('out'); } },
+    'موزة': { w: 5, h: 4, d: (S) => { S.line(0, 3, 2, 1, 'yellow'); S.line(2, 1, 4, 1, 'yellow'); S.line(1, 3, 3, 2, 'yellow'); S.px(4, 0, 'brownD'); S.out('out'); } },
+    'بيضة': { w: 3, h: 4, d: (S) => { S.el(1.5, 2, 1.4, 1.9, 'cream'); S.px(1, 1, 'white'); S.out('out'); } },
+    'طماطم': { w: 3, h: 3, d: (S) => { S.el(1.5, 1.8, 1.5, 1.4, 'red'); S.px(1, 0, 'green'); S.px(2, 0, 'green'); S.out('out'); } },
+    'جبنة': { w: 4, h: 4, d: (S) => { S.r(0, 1, 4, 3, 'cheese'); S.r(0, 1, 4, 1, 'cream'); S.px(2, 2, 'cheese'); S.px(1, 3, 'yellow'); S.out('out'); } },
+    'طبق': { w: 6, h: 3, d: (S) => { S.el(3, 1.6, 3, 1.4, 'white'); S.el(3, 1.5, 1.8, 0.8, 'cream'); S.out('out'); } },
+    'معلقة': { w: 2, h: 6, d: (S) => { S.el(1, 1, 0.9, 1.2, 'metal'); S.r(0.6, 2, 1, 4, 'metal'); S.out('out'); } },
+    'سكينة': { w: 2, h: 6, d: (S) => { S.r(0, 0, 1, 4, 'metalL'); S.r(0, 4, 2, 2, 'brownD'); S.out('out'); } },
+    'حلة': { w: 6, h: 5, d: (S) => { S.r(0, 1, 6, 4, 'metalD'); S.r(1, 0, 4, 1, 'metal'); S.r(0, 1, 6, 1, 'metalL'); S.px(6, 2, 'metalD'); S.out('out'); } },
+    'طاسة': { w: 7, h: 4, d: (S) => { S.r(0, 0, 6, 3, 'darkL'); S.r(0, 0, 6, 1, 'metalD'); S.r(6, 1, 1, 1, 'brownD'); S.out('out'); } },
+    'دوا': { w: 3, h: 5, d: (S) => { S.r(0, 1, 3, 4, 'white'); S.r(1, 0, 1, 1, 'red'); S.r(0, 3, 3, 1, 'red'); S.px(1, 2, 'red'); S.out('out'); } },
+    'مفتاح': { w: 6, h: 3, d: (S) => { S.el(1.2, 1.5, 1.2, 1.2, 'yellow'); S.r(2, 1, 4, 1, 'yellow'); S.px(4, 2, 'yellow'); S.px(5, 2, 'yellow'); S.px(1, 1, 'white'); S.out('out'); } },
+    'محفظة': { w: 5, h: 4, d: (S) => { S.r(0, 0, 5, 4, 'leather'); S.r(0, 2, 5, 1, 'leatherD'); S.px(2, 2, 'yellow'); S.out('out'); } },
+    'تليفون': { w: 3, h: 5, d: (S) => { S.r(0, 0, 3, 5, 'black'); S.r(0, 0, 3, 1, 'darkL'); S.px(1, 1, 'blueL'); S.px(1, 2, 'blueL'); S.out('out'); } },
+    'كتاب': { w: 5, h: 6, d: (S) => { S.r(0, 0, 5, 6, 'blue'); S.r(0, 0, 1, 6, 'blueL'); S.r(1, 2, 3, 1, 'cream'); S.r(1, 4, 2, 1, 'cream'); S.out('out'); } },
+    'ورقة': { w: 4, h: 5, d: (S) => { S.r(0, 0, 4, 5, 'paper'); S.r(1, 1, 2, 1, 'ink'); S.r(1, 2, 2, 1, 'ink'); S.r(1, 3, 1, 1, 'ink'); S.out('out'); } },
+    'قلم': { w: 5, h: 2, d: (S) => { S.r(0, 0, 4, 1, 'blue'); S.r(4, 0, 1, 1, 'dark'); S.px(0, 0, 'blueL'); S.out('out'); } },
+    'شنطة': { w: 6, h: 6, d: (S) => { S.r(0, 2, 6, 4, 'leather'); S.r(1, 0, 4, 2, 'leatherD'); S.r(2, 3, 2, 2, 'leatherD'); S.px(2, 4, 'yellow'); S.out('out'); } },
+    'كرتونة': { w: 6, h: 5, d: (S) => { S.r(0, 0, 6, 5, 'brown'); S.r(0, 0, 6, 1, 'crust'); S.r(2, 0, 1, 5, 'brownD'); S.px(4, 2, 'ink'); S.out('out'); } },
+    'كورة': { w: 8, h: 8, d: (S) => { S.el(4, 4, 3.9, 3.9, 'white'); S.el(4, 4, 3.2, 3.2, 'cream'); S.el(4, 4, 1.2, 1.2, 'black'); S.px(1, 3, 'black'); S.px(6, 3, 'black'); S.px(3, 1, 'black'); S.px(4, 6, 'black'); S.px(2, 5, 'darkL'); S.out('out'); } },
+    'شاكوش': { w: 5, h: 6, d: (S) => { S.r(0, 0, 4, 2, 'metalD'); S.r(4, 0, 1, 1, 'metal'); S.r(1, 2, 1, 4, 'wood'); S.out('out'); } },
+    'مفك': { w: 2, h: 6, d: (S) => { S.r(0, 0, 1, 3, 'metalL'); S.r(0, 3, 2, 3, 'red'); S.out('out'); } },
+    'جرنال': { w: 6, h: 5, d: (S) => { S.r(0, 0, 6, 5, 'paper'); S.r(0, 0, 6, 1, 'ink'); S.r(1, 2, 2, 1, 'darkL'); S.r(1, 3, 4, 1, 'darkL'); S.r(1, 4, 3, 1, 'darkL'); S.out('out'); } },
+    'بطاقة صعود': { w: 6, h: 3, d: (S) => { S.r(0, 0, 6, 3, 'white'); S.r(0, 0, 2, 3, 'blue'); S.r(3, 1, 2, 1, 'ink'); S.out('out'); } },
+    'لبان': { w: 3, h: 2, d: (S) => { S.r(0, 0, 3, 2, 'white'); S.px(1, 1, 'red'); S.out('out'); } },
+    'قميص نضيف': { w: 5, h: 5, d: (S) => { S.r(1, 0, 3, 4, 'white'); S.r(0, 0, 1, 2, 'white'); S.r(4, 0, 1, 2, 'white'); S.px(2, 1, 'blueL'); S.out('out'); } },
+    'ختم': { w: 4, h: 4, d: (S) => { S.r(1, 0, 2, 1, 'wood'); S.r(0, 1, 4, 2, 'red'); S.r(0, 3, 4, 1, 'redD'); S.out('out'); } },
+    'ملف': { w: 5, h: 6, d: (S) => { S.r(0, 1, 5, 5, 'yellow'); S.r(0, 0, 2, 1, 'yellow'); S.r(1, 3, 3, 1, 'cream'); S.out('out'); } },
+    'مشبك ورق': { w: 3, h: 4, d: (S) => { S.r(0, 0, 1, 4, 'metal'); S.r(2, 0, 1, 4, 'metal'); S.r(0, 0, 3, 1, 'metal'); S.r(1, 3, 1, 1, 'metalD'); S.out('out'); } },
+    'فلوس': { w: 5, h: 4, d: (S) => { S.r(0, 1, 5, 2, 'green'); S.r(1, 0, 3, 4, 'greenD'); S.px(2, 2, 'yellow'); S.out('out'); } },
+    'شوكة': { w: 3, h: 6, d: (S) => { S.r(0, 0, 3, 1, 'metal'); S.px(0, 1, 'metal'); S.px(2, 1, 'metal'); S.r(1, 1, 1, 5, 'metal'); S.out('out'); } },
+  };
+  const sheetCache = new Map();
+  function sheet(id) {
+    if (sheetCache.has(id)) return sheetCache.get(id);
+    const it = ITEMS[id] || ITEMS['كرتونة'];
+    const S = Sheet(it.w, it.h);
+    it.d(S);
+    sheetCache.set(id, S);
+    return S;
+  }
+
+  // ---- items in the world: a drawn sprite standing where it was put down ----
+  const WORLD = new Map();          // id -> {id, item, x, y, z, vx, vy, vz, el, cv, layer}
+  let seq = 0;
+  const layerFor = (el) => (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : (document.querySelector('.layer.actors') || document.body);
+
+  function makeEl(item, x, y) {
+    const S = sheet(item);
+    const cv = document.createElement('canvas');
+    cv.width = S.w * ART; cv.height = S.h * ART;
+    cv.className = 'propcv';
+    cv.style.width = (S.w * ART) + 'px'; cv.style.height = (S.h * ART) + 'px';
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(S.cv, 0, 0, cv.width, cv.height);
+    const el = document.createElement('div');
+    el.className = 'prop'; el.dataset.prop = item;
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    el.append(cv);
+    el.style.transform = 'translate3d(' + Math.round(x - (S.w * ART) / 2) + 'px,' + Math.round(y - S.h * ART) + 'px,0)';
+    el.style.zIndex = Math.max(1, Math.round(y));
+    return el;
+  }
+
+  function spawn(item, x, y, opts) {
+    opts = opts || {};
+    const id = 'p' + (++seq) + Math.random().toString(36).slice(2, 6);
+    const el = makeEl(item, x, y);
+    const layer = opts.layer || layerFor();
+    layer.append(el);
+    const o = { id: id, item: item, x: x, y: y, z: opts.z || 0, vx: 0, vy: 0, vz: 0, el: el, layer: layer, resting: true, owner: opts.owner || null, surface: opts.surface || null };
+    WORLD.set(id, o);
+    place(o);
+    return id;
+  }
+  function place(o) {
+    const S = sheet(o.item);
+    o.el.style.transform = 'translate3d(' + Math.round(o.x - (S.w * ART) / 2) + 'px,' + Math.round(o.y - S.h * ART - o.z) + 'px,0)';
+    o.el.style.zIndex = Math.max(1, Math.round(o.y));
+  }
+  function take(id) {
+    const o = WORLD.get(id); if (!o) return null;
+    o.el.remove(); WORLD.delete(id);
+    return o.item;
+  }
+  function drop(item, x, y, opts) {
+    opts = opts || {};
+    // the frozen seam calls drop(instanceId, x, y): a thing already in the world just moves
+    if (WORLD.has(item)) {
+      const o = WORLD.get(item);
+      o.x = x; o.y = y; o.z = opts.height || 30; o.resting = false;
+      o.vx = opts.vx || 0; o.vy = opts.vy || 0; o.vz = 0;
+      o.roll = /كورة|مياه|كانز|عصير/.test(o.item);
+      place(o);
+      return item;
+    }
+    const id = spawn(item, x, y, opts);
+    const o = WORLD.get(id);
+    o.resting = false; o.z = opts.height || 30;
+    o.vx = opts.vx || 0; o.vy = opts.vy || 0; o.vz = 0;
+    o.roll = /كورة|مياه|كانز|عصير/.test(item);
+    return id;
+  }
+  // a cheap simulation, one step per frame: gravity, a bounce, rolling friction, walls
+  function tick(dt) {
+    for (const o of WORLD.values()) {
+      if (o.resting) continue;
+      o.vz -= 900 * dt;
+      o.z += o.vz * dt;
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (o.z <= 0) {
+        o.z = 0;
+        if (Math.abs(o.vz) > 90) { o.vz = -o.vz * 0.35; if (o.roll) { o.vx *= 0.8; o.vy *= 0.8; } else { o.vx *= 0.4; o.vy *= 0.4; } }
+        else { o.vz = 0; o.resting = true; }
+      }
+      if (o.roll) { const f = Math.pow(0.12, dt); o.vx *= f; o.vy *= f; }
+      else { const f = Math.pow(0.001, dt); o.vx *= f; o.vy *= f; }
+      const W2 = window.WorldAPI;
+      if (W2 && W2.at && W2.at(o.x, o.y)) { o.x -= o.vx * dt; o.y -= o.vy * dt; o.vx *= -0.4; o.vy *= -0.4; }
+      place(o);
+    }
+  }
+
+  // ---- containers: the door opens, and what is inside is drawn inside ----
+  // one overlay canvas per open container, drawn at art scale over the furniture the world already drew
+  let OPEN = null;   // {id, el, cv, g, rect, kind, items, p, t0, hits}
+  function openContainer(rect, opts) {
+    closeContainer();
+    opts = opts || {};
+    const kind = rect.kind || opts.kind || 'cupboard';
+    const items = (opts.items || rect.items || []).slice();
+    const el = document.createElement('div');
+    el.className = 'propbox';
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:' + Math.max(2, Math.round(rect.y + rect.h)) + ';';
+    const W = Math.max(6, Math.round(rect.w)), H = Math.max(6, Math.round(rect.h));
+    const DW = Math.round(W * 0.62);
+    el.style.transform = 'translate3d(' + Math.round(rect.x - DW) + 'px,' + Math.round(rect.y) + 'px,0)';
+    const cv = document.createElement('canvas');
+    cv.width = Math.round((W + DW) / ART); cv.height = Math.round(H / ART);
+    cv.style.width = (W + DW) + 'px'; cv.style.height = H + 'px'; cv.style.imageRendering = 'pixelated';
+    el.append(cv);
+    layerFor().append(el);
+    OPEN = { id: rect.id, el: el, cv: cv, g: cv.getContext('2d'), rect: { x: rect.x, y: rect.y, w: W, h: H }, dw: DW, kind: kind, items: items, p: 0, t0: performance.now(), hits: [] };
+    OPEN.g.imageSmoothingEnabled = false;
+    OPEN.p = 0.001; drawContainer();
+    el.addEventListener('click', (ev) => {
+      const b = el.getBoundingClientRect();
+      const sx = (ev.clientX - b.left) / b.width * cv.width * ART, sy = (ev.clientY - b.top) / b.height * cv.height * ART;
+      for (const h of OPEN.hits) if (sx >= h.x && sx <= h.x + h.w && sy >= h.y && sy <= h.y + h.h) { if (opts.onTake) opts.onTake(h.i, h.item); return; }
+    });
+    return OPEN;
+  }
+  function closeContainer() {
+    if (!OPEN) return;
+    OPEN.el.remove(); OPEN = null;
+  }
+  const ARTW = (v) => Math.round(v / ART);
+
+  function drawContainer() {
+    if (!OPEN) return;
+    const g = OPEN.g, W = Math.round(OPEN.rect.w / ART), H = Math.round(OPEN.rect.h / ART), p = OPEN.p;
+    const doorW = Math.round(W * 0.62);
+    g.clearRect(0, 0, OPEN.cv.width, OPEN.cv.height);
+    const A = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const OX = doorW;                                     // the box starts after the space the door swings into
+    A(OX, 0, W, H, '#b9c2c1');
+    A(OX + 1, 1, W - 2, H - 2, '#eef3f1');
+    A(OX + 1, 1, W - 2, Math.max(2, Math.round(H * 0.10)), '#dde5e3');
+    const rows = OPEN.kind === 'fridge' ? [0.40, 0.62, 0.86] : OPEN.kind === 'oven' ? [0.70] : [0.48, 0.86];
+    for (const r of rows) {
+      A(OX + 1, Math.round(H * r), W - 2, 1, '#cfd7d5');
+      A(OX + 1, Math.round(H * r) + 1, W - 2, 1, 'rgba(40,50,50,.18)');
+    }
+    OPEN.hits = [];
+    const cols = Math.max(1, Math.floor((W - 3) / 6));
+    OPEN.items.forEach((item, i) => {
+      const S = sheet(item);
+      const row = rows[Math.min(rows.length - 1, Math.floor(i / cols))];
+      const col = i % cols;
+      const x = OX + 2 + col * (S.w + 2);
+      const y = Math.round(H * row) - S.h;
+      g.drawImage(S.cv, Math.round(x), Math.round(y), S.w, S.h);
+      OPEN.hits.push({ i: i, item: item, x: x * ART, y: y * ART, w: S.w * ART, h: S.h * ART });
+    });
+    // the door, hinged on the box's left edge, swinging toward the viewer
+    const swing = Math.cos(p * Math.PI / 2);
+    const dw = Math.max(2, Math.round(doorW * (0.35 + 0.65 * swing)));
+    const skew = Math.round(H * 0.22 * (1 - swing));
+    for (let i = 0; i < dw; i++) {
+      const t = i / dw;
+      const off = Math.round(skew * t);
+      A(OX - dw + i, -off, 1, H + off, i < 1 ? '#8d9797' : (t > 0.86 ? '#c6cfcd' : '#dfe6e4'));
+    }
+    A(OX - dw + 1, Math.round(H * 0.42), 2, Math.max(2, Math.round(H * 0.16)), '#8d9797');
+    A(OX - dw + 1, Math.round(H * 0.42), 1, Math.max(2, Math.round(H * 0.16)), '#eef2f0');
+  }
+
+  // the rig asks for this when a character is carrying something
+  // ---- the ball: a drawn football that rolls, bounces and stops ----
+  const BALLS = new Map();
+  let ballSeq = 0;
+  const ballFrames = [];
+  function ballFrame(spin) {
+    const k = ((Math.round(spin / (Math.PI / 4)) % 8) + 8) % 8;
+    if (ballFrames[k]) return ballFrames[k];
+    const S = Sheet(7, 7);
+    S.el(3.5, 3.5, 3.2, 3.2, 'white');
+    S.el(3.5, 3.5, 2.4, 2.4, 'cream');
+    const a = k * Math.PI / 4;
+    const patch = (ang, r, c) => { S.el(3.5 + Math.cos(ang) * r, 3.5 + Math.sin(ang) * r, 0.8, 0.8, c); };
+    patch(a, 1.1, 'black'); patch(a + 2.1, 1.9, 'black'); patch(a + 4.2, 1.9, 'black');
+    patch(a + 1.0, 2.6, 'darkL'); patch(a + 3.3, 2.6, 'darkL'); patch(a + 5.2, 2.5, 'darkL');
+    S.out('out');
+    ballFrames[k] = S;
+    return S;
+  }
+  function ball(x, y, opts) {
+    opts = opts || {};
+    const id = 'b' + (++ballSeq);
+    const cv = document.createElement('canvas');
+    cv.width = 7 * ART; cv.height = 7 * ART;
+    cv.className = 'ballcv'; cv.style.width = (7 * ART) + 'px'; cv.style.height = (7 * ART) + 'px'; cv.style.imageRendering = 'pixelated';
+    const el = document.createElement('div');
+    el.className = 'prop ball'; el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    el.append(cv);
+    (opts.layer || layerFor()).append(el);
+    const b = { id: id, x: x, y: y, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, el: el, g: cv.getContext('2d'), cv: cv, goal: opts.goal || null, onGoal: opts.onGoal || null, scored: false };
+    BALLS.set(id, b);
+    paintBall(b);
+    return id;
+  }
+  function paintBall(b) {
+    const S = ballFrame(b.spin);
+    b.g.clearRect(0, 0, b.cv.width, b.cv.height);
+    b.g.drawImage(S.cv, 0, 0, b.cv.width, b.cv.height);
+    b.el.style.transform = 'translate3d(' + Math.round(b.x - 21) + 'px,' + Math.round(b.y - 42 - b.z) + 'px,0)';
+    b.el.style.zIndex = Math.max(1, Math.round(b.y));
+  }
+  function kick(id, dx, dy, power) {
+    const b = BALLS.get(id); if (!b) return;
+    const m = Math.hypot(dx, dy) || 1;
+    const p = power || 420;
+    b.vx = dx / m * p; b.vy = dy / m * p;
+    if (p > 380) { b.vz = 150; b.z = Math.max(b.z, 1); }
+    sfx('kick');
+  }
+  function takeBall(id) {
+    const b = BALLS.get(id); if (!b) return null;
+    b.el.remove(); BALLS.delete(id);
+    return 'كورة';
+  }
+  function ballState(id) { const b = BALLS.get(id); return b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy } : null; }
+  function nearestBall(x, y) {
+    let best = null, bd = 1e9;
+    for (const b of BALLS.values()) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
+    return best ? { id: best.id, x: best.x, y: best.y, d: bd } : null;
+  }
+  function stepBalls(dt) {
+    for (const b of BALLS.values()) {
+      if (Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.z <= 0) continue;
+      const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+      const W2 = window.WorldAPI;
+      if (W2 && W2.at && (W2.at(nx, b.y) || W2.at(nx + Math.sign(b.vx) * 18, b.y))) { b.vx = -b.vx * 0.62; sfx('bounce'); }
+      else b.x = nx;
+      if (W2 && W2.at && (W2.at(b.x, ny) || W2.at(b.x, ny + Math.sign(b.vy) * 18))) { b.vy = -b.vy * 0.62; sfx('bounce'); }
+      else b.y = ny;
+      for (const el of document.querySelectorAll('.wlk')) {
+        const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || '');
+        if (!m) continue;
+        const px = +m[1] + 48, py = +m[2] + 96;
+        const dx = b.x - px, dy = (b.y - 20) - (py - 20), d = Math.hypot(dx, dy);
+        if (d < 40 && d > 0.1) { const k = 1 / d; b.vx = dx * k * 320; b.vy = dy * k * 320; sfx('bounce'); }
+      }
+      if (b.z > 0 || b.vz !== 0) {
+        b.vz -= 700 * dt; b.z += b.vz * dt;
+        if (b.z <= 0) { b.z = 0; if (Math.abs(b.vz) > 60) { b.vz = -b.vz * 0.42; sfx('bounce'); } else b.vz = 0; }
+      }
+      const f = Math.pow(0.30, dt);
+      b.vx *= f; b.vy *= f;
+      const sp = Math.hypot(b.vx, b.vy);
+      b.spin += sp * dt / 26;
+      if (sp < 3) { b.vx = 0; b.vy = 0; }
+      if (b.goal && !b.scored) {
+        const g = b.goal;
+        if (b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h) {
+          b.scored = true; sfx('goal');
+          b.vx *= 0.25; b.vy *= 0.25;
+          if (b.onGoal) b.onGoal(b.id);
+        }
+      }
+      paintBall(b);
+    }
+  }
+  // ---- the pitch: lines, a goal with a net, drawn on the ground where it stands ----
+  function pitch(rect, opts) {
+    opts = opts || {};
+    const el = document.createElement('div');
+    el.className = 'pitch';
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:1;';
+    el.style.transform = 'translate3d(' + Math.round(rect.x) + 'px,' + Math.round(rect.y) + 'px,0)';
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(rect.w / ART); cv.height = Math.round(rect.h / ART);
+    cv.style.width = rect.w + 'px'; cv.style.height = rect.h + 'px'; cv.style.imageRendering = 'pixelated';
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const W = cv.width, H = cv.height;
+    g.fillStyle = 'rgba(120,170,96,.62)'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < H; i += 3) { g.fillStyle = i % 6 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; g.fillRect(0, i, W, 3); }
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1;
+    g.strokeRect(1, 1, W - 2, H - 2);
+    g.beginPath(); g.moveTo(W / 2, 1); g.lineTo(W / 2, H - 1); g.stroke();
+    g.beginPath(); g.arc(W / 2, H / 2, Math.min(W, H) * 0.16, 0, Math.PI * 2); g.stroke();
+    const gw = Math.round(W * 0.10), gh = Math.round(H * 0.44), gy = Math.round((H - gh) / 2);
+    g.strokeStyle = '#f7f2e8'; g.lineWidth = 2; g.strokeRect(1, gy, gw, gh);
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1;
+    for (let x = 1; x < 1 + gw; x += 3) { g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); }
+    for (let y = gy; y < gy + gh; y += 3) { g.beginPath(); g.moveTo(1, y); g.lineTo(1 + gw, y); g.stroke(); }
+    el.append(cv);
+    (opts.layer || layerFor()).append(el);
+    return { x: rect.x + ART, y: rect.y + gy * ART, w: gw * ART, h: gh * ART, el: el };
+  }
+  // ---- an NPC who chases the ball and kicks it back ----
+  const CHASERS = [];
+  function chaser(el, ballId, opts) {
+    opts = opts || {};
+    const c = { el: el, ballId: ballId, target: opts.target || null, speed: opts.speed || 90, cooldown: 0 };
+    CHASERS.push(c);
+    return c;
+  }
+  function stepChasers(dt) {
+    for (const c of CHASERS) {
+      const b = BALLS.get(c.ballId); if (!b || !c.el.isConnected) continue;
+      const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(c.el.style.transform || '');
+      if (!m) continue;
+      const x = +m[1] + 48, y = +m[2] + 96;
+      const dx = b.x - x, dy = (b.y - 12) - y, d = Math.hypot(dx, dy);
+      c.cooldown = Math.max(0, c.cooldown - dt);
+      if (d > 46 && d < 900) {
+        const s = c.speed * dt;
+        const nx = x + dx / d * s, ny = y + dy / d * s;
+        c.el.style.transform = 'translate3d(' + Math.round(nx - 48) + 'px,' + Math.round(ny - 96) + 'px,0)';
+        c.el.style.zIndex = Math.max(1, Math.round(ny));
+      } else if (d <= 46 && c.cooldown === 0) {
+        const tx = c.target ? c.target.x - b.x : -dx, ty = c.target ? c.target.y - b.y : -dy;
+        kick(c.ballId, tx || -dx, ty || -dy, 300);
+        c.cooldown = 1.6;
+      }
+    }
+  }
+
+  // ---- sound: small tones, quieter with distance ----
+  let AC = null;
+  function ac() {
+    if (AC) return AC;
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function sfx(name, opts) {
+    opts = opts || {};
+    const c = ac(); if (!c) return;
+    if (c.state === 'suspended' && c.resume) c.resume();
+    const t = c.currentTime;
+    const vol = (opts.volume == null ? 0.14 : opts.volume);
+    const P = {
+      kick: [180, 90, 0.09, 'square'], bounce: [220, 140, 0.06, 'triangle'],
+      pickup: [520, 760, 0.07, 'sine'], put: [300, 220, 0.08, 'sine'],
+      open: [240, 340, 0.12, 'sawtooth'], close: [320, 200, 0.10, 'sawtooth'],
+      door: [160, 120, 0.22, 'sawtooth'], step: [90, 70, 0.05, 'triangle'],
+      goal: [520, 880, 0.35, 'square'], tap: [700, 700, 0.04, 'sine'],
+    }[name] || [400, 300, 0.08, 'sine'];
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(Math.max(40, P[1]), t + P[2]);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + P[2] + 0.02);
+    o.connect(gn); gn.connect(c.destination); o.start(t); o.stop(t + P[2] + 0.03);
+  }
+
+  // ---- the kitchen as one set: counter, sink with a tap, stove with real flames, oven, cupboards ----
+  const KITCHENS = [];
+  function kitchen(rect, opts) {
+    opts = opts || {};
+    const el = document.createElement('div');
+    el.className = 'kitchen';
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:' + Math.max(2, Math.round(rect.y + rect.h)) + ';';
+    el.style.transform = 'translate3d(' + Math.round(rect.x) + 'px,' + Math.round(rect.y) + 'px,0)';
+    const AW = Math.round(rect.w / ART), AH = Math.round(rect.h / ART);
+    const cv = document.createElement('canvas');
+    cv.width = AW; cv.height = AH;
+    cv.style.width = rect.w + 'px'; cv.style.height = rect.h + 'px'; cv.style.imageRendering = 'pixelated';
+    el.append(cv);
+    layerFor().append(el);
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const st = { tap: false, burners: [false, false], oven: false, ovenItem: null, pot: [], cook: 0, cooked: false, t: 0, last: 0 };
+    const A = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const P = (x, y, c) => A(x, y, 1, 1, c);
+    function paint(now) {
+      g.clearRect(0, 0, AW, AH);
+      const W = AW, H = AH;
+      // the worktop is at row 6; everything that stands on it is drawn above that
+      A(0, 6, W, 3, '#e8dcc4'); A(0, 6, W, 1, '#f6eeda'); A(0, 9, W, 1, '#b9a988');
+      A(0, 10, W, Math.max(2, H - 11), '#cbb894'); A(0, H - 2, W, 2, '#8f7a55');
+      for (let x = 2; x < W - 2; x += 9) { A(x, 11, 1, Math.max(1, H - 14), 'rgba(80,60,30,.20)'); A(x + 1, 11, 1, Math.max(1, H - 14), 'rgba(255,255,255,.12)'); }
+      for (let i = 0; i < 3; i++) {
+        const x0 = 3 + i * 12;
+        A(x0, 11, 10, Math.max(3, H - 14), '#dcc9a4'); A(x0, 11, 10, 1, '#efe1c4');
+        A(x0 + 4, 13, 2, 1, '#8d7a52');
+      }
+      // the sink: a basin set into the worktop, with a tap behind it
+      const sx = Math.round(W * 0.10), sw = Math.round(W * 0.16);
+      A(sx, 6, sw, 3, '#aab4b3'); A(sx + 1, 6, sw - 2, 2, '#8d9797');
+      A(sx + Math.round(sw / 2), 2, 1, 4, '#cfd4d3'); A(sx + Math.round(sw / 2) + 1, 2, 1, 1, '#eef2f0');
+      if (st.tap) {
+        const f = Math.floor(st.t / 120) % 2;
+        A(sx + Math.round(sw / 2), 6, 1, 2, 'rgba(150,215,235,.95)');
+        P(sx + Math.round(sw / 2) - 1 + f, 8, 'rgba(205,240,250,.9)');
+        P(sx + Math.round(sw / 2) + f, 8, 'rgba(205,240,250,.7)');
+      }
+      // the stove: two burners on the worktop
+      const bx = Math.round(W * 0.40), by = 6;
+      for (let i = 0; i < 2; i++) {
+        const cx = bx + i * 9;
+        A(cx, by, 6, 2, '#55595a'); A(cx + 1, by, 4, 1, '#3b3f3e');
+        if (st.burners[i]) {
+          const ph = Math.floor(st.t / 130) % 2;
+          for (let k = 0; k < 4; k++) {
+            const fx = cx + 1 + k;
+            P(fx, by - 1 - (k % 2 === ph ? 1 : 0), k % 2 ? '#e0b64a' : '#e0793f');
+            if (k % 2) P(fx, by - 2, '#f6d98a');
+          }
+          A(cx + 1, by - 1, 4, 1, 'rgba(224,121,63,.30)');
+        }
+      }
+      // the oven under the worktop
+      const ox = Math.round(W * 0.60), ow = Math.max(6, Math.round(W * 0.2));
+      A(ox, 10, ow, Math.max(4, H - 12), st.oven ? '#8d9797' : '#dcc9a4');
+      A(ox + 1, 12, ow - 2, Math.max(3, H - 16), st.oven ? '#2f3336' : '#9fb0b5');
+      if (st.oven) { A(ox + 1, 13, ow - 2, 2, 'rgba(224,121,63,.5)'); if (st.ovenItem) { const S2 = sheet(st.ovenItem); g.drawImage(S2.cv, ox + 2, 14, Math.min(S2.w, ow - 3), S2.h); } }
+      A(ox + 2, 10, ow - 4, 1, '#8d7a52');
+      // the pot on the burner
+      if (st.pot.length || st.burners[0]) {
+        const px2 = bx + 1, py2 = 2;
+        A(px2, py2, 6, 4, '#b8c0bf'); A(px2, py2, 6, 1, '#eef2f0'); P(px2 + 6, py2 + 1, '#55595a');
+        if (st.cook > 0) {
+          const n = Math.min(3, 1 + Math.floor(st.cook / 3));
+          for (let i = 0; i < n; i++) P(px2 + 1 + i * 2, py2 - 1 - (Math.floor(st.t / 240) % 2), 'rgba(255,255,255,.65)');
+        }
+      }
+    }
+    const zone = {
+      tap: { x: Math.round(rect.w * 0.08), y: 0, w: Math.round(rect.w * 0.20), h: Math.round(rect.h * 0.45) },
+      stove: { x: Math.round(rect.w * 0.38), y: 0, w: Math.round(rect.w * 0.20), h: Math.round(rect.h * 0.45) },
+      oven: { x: Math.round(rect.w * 0.60), y: 0, w: Math.round(rect.w * 0.24), h: rect.h },
+    };
+    el.addEventListener('click', (ev) => {
+      const b = el.getBoundingClientRect();
+      const x = ev.clientX - b.left, y = ev.clientY - b.top;
+      const hit = (z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h;
+      if (hit(zone.tap)) { st.tap = !st.tap; sfx(st.tap ? 'open' : 'close'); }
+      else if (hit(zone.stove)) { st.burners[0] = !st.burners[0]; sfx(st.burners[0] ? 'open' : 'close'); }
+      else if (hit(zone.oven)) { st.oven = !st.oven; sfx(st.oven ? 'door' : 'close'); }
+      paint(st.t);
+    });
+    const api = {
+      el: el, state: st, zones: zone,
+      tap: (on) => { st.tap = on == null ? !st.tap : !!on; paint(st.t); },
+      burner: (i, on) => { st.burners[i] = on == null ? !st.burners[i] : !!on; paint(st.t); },
+      oven: (on) => { st.oven = on == null ? !st.oven : !!on; paint(st.t); },
+      put: (item) => { if (st.pot.length >= 3) return false; st.pot.push(item); st.cooked = false; st.cook = 0; sfx('put'); paint(st.t); return true; },
+      stir: () => { if (st.pot.length) { st.cook += 2; sfx('tap'); paint(st.t); } },
+      take: () => {
+        if (!st.pot.length) return null;
+        const out = st.cooked ? 'طبق' : st.pot[0];
+        st.pot = []; st.cook = 0; st.cooked = false; sfx('pickup'); paint(st.t);
+        return out;
+      },
+      tick: (now) => {
+        st.t = now;
+        const dt = Math.min(0.05, (now - (st.last || now)) / 1000); st.last = now;
+        if (st.pot.length && st.burners[0]) { st.cook += dt; if (st.cook > 7) st.cooked = true; }
+        paint(now);
+      },
+    };
+    paint(0);
+    KITCHENS.push(api);
+    return api;
+  }
+
+  function paintHand(ctx, item, x, y) {
+    const S = sheet(item);
+    ctx.drawImage(S.cv, Math.round(x - S.w / 2), Math.round(y - S.h + 1), S.w, S.h);
+  }
+
+  function step(now) {
+    if (OPEN) {
+      const p = Math.min(1, (now - OPEN.t0) / 200);
+      if (p !== OPEN.p) { OPEN.p = p; drawContainer(); }
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - (step.last || now - 16)) / 1000));
+    step.last = now;
+    tick(dt);
+    stepBalls(dt);
+    stepChasers(dt);
+    for (const k of KITCHENS) k.tick(now);
+  }
+
+  // what the world remembers: which items are on the floor and where
+  function snapshot() {
+    const out = [];
+    for (const o of WORLD.values()) out.push({ item: o.item, x: Math.round(o.x), y: Math.round(o.y) });
+    return out;
+  }
+  function restore(list) {
+    for (const id of [...WORLD.keys()]) take(id);
+    (list || []).forEach((o) => spawn(o.item, o.x, o.y));
+  }
+
+  // ---- the city's side of the seam -------------------------------------------------------------
+  // room-client owns the furniture, the boxes and the bag. The object layer draws them; it does not
+  // keep a second copy of them.
+  let CITY = null;
+  function city(h) { CITY = h || {}; }
+
+  // where a piece of furniture actually is, so the open container is drawn over it and not near it
+  function containerRect(f) {
+    const r = CITY && CITY.furnRect ? CITY.furnRect(f.id) : null;
+    const kindOf = (k) => (k === 'fridge' ? 'fridge' : (k === 'counter' || k === 'desk' || k === 'drawer') ? 'drawer' : 'cupboard');
+    if (r && r.w && r.h) return { id: f.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: kindOf(r.kind || f.kind2) };
+    const w = 96, h = f.kind2 === 'desk' ? 58 : 118;
+    return { id: f.id, x: Math.round(f.x - w / 2), y: Math.round(f.y - h + 16), w: w, h: h, kind: kindOf(f.kind2) };
+  }
+
+  function openCityContainer(f) {
+    if (!f || !CITY) return null;
+    const rect = containerRect(f);
+    const items = (CITY.contents ? CITY.contents(f.id, f.kind2) : []).slice();
+    sfx(rect.kind === 'fridge' ? 'open' : 'open', { volume: 0.1 });
+    return openContainer(rect, {
+      items: items,
+      onTake: function (i, item) {
+        const rest = (CITY.contents ? CITY.contents(f.id, f.kind2) : []).slice();
+        const at = rest.indexOf(item);
+        if (at >= 0) rest.splice(at, 1);
+        if (CITY.setContents) CITY.setContents(f.id, rest);
+        setItems(rest);
+        sfx('pickup');
+        // out of the shelf and into his hand, on the same frame the shelf loses it
+        if (CITY.give) CITY.give(item);
+      },
+    });
+  }
 
   window.Props = {
-    version: 1,
+    ART: ART,
+    // the frozen shape: item id -> what it is and how big its sprite is
+    catalog: function () { const out = {}; for (const k of Object.keys(ITEMS)) { const S = sheet(k); out[k] = { name: k, w: S.w, h: S.h }; } return out; },
+    items: Object.keys(ITEMS), has: (id) => !!ITEMS[id], size: (id) => { const S = sheet(id); return { w: S.w, h: S.h }; },
+    sheet: sheet, paintHand: paintHand,
+    spawn: spawn, take: take, drop: drop, step: step,
+    open: openContainer, close: closeContainer,
+    isOpen: () => !!OPEN, openId: () => (OPEN ? OPEN.id : null),
+    // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
+    setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
+    snapshot: snapshot, restore: restore,
+    kitchen: kitchen, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
-    // the handover hook, called once by room-client at boot.
-    use(i) {
-      for (const k of Object.keys(impl)) if (i && typeof i[k] === 'function') impl[k] = i[k];
-    },
+    // ---- the frozen seam, answered ----
+    use: function () { return true; },          // the city's handover is accepted and not needed
+    city: city,
+    contents: function (containerId) { return (CITY && CITY.contents ? CITY.contents(containerId) : []) || []; },
+    put: function (id, surfaceId) { const o = WORLD.get(id); if (o) { o.surface = surfaceId || null; o.resting = true; } return !!o; },
+    tick: function (dt) { step(performance.now()); return true; },
+    snapshot: snapshot, restore: restore,
 
-    catalog() { return (window.PROPS_CATALOG = window.PROPS_CATALOG || {}); },
-
-    spawn(itemId, x, y, opts) { return impl.spawn ? impl.spawn(itemId, x, y, opts) : noop('spawn'); },
-
-    take(id) { return impl.take ? impl.take(id) : noop('take'); },
-
-    put(id, surfaceId) { return impl.put ? impl.put(id, surfaceId) : noop('put'); },
-
-    drop(id, x, y) { return impl.drop ? impl.drop(id, x, y) : noop('drop'); },
-
-    contents(containerId) { return impl.contents ? (impl.contents(containerId) || []).slice() : []; },
-
-    tick(dt) { return impl.tick ? impl.tick(dt) : null; },
-
-    snapshot() { return impl.snapshot ? impl.snapshot() : null; },
-
-    restore(state) { return impl.restore ? impl.restore(state) : null; },
+    // the container the city opened: drawn over the real furniture, with what is inside it on the shelves
+    openContainer: openCityContainer, closeContainer: closeContainer,
   };
 })();

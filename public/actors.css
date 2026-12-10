@@ -1,10 +1,19 @@
-/* actors.css - the character rig's own stylesheet.
- * Owner: the animation builder. Body poses, limb frames and carried-item anchoring live here.
- * The city's layout and HUD do not: those stay in style.css. Nothing in this file may be needed by a
- * building, and nothing in style.css may be needed by a pose.
- *
- * The pose the rig is in is on the element as data-pose (see Actors.pose), and what he is holding is on
- * it as data-carry (see Actors.carry), so a rig can style both without touching the city.
- */
-.wlk[data-pose="sit"], .rin[data-pose="sit"] { /* seated silhouette */ }
-.wlk[data-pose="walk"], .rin[data-pose="walk"] { /* walking silhouette */ }
+/* actors.css — the rig's own styling. Nothing here touches the room's art: it only sizes the
+   canvas the rig draws into and lifts the name and the speech bubble over the taller sprite. */
+.wlk.a2 { width: 96px; height: 96px; }
+.wlk.a2 > canvas.a2cv {
+  position: absolute; left: 0; bottom: 0; width: 96px; height: 102px;
+  image-rendering: pixelated; background: none; display: block;
+  filter: drop-shadow(0 3px 2px rgba(60,45,30,.28));
+}
+.wlk.a2.me > canvas.a2cv { filter: drop-shadow(0 0 2px rgba(22,18,14,.55)) drop-shadow(0 3px 2px rgba(60,45,30,.3)); }
+/* the name and the line go above the head, not through it */
+.wlk.a2 > .wnm { bottom: auto; top: -30px; margin: 0; }
+.wlk.a2 > .rbub { bottom: auto; top: -62px; }
+.wlk.a2 > .rbub::after { top: auto; bottom: -10px; border-top-color: transparent; border-bottom-color: #fffdf5; }
+/* the old sprite rules would clip a drawn frame: the rig draws its own seated pose */
+.wlk.a2.pose-sit > canvas.a2cv, .wlk.a2.pose-eat > canvas.a2cv { clip-path: none; }
+
+/* the city still writes a background-position onto the element's .spr; the rig draws its own frame, so
+   that leftover sprite must not show through behind the canvas */
+.wlk.a2 > .spr { display: none !important; }

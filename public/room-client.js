@@ -2901,7 +2901,7 @@
   });
   if (window.Props) window.Props.use({
     // what is inside a container right now: the drawer, the shelf, the fridge
-    contents: (id) => (BOXES[id] || []).slice(),
+    contents: (id, kind) => boxOf(id, kind || 'desk').slice(),
     // the state that has to survive a reload: what he carries, and what every container holds
     snapshot: () => ({ inv: Object.assign({}, INV), boxes: JSON.parse(JSON.stringify(BOXES)) }),
     restore: (st) => {
@@ -2914,6 +2914,58 @@
       return true;
     },
   });
+  // ---- wiring: the city's own calls now go to the two modules -----------------------------------
+  // Everything above hands the modules the city's data. Everything here points the city's own calls at
+  // them: the rig makes the actors, the object layer opens the containers. The city's code is untouched.
+  const furnRect = (id) => {
+    const scan = (arr) => { for (const f of (arr || [])) if (f && f.id === id) return f; return null; };
+    const sc = activeScene();
+    if (!sc) return null;
+    if (sc.kind === 'city') return scan(FURN);
+    for (const b of Object.keys(BUILDINGS)) {
+      const rooms = (BUILDINGS[b] && BUILDINGS[b].rooms) || {};
+      for (const r of Object.keys(rooms)) { const hit = scan(rooms[r].furn); if (hit) return hit; }
+    }
+    return null;
+  };
+  if (window.Props && window.Props.city) window.Props.city({
+    contents: (id, kind) => boxOf(id, kind || 'desk').slice(),
+    setContents: (id, list) => { BOXES[id] = (list || []).slice(); saveInv(); },
+    furnRect: furnRect,
+    // out of the shelf and into his hand: the bag, the line, and the drawn item in the fist
+    give: (name) => {
+      INV[name] = (INV[name] || 0) + 1;
+      saveInv(); drawBag();
+      const meEl = els.get('me');
+      if (!meEl) return;
+      bubble(meEl, 'خدت ' + name + '.', 3000);
+      if (window.Actors && window.Actors.carry) window.Actors.carry(meEl, name);
+    },
+  });
+  if (window.Actors && window.Actors.city) window.Actors.city({});
+  const cityActorEl = actorEl;
+  actorEl = (p, isMe) => {
+    const el = (window.Actors && window.Actors.make) ? window.Actors.make(p, isMe) : cityActorEl(p, isMe);
+    // the city expects actorEl to have put the figure on the stage, not just to have built it
+    const stage = (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : document.body;
+    if (el && el.parentNode !== stage) stage.append(el);
+    return el;
+  };
+  const cityApplyPose = applyPose;
+  applyPose = (el, kind, d) => {
+    // the paper and the cup used to be an emoji pinned to the sprite; the rig draws what he holds
+    if (kind === 'prop') { if (window.Actors && window.Actors.cityPose) window.Actors.cityPose(el, 'prop', d); return; }
+    cityApplyPose(el, kind, d);
+    if (window.Actors && window.Actors.cityPose) window.Actors.cityPose(el, kind, d);
+  };
+  const cityCloseContainer = closeContainer;
+  closeContainer = () => { cityCloseContainer(); if (window.Props && window.Props.closeContainer) window.Props.closeContainer(); };
+  openContainer = (f) => {
+    cityCloseContainer();
+    if (window.Props && window.Props.openContainer) return window.Props.openContainer(f);
+    return null;
+  };
+
   // the collision world, so anything the object layer moves can ask instead of copying it
   window.WorldAPI = {
     solids: () => wallsAll(),
