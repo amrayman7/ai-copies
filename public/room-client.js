@@ -1215,6 +1215,131 @@
         },
       },
     },
+    // ---------- the hospital: the building was drawn with a waiting room, ten chairs and a treatment
+    // room behind a partition, and no way in that a player could find. The door on the map is at
+    // (3324,-420), under the sign, at the top of the path from the park; this is what is behind it.
+    'hospital': {
+      name: 'مستشفى النور', start: 'lobby',
+      rooms: {
+        lobby: {
+          name: 'استقبال المستشفى', w: 700, h: 440, floor: '#eef1ee', floor2: '#dfe6e1',
+          doors: [
+            { side: 's', at: 0.5 },
+            // the two inner doors sit at 0.72 and 0.55 because the counter runs along the north-west
+            // and the chairs fill the middle: a door behind either of them is a door nobody walks through
+            { side: 'n', at: 0.72, to: 'treat', label: 'غرفة الكشف' },
+            { side: 'e', at: 0.55, to: 'wc', label: 'الحمام' },
+          ],
+          furn: [
+            { kind: 'counter', x: 30, y: 30, w: 210, h: 100, id: 'hp-recep', box: 'desk', label: 'افتح الكاشير', label2: 'درج الاستقبال', items: ['ورقة', 'قلم'] },
+            { kind: 'shelf', x: 270, y: 26, w: 140, h: 110, id: 'hp-cab', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب الأدوية', items: ['دوا', 'دوا', 'شاش'] },
+            // two rows of five, the way the building is drawn outside, with the lane between them left
+            // open so the door on the east wall and the one on the north are both reachable
+            { kind: 'chair', x: 40, y: 190, w: 36, h: 36 },
+            { kind: 'chair', x: 100, y: 190, w: 36, h: 36 },
+            { kind: 'chair', x: 160, y: 190, w: 36, h: 36 },
+            { kind: 'chair', x: 220, y: 190, w: 36, h: 36 },
+            { kind: 'chair', x: 280, y: 190, w: 36, h: 36 },
+            { kind: 'chair', x: 40, y: 300, w: 36, h: 36 },
+            { kind: 'chair', x: 100, y: 300, w: 36, h: 36 },
+            { kind: 'chair', x: 160, y: 300, w: 36, h: 36 },
+            { kind: 'chair', x: 220, y: 300, w: 36, h: 36 },
+            { kind: 'chair', x: 280, y: 300, w: 36, h: 36 },
+            { kind: 'bench', x: 40, y: 380, w: 160, h: 40, say: 'المقاعد هنا للانتظار، والكشف بيبدأ الساعة تسعة.' },
+            { kind: 'plant', x: 640, y: 30, w: 34, h: 40 },
+            { kind: 'plant', x: 636, y: 356, w: 34, h: 40 },
+          ],
+          people: [
+            // she stands at her own counter, the way the shopkeeper stands at his: the counter is the
+            // thing the main button names, and «اتكلم» is the second button beside it
+            { name: 'أ. نورا', job: 'استقبال المستشفى', x: 140, y: 92, say: 'اتفضل، الكشف من هنا. اقعد على أي كرسي والتمريض هينادي عليك.' },
+            { name: 'عم رفعت', job: 'مستني الكشف', x: 178, y: 318, sit: true, say: 'أنا مستني من الصبح، الدور لسه طويل.' },
+          ],
+        },
+        treat: {
+          name: 'غرفة الكشف', w: 560, h: 380, floor: '#f2f6f5', floor2: '#e3eae8',
+          doors: [{ side: 's', at: 0.5, to: 'lobby', label: 'الاستقبال' }],
+          furn: [
+            { kind: 'bed', x: 60, y: 40, w: 180, h: 90 },
+            { kind: 'shelf', x: 280, y: 26, w: 130, h: 110, id: 'hp-tcab', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب الشاش والدوا', items: ['شاش', 'دوا', 'مطهر'] },
+            { kind: 'sink', x: 440, y: 26, w: 80, h: 90, id: 'hp-sink', label: 'اغسل إيدك' },
+            { kind: 'desk', x: 40, y: 210, w: 150, h: 80, id: 'hp-desk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب الدكتور', items: ['ورقة', 'قلم'] },
+            { kind: 'chair', x: 210, y: 240, w: 34, h: 34 },
+            { kind: 'plant', x: 500, y: 300, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'د. كريم', job: 'طبيب', x: 330, y: 280, say: 'اتفضل، اقعد على السرير. الحرارة بسيطة، محتاج بس ترتاح يومين.' },
+            { name: 'حسن', job: 'مريض', x: 150, y: 84, sit: true, say: 'أنا حاسس بتحسن، بس الدكتور قال لازم أستنى نتيجة التحليل.' },
+          ],
+        },
+        wc: {
+          name: 'حمام المستشفى', w: 300, h: 260, floor: '#e7eef0', floor2: '#d7e2e5',
+          doors: [{ side: 'w', at: 0.5, to: 'lobby', label: 'الاستقبال' }],
+          furn: [
+            { kind: 'sink', x: 30, y: 30, w: 70, h: 80, id: 'wc-sink', label: 'اغسل إيدك' },
+            { kind: 'toilet', x: 140, y: 40, w: 60, h: 70, say: 'الحمام نضيف، وفيه مناديل وصابون على الخزانة.' },
+            { kind: 'shelf', x: 230, y: 30, w: 50, h: 90, id: 'wc-cab', box: 'pantry', label: 'افتح الخزانة', label2: 'خزانة الحمام', items: ['مناديل', 'صابون'] },
+            { kind: 'plant', x: 244, y: 180, w: 34, h: 40 },
+          ],
+          people: [],
+        },
+      },
+    },
+    // ---------- the police station: drawn west of the office with a desk, a cell and a notice board,
+    // and its walk comes up to the wall at (-500,150). The door is on the east wall at (-500,220).
+    'police': {
+      name: 'قسم الشرطة', start: 'hall',
+      rooms: {
+        hall: {
+          name: 'قسم الشرطة من جوه', w: 700, h: 420, floor: '#eeece4', floor2: '#dfdcd2',
+          doors: [
+            { side: 's', at: 0.5 },
+            { side: 'w', at: 0.45, to: 'cell', label: 'الحبس' },
+            { side: 'n', at: 0.72, to: 'office', label: 'مكتب الضابط' },
+          ],
+          furn: [
+            { kind: 'counter', x: 30, y: 30, w: 220, h: 100, id: 'ps-desk', box: 'desk', label: 'افتح الكاشير', label2: 'درج الاستقبال', items: ['ورقة', 'قلم', 'ختم'] },
+            { kind: 'shelf', x: 280, y: 26, w: 140, h: 110, id: 'ps-files', box: 'pantry', label: 'افتح الرف', label2: 'رف الملفات', items: ['ملف', 'ملف', 'ورقة'] },
+            { kind: 'chair', x: 60, y: 240, w: 36, h: 36 },
+            { kind: 'chair', x: 120, y: 240, w: 36, h: 36 },
+            { kind: 'chair', x: 180, y: 240, w: 36, h: 36 },
+            { kind: 'chair', x: 240, y: 240, w: 36, h: 36 },
+            { kind: 'table', x: 60, y: 340, w: 200, h: 40, say: 'لوحة الإعلانات: تعليمات المرور، ورقم الطوارئ ١٢٢، ومواعيد الشفتات.' },
+            { kind: 'plant', x: 640, y: 340, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'ظابط حسام', job: 'ضابط نوبتجي', x: 140, y: 92, say: 'اتفضل، إيه المشكلة؟ البطاقة لو سمحت واكتب المحضر هنا.' },
+            { name: 'سعيد', job: 'واقف بيستفسر', x: 300, y: 320, say: 'أنا جاي أبلغ عن حاجة اتسرقت من العربية.' },
+          ],
+        },
+        cell: {
+          name: 'حبس القسم', w: 400, h: 300, floor: '#e6e4dc', floor2: '#d6d3c8',
+          doors: [{ side: 'e', at: 0.5, to: 'hall', label: 'القسم' }],
+          furn: [
+            { kind: 'bench', x: 40, y: 40, w: 190, h: 70, say: 'دكة خشب، ومخدة قديمة، وسطل في الركن.' },
+            { kind: 'shelf', x: 300, y: 30, w: 70, h: 90, id: 'ps-cab', box: 'pantry', label: 'افتح الرف', label2: 'رف الحاجيات', items: ['ملف', 'ورقة'] },
+            { kind: 'crate', x: 300, y: 200, w: 60, h: 54, say: 'كرتونة فيها حاجيات اللي بيتحبسوا.' },
+          ],
+          people: [
+            { name: 'عبده', job: 'محتجز', x: 150, y: 210, say: 'أنا هنا من امبارح، مستني المحضر يتكتب وأطلع.' },
+          ],
+        },
+        office: {
+          name: 'مكتب الضابط', w: 540, h: 340, floor: '#ebe8df', floor2: '#dbd7ca',
+          doors: [{ side: 's', at: 0.5, to: 'hall', label: 'القسم' }],
+          furn: [
+            { kind: 'desk', x: 40, y: 30, w: 160, h: 90, id: 'ps-odesk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب الضابط', items: ['ملف', 'قلم'] },
+            { kind: 'chair', x: 70, y: 150, w: 34, h: 34 },
+            { kind: 'shelf', x: 250, y: 26, w: 130, h: 110, id: 'ps-ocase', box: 'pantry', label: 'افتح الرف', label2: 'رف القضايا', items: ['ملف', 'ملف', 'ختم'] },
+            { kind: 'table', x: 60, y: 240, w: 160, h: 46, say: 'خريطة المدينة على الترابيزة، وعليها علامات بالبنسل.' },
+            { kind: 'plant', x: 480, y: 30, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'ظابط ماهر', job: 'رئيس القسم', x: 400, y: 200, say: 'المحضر هيتكتب حالًا، وخلي بالك من حاجتك في الشارع.' },
+          ],
+        },
+      },
+    },
   };
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 

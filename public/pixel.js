@@ -1013,6 +1013,9 @@ function drawScene(cv, sheet, sheet2) {
   R(3300, -880, 40, 12, '#c0503f'); R(3314, -894, 12, 40, '#c0503f');
   R(3230, -430, 190, 34, C.out); R(3238, -424, 174, 20, '#3d3935'); R(3250, -420, 150, 6, '#f7f2e8');
   R(3272, -424, 100, 6, '#e8e3d6');
+  // the way in: the gap in the south wall is 3272..3404 and the sign over it is centred on 3325, so the
+  // door sits on the path below that sign. The plate above it is the same plate every shop door carries
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'hospital', name: 'مستشفى النور', x: 3324, y: -420, r: 110 });
 
   // ---------- the police station, west of the office: a desk, a cell, a notice board ----------
   const SX = -1400, SY2 = -200, SW = 900, SH = 800;
@@ -1039,6 +1042,9 @@ function drawScene(cv, sheet, sheet2) {
   // sign over the door
   R(-660, 104, 300, 40, C.out); R(-652, 112, 284, 26, '#3d3935'); R(-630, 120, 240, 8, '#e0b64a');
   R(-504, 156, 20, 128, C.out2);
+  // the gap in the east wall is y 150..290, and the walk from the street comes up to it: the door sits in
+  // the middle of that gap, so the player who walks up the ramp is standing on the doorstep
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'police', name: 'قسم الشرطة', x: -500, y: 220, r: 110 });
 
   // ---------- the laundry, south of the police station ----------
   R(-1040, 700, 520, 440, C.shade);
@@ -1482,6 +1488,18 @@ function buildRoomScene(spec) {
     else if (k === 'desk') { box3(f.x, f.y, f.w, f.h, C.deskW, C.deskT, C.out); R(f.x + 12, f.y + 10, 34, 22, C.darkL); R(f.x + 14, f.y + 12, 30, 18, C.screen); }
     else if (k === 'bed') { box3(f.x, f.y, f.w, f.h, '#d9cbb2', '#efe6d4', C.out); R(f.x + 6, f.y + 8, f.w - 12, f.h * 0.34, '#f7f2e8'); }
     else if (k === 'stair') { for (let i = 0; i < 6; i++) R(f.x + i * (f.w / 6), f.y + f.h - (i + 1) * (f.h / 6), f.w / 6, f.h / 6, i % 2 ? '#cfc3ab' : '#ddd2ba'); }
+    else if (k === 'toilet') {
+      // a toilet: cistern against the wall, bowl in front of it, the seat down, and a shadow so it sits
+      // on the floor instead of floating over it
+      const cx2 = f.x + f.w / 2;
+      R(f.x + 4, f.y + f.h - 8, f.w - 8, 8, 'rgba(60,70,70,.14)');
+      R(f.x + 6, f.y + 2, f.w - 12, 18, C.out); R(f.x + 8, f.y + 4, f.w - 16, 14, '#e9eeee');
+      R(f.x + 8, f.y + 18, f.w - 16, f.h - 24, C.out);
+      R(f.x + 10, f.y + 20, f.w - 20, f.h - 28, '#f4f7f7');
+      R(f.x + 14, f.y + 24, f.w - 28, f.h - 36, '#e4eaea');
+      R(f.x + 16, f.y + 26, f.w - 32, 4, 'rgba(255,255,255,.75)');
+      R(cx2 - 2, f.y + 8, 4, 5, '#9aa3a2');
+    }
   }
   return { canvas: cv, walls: walls, doors: gaps };
 }
