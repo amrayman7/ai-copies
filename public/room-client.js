@@ -56,10 +56,12 @@
     ];
     return WALLS;
   }
-  // The walk bounds are the plan's own, published when pixel.js draws: the map grew a margin for the
-  // railway, and a boundary drawn in one file and clamped in another drift apart. The literal is the old
-  // city, kept for the frames before the plan exists.
-  const B0 = { x0: -1484, y0: -968, x1: 4400, y1: 1598 };
+  // The walk bounds are the plan's own. pixel.js publishes them the moment its script loads, before the
+  // first frame can move anyone, so there is no window to cover with a second copy of the numbers. The
+  // copy that used to sit here was the old city rectangle, and after the map grew four times it was a
+  // wall eight thousand units inside the real edge. Before the plan loads there is nothing to walk on,
+  // so the bound is open rather than wrong.
+  const B0 = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   const bounds = () => window.ART_WALK || B0;
   // Inside a room the walls that stop you are that room's own. Collision used to consult the street
   // plan's wall list even indoors, so a room was blocked wherever an office wall happened to sit at the
@@ -389,27 +391,49 @@
 
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
-  // things in the world that keep moving: screens, water, washing machines
-  let liveCv = null, liveCtx = null;
+  // things in the world that keep moving: screens, water, washing machines.
+  // This is a second canvas laid over the plan, and it used to be the size of the whole map: 1.35 million
+  // pixels of canvas to composite for a screenful of blinking, and 2.7 million once the map went to four
+  // times the area, which is 10.8 MB held and blended on a phone for effects that are only ever drawn
+  // where the camera is looking. So it is now the size of what the camera can see, it moves with the
+  // camera, and it snaps to the art grid so its pixels land on the plan's pixels.
+  let liveCv = null, liveCtx = null, liveGeom = null;
   function liveLayer() {
     if (liveCv) return liveCv;
     const plan = document.querySelector('canvas.plan');
     if (!plan || !window.ART_LIVE) return null;
     const cv = document.createElement('canvas');
-    cv.className = 'live'; cv.width = plan.width; cv.height = plan.height;
-    cv.style.cssText = plan.style.cssText;
-    cv.style.pointerEvents = 'none';
+    cv.className = 'live';
+    cv.style.cssText = 'position:absolute;image-rendering:pixelated;pointer-events:none';
     plan.parentNode.insertBefore(cv, plan.nextSibling);
     liveCv = cv; liveCtx = cv.getContext('2d');
     return cv;
   }
   function liveTick(now) {
     const cv = liveLayer(); if (!cv) return;
-    const g = liveCtx, EX = window.ART_EXT, PX = window.ART_PX || 6;
+    const g = liveCtx, PX = window.ART_PX || 6;
+    // indoors the city is not on screen, so nothing moving in it is either
+    if (!inCity()) { if (cv.style.visibility !== 'hidden') cv.style.visibility = 'hidden'; return; }
+    if (cv.style.visibility === 'hidden') cv.style.visibility = '';
+    const k = cam.k || 1;
+    const [vw, vh] = view$();
+    // the viewport in world units, plus two art pixels of margin a side so an item straddling the edge
+    // is not cut in half while the camera glides
+    const wW = (Math.ceil(vw / k / PX) + 4) * PX, wH = (Math.ceil(vh / k / PX) + 4) * PX;
+    const ox = Math.floor((-cam.x / k) / PX) * PX - PX * 2;      // world x of the layer's left edge
+    const oy = Math.floor((-cam.y / k) / PX) * PX - PX * 2;
+    const cols = Math.round(wW / PX), rows = Math.round(wH / PX);
+    if (!liveGeom || liveGeom.ox !== ox || liveGeom.oy !== oy || liveGeom.cols !== cols || liveGeom.rows !== rows) {
+      if (cv.width !== cols || cv.height !== rows) { cv.width = cols; cv.height = rows; }
+      cv.style.width = wW + 'px'; cv.style.height = wH + 'px';
+      cv.style.left = ox + 'px'; cv.style.top = oy + 'px';
+      liveGeom = { ox: ox, oy: oy, cols: cols, rows: rows };
+    }
     const t = now / 1000;
+    g.clearRect(0, 0, cols, rows);
     for (const it of window.ART_LIVE) {
-      const X = (it.x - EX.x) / PX, Y = (it.y - EX.y) / PX, W = it.w / PX, H = it.h / PX;
-      g.clearRect(X - 1, Y - 1, W + 2, H + 2);
+      const X = (it.x - ox) / PX, Y = (it.y - oy) / PX, W = it.w / PX, H = it.h / PX;
+      if (X > cols || Y > rows || X + W < 0 || Y + H < 0) continue;
       if (it.k === 'screen') {
         g.fillStyle = 'rgba(120,205,235,' + (0.05 + 0.04 * Math.sin(t * 1.6 + X)).toFixed(3) + ')';
         g.fillRect(X, Y, W, H);

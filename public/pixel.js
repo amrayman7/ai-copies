@@ -16,6 +16,13 @@ const U = PX;                       // one art pixel in world units
 const CITY = { x: -1500, y: -980, w: 5960, h: 2974 };
 const EXT = { x: -5105, y: -3155, w: 13180, h: 7380 };
 const RING = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 400, deck: 48 };
+// The edge of the world: a 96-wide hedge band on every side, a fence along its inner face, and a walk
+// bound a step inside that. These live here, at the top, rather than inside the drawing, because the
+// clamp needs them before the first frame: a boundary the art draws and the movement clamps have to be
+// one boundary, and a copy of it kept in another file goes stale the next time the map grows.
+const EDGE = 96;
+const FENCE = { x0: EXT.x + EDGE, y0: EXT.y + EDGE, x1: EXT.x + EXT.w - EDGE, y1: EXT.y + EXT.h - EDGE };
+window.ART_WALK = { x0: FENCE.x0 + 16, y0: FENCE.y0 + 16, x1: FENCE.x1 - 16, y1: FENCE.y1 - 16 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -1495,7 +1502,6 @@ function drawScene(cv, sheet, sheet2) {
   // along its inner face and a post every 240, and the walk bounds stop a player a step short of the rail
   // rather than at a bare number. The bounds are published, not repeated: the art and the clamp are the
   // same numbers, the way the walls are.
-  const EDGE = 96;
   const WX0 = EXT.x, WY0 = EXT.y, WX1 = EXT.x + EXT.w, WY1 = EXT.y + EXT.h;
   const hedgeBand = (x, y, w, h) => {
     R(x, y, w, h, C.out2);
@@ -1509,18 +1515,16 @@ function drawScene(cv, sheet, sheet2) {
   hedgeBand(WX0, WY1 - EDGE, EXT.w, EDGE);
   hedgeBand(WX0, WY0 + EDGE, EDGE, EXT.h - 2 * EDGE);
   hedgeBand(WX1 - EDGE, WY0 + EDGE, EDGE, EXT.h - 2 * EDGE);
-  const WALK = { x0: WX0 + EDGE, y0: WY0 + EDGE, x1: WX1 - EDGE, y1: WY1 - EDGE };
   const post = (x, y) => { R(x - 7, y - 26, 14, 30, C.out); R(x - 4, y - 23, 8, 24, '#8a6444'); R(x - 10, y - 30, 20, 7, C.capL); };
   const railH = (x0, x1, y) => { R(x0, y - 16, x1 - x0, 5, '#8a6444'); R(x0, y - 16, x1 - x0, 2, '#a97e58'); R(x0, y - 7, x1 - x0, 4, '#7a5a3f'); };
   const railV = (y0, y1, x) => { R(x - 2, y0, 5, y1 - y0, '#8a6444'); R(x - 2, y0, 2, y1 - y0, '#a97e58'); R(x + 4, y0, 4, y1 - y0, '#7a5a3f'); };
-  railH(WALK.x0, WALK.x1, WALK.y0); railH(WALK.x0, WALK.x1, WALK.y1);
-  railV(WALK.y0, WALK.y1, WALK.x0); railV(WALK.y0, WALK.y1, WALK.x1);
-  for (let x = WALK.x0 + 120; x < WALK.x1; x += 240) { post(x, WALK.y0 + 2); post(x, WALK.y1 + 2); }
-  for (let y = WALK.y0 + 120; y < WALK.y1; y += 240) { post(WALK.x0 + 2, y); post(WALK.x1 + 2, y); }
-  for (const [cx, cy] of [[WALK.x0, WALK.y0], [WALK.x1, WALK.y0], [WALK.x0, WALK.y1], [WALK.x1, WALK.y1]]) {
+  railH(FENCE.x0, FENCE.x1, FENCE.y0); railH(FENCE.x0, FENCE.x1, FENCE.y1);
+  railV(FENCE.y0, FENCE.y1, FENCE.x0); railV(FENCE.y0, FENCE.y1, FENCE.x1);
+  for (let x = FENCE.x0 + 120; x < FENCE.x1; x += 240) { post(x, FENCE.y0 + 2); post(x, FENCE.y1 + 2); }
+  for (let y = FENCE.y0 + 120; y < FENCE.y1; y += 240) { post(FENCE.x0 + 2, y); post(FENCE.x1 + 2, y); }
+  for (const [cx, cy] of [[FENCE.x0, FENCE.y0], [FENCE.x1, FENCE.y0], [FENCE.x0, FENCE.y1], [FENCE.x1, FENCE.y1]]) {
     R(cx - 15, cy - 15, 30, 30, C.out); R(cx - 11, cy - 11, 22, 22, C.capL); R(cx - 6, cy - 6, 12, 12, C.face);
   }
-  window.ART_WALK = { x0: WALK.x0 + 16, y0: WALK.y0 + 16, x1: WALK.x1 - 16, y1: WALK.y1 - 16 };
   // the rectangle the railway ring takes, published the way the walls and the bounds are: the track, the
   // five stations and the ground all read these four numbers instead of each keeping its own copy
   window.ART_RING = {
