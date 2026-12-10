@@ -830,7 +830,327 @@ function drawScene(cv, sheet, sheet2) {
       R(-2006, 2590, 24, 30, '#8b9a6b'); R(-2002, 2594, 16, 20, '#a3b183');
       R(-1700, 3420, 40, 8, '#8d8674'); R(-1704, 3428, 8, 14, '#8d8674'); R(-1664, 3428, 8, 14, '#8d8674');
       R(-1696, 3416, 32, 8, '#efe6cf'); R(-1692, 3418, 24, 3, '#a35f4d');
+
       seed = seedIn;                   // hand the sequence back exactly where the quarter found it
+    }
+    // ---------- district two: الحي الراقي, the north band ----------
+    // The band is 1133 deep and the avenue at y -2200 runs through it: 243 of ground north of the
+    // avenue's pavement and 482 south of it. A villa takes 300 of depth before its garden, so the
+    // villas stand in the south row and the north row takes the wall, the gates and the garages.
+    // Every plot is measured off the pavements this file draws, not off the street centre lines: the
+    // south row is -1996..-1514, and the two alleys and the three side streets cut it into six blocks.
+    {
+      var RQ_H = [], RQ_V = [], RQ_F = [];   // RQ_F is collision only: a wall the art does not draw
+      const seedIn2 = seed;               // the district's own noise must not shift the rest of the map
+      const S0 = -1996, S1 = -1514;       // the south row's ground, avenue pavement to boulevard pavement
+      const WALL = '#ded3bb', IRON = '#3f4a4d', TERRA = '#a9705a', SLATE = '#8f8d84';
+      const tree = (x, y, s) => {
+        R(x - s * 0.46, y + s * 0.5, s * 0.92, s * 0.22, 'rgba(50,60,40,.18)');
+        R(x - 3, y + s * 0.26, 6, s * 0.44, '#6b4a33');
+        R(x - s * 0.5, y - s * 0.02, s, s * 0.6, '#3f6638');
+        R(x - s * 0.38, y - s * 0.2, s * 0.76, s * 0.42, '#42703c');
+        R(x - s * 0.26, y - s * 0.28, s * 0.52, s * 0.32, '#5b9150');
+        R(x - s * 0.16, y - s * 0.22, s * 0.3, s * 0.16, '#6aa55c');
+      };
+      // a garden wall along the avenue: a coping, a plinth, and an opening with piers and a shut gate
+      const plotWall = (x, w, gy, gx, gw) => {
+        R(x, gy, w, 22, WALL);
+        R(x, gy, w, 4, '#efe7d4');
+        R(x, gy + 18, w, 4, 'rgba(60,48,30,.20)');
+        for (let i = 0; i < w; i += 60) R(x + i, gy + 4, 2, 13, 'rgba(120,104,76,.14)');
+        if (!gw) return;
+        R(gx, gy + 2, gw, 18, C.walk);                       // the threshold, in pavement stone
+        R(gx, gy + 2, gw, 3, C.walkD);
+        R(gx + 5, gy + 6, gw - 10, 2, IRON);                 // the gate, shut, its bars showing
+        R(gx + 5, gy + 15, gw - 10, 2, IRON);
+        for (let i = 0; i < 5; i++) R(gx + 9 + i * ((gw - 18) / 4), gy + 6, 3, 11, IRON);
+        for (const px of [gx - 20, gx + gw]) {               // the piers, standing inside the plot
+          R(px, gy - 2, 20, 40, WALL); R(px, gy - 2, 20, 4, '#efe7d4');
+          R(px + 5, gy - 10, 10, 9, IRON);
+        }
+        R(gx + gw - 14, gy + 24, 26, 6, '#8f8d84');          // the nameplate on the far pier
+      };
+      // a villa whose front looks north at the avenue: the face stands on the front line and the roof
+      // runs back south inside the plot, the rule the market quarter's south row follows
+      const villa = (x, w, T, o) => {
+        const one = !!o.one;                                   // a bungalow
+        const EDGE = 11, FH = one ? 96 : 118, RF = 300 - FH;
+        const wall = o.wall || '#e6dcc6', RC = o.roof || TERRA;
+        const bayW = 116, bay = o.garage ? [o.garage === 'e' ? x + w - bayW : x, bayW] : null;
+        const F = T + EDGE;                                    // where the face starts, under the edge
+        R(x - 6, T, w + 12, EDGE, RC);                         // the roof edge seen from above
+        R(x - 6, T, w + 12, 4, 'rgba(255,255,255,.18)');
+        R(x - 6, T + EDGE - 3, w + 12, 3, 'rgba(40,28,18,.30)');
+        R(x, F, w, FH - EDGE, wall);                           // the face
+        R(x, F, w, 3, '#f1e9d6');
+        if (!one) R(x, F + 16, w, 2, 'rgba(120,104,76,.22)');
+        R(x, F + FH - EDGE - 12, w, 12, '#cdc1a7');
+        R(x, F + FH - EDGE - 12, w, 3, 'rgba(255,255,255,.20)');
+        R(x, F, 5, FH - EDGE, 'rgba(80,62,40,.13)'); R(x + w - 5, F, 5, FH - EDGE, 'rgba(80,62,40,.13)');
+        for (let i = 0; i < 3; i++) { R(x, F + 6 + i * 20, 7, 12, 'rgba(255,255,255,.10)'); R(x + w - 7, F + 6 + i * 20, 7, 12, 'rgba(255,255,255,.10)'); }
+        const freeA = bay ? (bay[0] === x ? x + bayW : x) : x;
+        const freeB = bay ? (bay[0] === x ? x + w : x + w - bayW) : x + w;
+        const dcx = (freeA + freeB) / 2, dw = 46, dx = Math.round(dcx - dw / 2);
+        if (!one) {                                            // the upper floor, its count varies
+          const nUp = o.wins === 2 ? Math.max(3, Math.round(w / 92)) : Math.max(2, Math.round(w / 120));
+          for (let i = 0; i < nUp; i++) {
+            const ww = 36, wx = Math.round(x + (i + 0.5) * (w / nUp) - ww / 2);
+            R(wx - 3, F + 22, ww + 6, 30, '#d8cdb4');
+            R(wx, F + 25, ww, 24, '#4a5560');
+            R(wx, F + 25, ww, 3, 'rgba(255,255,255,.26)');
+            R(wx + ww / 2 - 1, F + 25, 2, 24, '#e8e0cb');
+            R(wx - 3, F + 50, ww + 6, 4, C.walk);
+          }
+        }
+        R(dx - 8, F + 52, dw + 16, FH - EDGE - 64, '#d8cdb4');  // the door and its surround
+        R(dx, F + 56, dw, FH - EDGE - 72, '#6b4a33');
+        R(dx + 5, F + 60, dw - 10, FH - EDGE - 80, '#7c5a43');
+        R(dx + dw / 2 - 1, F + 60, 2, FH - EDGE - 80, 'rgba(40,26,16,.28)');
+        R(dx - 12, F + 44, dw + 24, 7, '#e8e0cb');              // the canopy over it
+        R(dx - 12, F + 51, dw + 24, 4, 'rgba(60,44,26,.22)');
+        R(dx + dw / 2 - 5, F + 36, 10, 8, '#f2e6bd');
+        R(dx - 4, F + FH - EDGE - 6, dw + 8, 6, C.walk);
+        if (o.balcony && !one) {                                // a balcony over the door
+          R(dx - 26, F + 12, dw + 52, 6, '#e8e0cb');
+          R(dx - 26, F + 18, dw + 52, 3, 'rgba(60,44,26,.26)');
+          for (let i = 0; i <= 6; i++) R(dx - 24 + i * ((dw + 48) / 6), F + 4, 3, 10, IRON);
+          R(dx - 26, F + 2, dw + 52, 3, IRON);
+        }
+        for (const [a, b] of [[freeA + 8, dx - 12], [dx + dw + 12, freeB - 8]]) {
+          const span = b - a;
+          if (span < 56) continue;
+          const n = o.wins === 2 && span >= 126 ? 2 : 1;
+          for (let k = 0; k < n; k++) {
+            const ww = 42, wx = Math.round(a + (k + 0.5) * (span / n) - ww / 2);
+            R(wx - 4, F + 56, ww + 8, 46, '#d8cdb4');
+            R(wx, F + 60, ww, 38, '#4a5560');
+            R(wx, F + 60, ww, 3, 'rgba(255,255,255,.26)');
+            R(wx + ww / 2 - 1, F + 60, 3, 38, '#e8e0cb');
+            R(wx - 4, F + 101, ww + 8, 5, C.walk);
+          }
+        }
+        if (o.proj) {                                           // a bay window standing proud of the face
+          const pw2 = 76, px2 = o.proj === 'e' ? x + w - pw2 - 14 : x + 14;
+          R(px2 - 4, F - 12, pw2 + 8, 62, '#d8cdb4');
+          R(px2, F - 8, pw2, 50, '#4a5560');
+          R(px2, F - 8, pw2, 3, 'rgba(255,255,255,.28)');
+          R(px2 + pw2 / 2 - 1, F - 8, 3, 50, '#e8e0cb');
+          R(px2 - 4, F - 14, pw2 + 8, 6, '#e8e0cb');
+          R(px2 - 4, F + 46, pw2 + 8, 5, C.walk);
+          R(px2 - 4, F - 14, pw2 + 8, 3, 'rgba(60,44,26,.24)');
+        }
+        if (bay) {                                              // the garage, in the face
+          const [bx, bw] = bay;
+          R(bx + 2, F + 20, bw - 4, FH - EDGE - 20, '#d8cdb4');
+          R(bx + 8, F + 24, bw - 16, FH - EDGE - 32, '#b0a893');
+          R(bx + 8, F + 24, bw - 16, 4, 'rgba(40,34,26,.26)');
+          R(bx + 8, F + 24 + Math.round((FH - EDGE - 32) / 2), bw - 16, 3, 'rgba(60,52,40,.30)');
+          for (let i = 0; i < 4; i++) R(bx + 12, F + 30 + i * 12, bw - 24, 2, 'rgba(255,255,255,.16)');
+          R(bx + bw / 2 - 6, F + FH - EDGE - 26, 12, 4, '#6f6759');
+          R(bx + 2, F + FH - EDGE - 12, bw - 4, 12, '#cdc1a7');
+        }
+        // the roof behind: tile courses, a ridge down its length, darker eaves, a chimney and a tank
+        const RF0 = F + FH - EDGE;
+        R(x - 7, RF0, w + 14, RF, RC);
+        R(x - 7, RF0, w + 14, 4, 'rgba(255,255,255,.12)');
+        for (let yy = RF0 + 10; yy < RF0 + RF - 12; yy += 8) {
+          for (let xx = x - 4 + (((yy / 8) | 0) % 2) * 5; xx < x + w + 2; xx += 11) R(xx, yy, 6, 2, 'rgba(40,26,18,.17)');
+        }
+        const ry = RF0 + Math.round(RF * 0.46);
+        R(x - 9, ry - 6, w + 18, 14, 'rgba(40,26,16,.18)');
+        R(x - 9, ry - 5, w + 18, 10, RC);
+        R(x - 9, ry - 5, w + 18, 3, 'rgba(255,255,255,.30)');
+        R(x - 9, ry + 5, w + 18, 3, 'rgba(28,18,10,.32)');
+        R(x - 7, RF0 + RF - 10, w + 14, 10, 'rgba(28,18,10,.30)');
+        R(x - 7, RF0 + RF - 10, w + 14, 2, 'rgba(255,255,255,.10)');
+        R(x - 7, RF0, 7, RF, '#c9bda4'); R(x + w, RF0, 7, RF, '#c9bda4');
+        R(x + 26, RF0 + 14, 26, 30, '#b8a894');                 // the chimney, drawn
+        R(x + 22, RF0 + 10, 34, 7, '#9c8e7c');
+        R(x + 29, RF0 + 5, 9, 6, '#6f6759'); R(x + 43, RF0 + 5, 9, 6, '#6f6759');
+        R(x + 26, RF0 + 44, 26, 4, 'rgba(28,18,10,.26)');
+        R(x + w - 98, RF0 + 26, 34, 30, '#9aa3a2');             // the tank on its stand
+        R(x + w - 94, RF0 + 30, 26, 22, '#b6bdbb');
+        R(x + w - 94, RF0 + 30, 26, 4, 'rgba(255,255,255,.24)');
+        R(x + w - 96, RF0 + 56, 4, 9, '#6f6759'); R(x + w - 68, RF0 + 56, 4, 9, '#6f6759');
+        R(x + w - 100, RF0 + 65, 38, 4, 'rgba(28,18,10,.24)');
+        R(x + Math.round(w / 2) - 20, RF0 + RF - 42, 40, 32, '#b6b0a1');
+        R(x + Math.round(w / 2) - 20, RF0 + RF - 42, 40, 4, 'rgba(255,255,255,.16)');
+      };
+      // one walled plot: wall and gate on the avenue, drive, forecourt, villa, back garden
+      const plot = (x, w, o) => {
+        const vx = x + 40, vw = w - 80, T = S0 + 62, bayW = 150;
+        const bayX = o.garage === 'e' ? vx + vw - bayW : vx;
+        const gx = Math.round(bayX + bayW / 2 - 42);
+        plotWall(x, w, S0, o.garage ? gx : Math.round(x + w / 2 - 42), 84);
+        R(x, S0, 12, S1 - S0, WALL); R(x, S0, 12, 4, '#efe7d4');            // the party walls
+        R(x + w - 12, S0, 12, S1 - S0, WALL); R(x + w - 12, S0, 12, 4, '#efe7d4');
+        R(x + 8, S0, 4, S1 - S0, 'rgba(120,104,76,.10)'); R(x + w - 12, S0, 4, S1 - S0, 'rgba(120,104,76,.10)');
+        // the forecourt: grass, the drive in from the gate, the path to the door
+        R(x + 12, S0 + 22, w - 24, 40, '#8fbd74');
+        R(x + 12, S0 + 22, w - 24, 3, C.walkD);
+        R(x + 12, S0 + 59, w - 24, 3, C.walkD);
+        const dx0 = Math.round(bayX + bayW / 2 - 39);
+        R(dx0, S0 + 22, 78, 40, C.walk); R(dx0, S0 + 22, 78, 4, C.walkD);
+        const pcx = Math.round((o.garage ? (bayX === vx ? vx + bayW + (vw - bayW) / 2 : vx + (vw - bayW) / 2) : vx + vw / 2));
+        R(pcx - 17, S0 + 22, 34, 40, C.walk); R(pcx - 17, S0 + 22, 34, 4, C.walkD);
+        R(x + 24, S0 + 30, 26, 16, '#6f9b58'); R(x + w - 58, S0 + 30, 26, 16, '#6f9b58');
+        // collision: a plot is private property, walled all round, and the villa inside it is solid
+        RQ_H.push([S0, x, x + w], [S0 + 22, x, x + w], [T, vx, vx + vw], [T + 300, vx, vx + vw]);
+        // the back edge: a plot is walled on all four sides, so it reads as one from the boulevard too.
+        // Collision only, in the frame list, so no wall line is drawn across the back garden; the band
+        // sits at S1 - 38..S1 and leaves the boulevard's pavement its 29 clear.
+        RQ_F.push([x, S1 - 38, w, 38]);
+        RQ_V.push([x, S0, S1], [x + 12, S0, S1], [x + w - 12, S0, S1], [x + w, S0, S1],
+                  [vx, T, T + 300], [vx + vw, T, T + 300]);
+        villa(vx, vw, T, o);
+        // the back garden behind the roof
+        const bg = T + 300;
+        R(x + 12, bg, w - 24, S1 - bg, '#8fbd74');
+        R(x + 12, bg, w - 24, 4, '#7cab63');
+        R(x + 12, bg, w - 24, 14, '#6f9b58'); R(x + 12, bg + 2, w - 24, 10, '#7cab63');
+        R(x + 12, bg + 14, 3, S1 - bg - 14, 'rgba(60,80,50,.12)');
+        tree(x + 70, bg + 62, 62); tree(x + w - 84, bg + 66, 54);
+        R(pcx - 22, bg + 22, 44, 30, C.walk); R(pcx - 22, bg + 22, 44, 4, C.walkD);
+      };
+      // the row, plot by plot, in the blocks the streets and the two alleys leave
+      const WEATH = '#8a6a4e';
+      const PLOTS = [
+        [-2014, 414, { garage: 'w', wall: '#e6dcc6', roof: TERRA }],                  // drive on the -1890 path
+        [-1558, 414, { garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true }],   // on the -1266 path
+        [-856, 242, { wall: '#e6dcc6', roof: WEATH, one: true }],                     // the bungalow
+        [-386, 442, { garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2 }],
+        [344, 366, { garage: 'w', wall: '#ded3bb', roof: SLATE, wins: 2 }],
+        [890, 366, { garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true }],
+        [1544, 342, { garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e' }],        // on the 1641 path
+        [2114, 342, { garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
+      ];
+      for (const [px, pw, o] of PLOTS) plot(px, pw, o);
+      // the court the ground pass left between the fifth and sixth plots: kerbed paving, a fountain,
+      // two benches, a tree at each end. The district's one public piece, and no square of my own.
+      {
+        const cx0 = 710, cx1 = 890;
+        R(cx0, S0, cx1 - cx0, S1 - S0, C.walk);
+        R(cx0, S0, 5, S1 - S0, C.walkD); R(cx1 - 5, S0, 5, S1 - S0, C.walkD);
+        R(cx0 + 5, S0, cx1 - cx0 - 10, 4, C.walkD); R(cx0 + 5, S1 - 4, cx1 - cx0 - 10, 4, C.walkD);
+        const mx = (cx0 + cx1) / 2, my = (S0 + S1) / 2;
+        R(mx - 42, my - 26, 84, 52, C.walkD); R(mx - 36, my - 20, 72, 40, '#8bb6d2');
+        R(mx - 28, my - 14, 56, 28, '#a9cde4');
+        R(mx - 6, my - 12, 12, 24, '#d8d2c4'); R(mx - 10, my - 4, 20, 6, '#d8d2c4');
+        tree(mx, S0 + 64, 58); tree(mx, S1 - 74, 58);
+        for (const by of [my - 74, my + 66]) { R(mx - 58, by, 52, 14, C.wood); R(mx - 58, by + 14, 6, 10, C.woodL); R(mx - 12, by + 14, 6, 10, C.woodL); }
+      }
+      // lamps on the avenue's south pavement, and the court's own light
+      const rqLamp = (x, y) => {
+        R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
+        R(x - 4, y - 88, 8, 90, '#4a4f4e');
+        R(x - 16, y - 104, 32, 16, '#3b3f3e');
+        R(x - 12, y - 100, 24, 8, '#f2e6bd');
+        R(x - 3, y - 6, 6, 8, '#2c2f2e');
+      };
+      rqLamp(-1990, S0 + 12); rqLamp(620, S0 + 12); rqLamp(1520, S0 + 12); rqLamp(2330, S0 + 12);
+      // ---- the north row: 243 of depth, so no villa. A garden wall on the avenue with gates, and
+      // garage courts behind it, which is what a district like this keeps its cars and its bins in.
+      const garage = (x, w, G) => {                    // G is its south line: the door faces the avenue
+        const FH = 74, D = 130 - FH;
+        R(x, G - FH, w, FH, '#d5cec0');
+        R(x, G - FH, w, 3, 'rgba(255,255,255,.20)');
+        R(x + 8, G - FH + 16, w - 16, FH - 26, '#b0a893');
+        R(x + 8, G - FH + 16, w - 16, 4, 'rgba(40,34,26,.26)');
+        R(x + 8, G - FH + 16 + Math.round((FH - 26) / 2), w - 16, 3, 'rgba(60,52,40,.28)');
+        R(x, G - 130, w, D, '#8f8d84');
+        R(x, G - 130, w, 3, 'rgba(255,255,255,.14)');
+        R(x, G - 130 + D - 5, w, 5, 'rgba(40,28,18,.22)');
+        R(x + w - 20, G - 130 + 6, 14, 12, '#9aa3a2');
+      };
+      const northRow = (x0, x1, gate, skip, lanes) => {
+        // a lane is a passage right through the row: the wall breaks, the garage strip breaks, and it
+        // ends at a shut gate on the district's north edge, so nobody walks out onto unbuilt ground
+        const lane = lanes ? (Array.isArray(lanes[0]) ? lanes : [lanes]) : [];
+        const gaps = [];
+        if (gate) gaps.push([gate[0], gate[1]]);
+        if (skip) gaps.push([skip[0], skip[1]]);
+        for (const L of lane) gaps.push([L[0], L[1]]);
+        gaps.sort((p, q) => p[0] - q[0]);
+        let cur = x0;
+        const segs = [];
+        for (const [ga, gb] of gaps) { if (ga > cur) segs.push([cur, ga]); cur = gb; }
+        if (cur < x1) segs.push([cur, x1]);
+        // the wall stands INSIDE the row, its south face on the row's edge, so nothing of it is on
+        // the avenue's pavement: -2430..-2404, not -2404..-2378
+        for (const [a, b] of segs) {
+          R(a, -2430, b - a, 26, WALL);
+          R(a, -2430, b - a, 4, '#efe7d4');
+          R(a, -2430 + 22, b - a, 4, 'rgba(60,48,30,.20)');
+          for (let i = 0; i < b - a; i += 58) R(a + i, -2426, 2, 14, 'rgba(120,104,76,.14)');
+        }
+        if (gate) {
+          R(gate[0] - 22, -2446, 22, 44, WALL); R(gate[0] - 22, -2446, 22, 4, '#efe7d4');
+          R(gate[1], -2446, 22, 44, WALL); R(gate[1], -2446, 22, 4, '#efe7d4');
+          R(gate[0], -2430, gate[1] - gate[0], 26, C.walk);
+          R(gate[0], -2430, gate[1] - gate[0], 3, C.walkD);
+          R(gate[0], -2426, gate[1] - gate[0], 3, IRON);
+          R(gate[0], -2410, gate[1] - gate[0], 3, IRON);
+          for (let i = 0; i < 7; i++) R(gate[0] + 6 + i * ((gate[1] - gate[0] - 12) / 6), -2426, 3, 19, IRON);
+        }
+        // the lane's own paving first, from its gate at the back down to the avenue's pavement, so the
+        // passage reads as one route and not as a strip of grass between two garage ends
+        for (const [a, b] of lane) {
+          R(a - 124, -2647, (b - a) + 248, 243, C.walk);
+          for (let i = a - 124; i < b + 124; i += 7) R(i, -2643, 1, 235, 'rgba(120,100,70,.09)');
+        }
+        // the court behind the wall, then the garages along the back of the strip
+        const pieces = [];
+        let pc = x0;
+        for (const L of lane) { if (L[0] > pc) pieces.push([pc, L[0]]); pc = L[1]; }
+        if (pc < x1) pieces.push([pc, x1]);
+        for (const [a, b] of pieces) {
+          R(a, -2517, b - a, 113, C.walk);
+          for (let i = 0; i < b - a; i += 7) R(a + i, -2513, 1, 105, 'rgba(120,100,70,.09)');
+          R(a, -2517, b - a, 4, C.walkD); R(a, -2408, b - a, 4, C.walkD);
+        }
+        // the lane's side walls, and the shut gate across its mouth on the district's north edge
+        for (const [a, b] of lane) {
+          R(a - 12, -2647, 12, 130, WALL); R(a - 12, -2647, 12, 4, '#efe7d4');
+          R(b, -2647, 12, 130, WALL); R(b, -2647, 12, 4, '#efe7d4');
+          R(a, -2647, b - a, 22, WALL); R(a, -2647, b - a, 4, '#efe7d4');
+          R(a, -2647 + 18, b - a, 4, 'rgba(60,48,30,.20)');
+          const gw = (b - a) - 40, gx3 = a + 20;
+          R(gx3, -2645, gw, 18, C.walk); R(gx3, -2645, gw, 3, C.walkD);
+          R(gx3 + 5, -2641, gw - 10, 2, IRON); R(gx3 + 5, -2632, gw - 10, 2, IRON);
+          for (let i = 0; i < 5; i++) R(gx3 + 9 + i * ((gw - 18) / 4), -2641, 3, 11, IRON);
+          for (const px of [a, b - 20]) { R(px, -2647, 20, 40, WALL); R(px, -2647, 20, 4, '#efe7d4'); R(px + 5, -2640, 10, 9, IRON); }
+        }
+        let gx2 = x0 + 18;
+        while (gx2 + 120 <= x1 - 18) {
+          let jump = 0;
+          for (const L of lane) if (gx2 + 120 > L[0] - 10 && gx2 < L[1] + 10) jump = L[1] + 12;
+          if (jump) { gx2 = jump; continue; }         // past the lane's east wall, then the next garage
+          if (skip && gx2 + 120 > skip[0] - 30 && gx2 < skip[1] + 30) { gx2 += 130; continue; }
+          garage(gx2, 120, -2517);
+          gx2 += 132;
+        }
+        R(x1 - 96, -2506, 60, 34, '#8b9a6b'); R(x1 - 92, -2502, 52, 26, '#a3b183');
+        tree(x0 + 90, -2470, 54); tree(x1 - 150, -2462, 48);
+        // collision: the wall in its segments, so a gate stays a way in, and the garage strip behind.
+        // The court is open at both ends and through its gate, so it is reachable from the pavement.
+        for (const [a, b] of segs) RQ_H.push([-2430, a, b], [-2404, a, b]);
+        // the garage strip, broken where a lane runs through it: the lane's own walls keep the garages
+        // behind them solid, and the -2647 line is the shut gate at the mouth
+        const gsegs = [];
+        let gc = x0;
+        for (const L of lane) { if (L[0] > gc) gsegs.push([gc, L[0]]); gc = L[1]; }
+        if (gc < x1) gsegs.push([gc, x1]);
+        for (const [a, b] of gsegs) RQ_H.push([-2517, a, b]);
+        RQ_H.push([-2647, x0, x1]);
+        RQ_V.push([x0, -2647, -2517], [x1, -2647, -2517]);
+        for (const L of lane) RQ_V.push([L[0] - 12, -2647, -2517], [L[0], -2647, -2517],
+                                        [L[1], -2647, -2517], [L[1] + 12, -2647, -2517]);
+      };
+      northRow(-2014, -1144, [-1560, -1450], null);
+      northRow(-856, 56, [-290, -180], null, [-570, -430]);        // the west alley, through to a gate
+      northRow(344, 1256, [470, 580], [700, 900]);      // the court's own way through
+      northRow(1544, 2456, [2200, 2310], null, [1930, 2070]);      // the east alley, through to a gate
+      seed = seedIn2;
     }
   }
   const SY = 142;
@@ -1970,6 +2290,7 @@ function drawScene(cv, sheet, sheet2) {
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
   AW.h.push(...MKT_H); AW.v.push(...MKT_V);
+  AW.h.push(...RQ_H); AW.v.push(...RQ_V); AW.frame.push(...RQ_F);
   const UNI = {
     // the university's two long walls are cut by one gate each, on the line the player already walks
     // north on: the south gate at x 3160-3320 opens the façade he was standing in front of, and the
