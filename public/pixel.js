@@ -939,10 +939,15 @@ function drawScene(cv, sheet, sheet2) {
   bench(2820, 800);
   R(2760, 900, 44, 44, C.out); R(2766, 906, 32, 32, C.pot); R(2750, 866, 64, 34, C.out2); R(2756, 872, 52, 24, C.plant); R(2766, 874, 22, 16, C.plantL);
   // the lecture hall: a board on the south wall, rows facing it
-  R(3140, 936, 460, 40, C.out); R(3148, 944, 444, 24, '#2f4a3a'); R(3156, 950, 120, 4, 'rgba(240,240,230,.35)');
+  // the board sits east of the doorway, not across it: the gate comes through this wall, and a board
+  // painted behind the opening put the player's first step onto the middle of the blackboard
+  R(3328, 936, 322, 40, C.out); R(3336, 944, 306, 24, '#2f4a3a'); R(3344, 950, 120, 4, 'rgba(240,240,230,.35)');
   for (let r = 0; r < 4; r++) {
     const ry = 340 + r * 120;
-    box(3110, ry + 62, 540, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
+    // two desks a row, not one long one: the corridor from the gate runs between the first and second
+    // seat, and a single desk would have drawn it straight over the tabletop
+    box(3110, ry + 62, 90, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
+    box(3272, ry + 62, 378, 30, '#c79a66', { top: '#e0b982', bot: '#a67a4a' });
     for (let c = 0; c < 4; c++) chair(3160 + c * 140, ry);
   }
   // the classroom: two desks, four chairs, its own board and cupboard
@@ -976,6 +981,23 @@ function drawScene(cv, sheet, sheet2) {
   R(3234, 1208, 12, 30, '#5b4a36');
   (window.ART_SIGNS || (window.ART_SIGNS = [])).push({ x: 3240, y: 1182, text: 'من هنا للجنينة والملعب' });
 
+  // the back opening and the corridor that leads to it. The wall arrays already leave a hole at the
+  // same x as the south gate, but nothing was drawn in it: the sign on the street promised a garden
+  // and the paving handed the player a lecture hall, with the way out invisible in a dark band of wall.
+  // The corridor is the width of an aisle between two seats, and it runs from the south paving to the
+  // back wall, so a player who walks in on the paving sees the line he came in on carry straight through.
+  pave(3196, 252, 80, 684, 89);
+  pave(3196, 196, 80, 60, 91);
+  R(3196, 246, 80, 6, C.walkD);
+  R(3196, 900, 80, 6, C.walkD);
+  // the stubs either side are wall, drawn the way the wall list draws a wall, so the cut reads as a
+  // doorway instead of a piece of the building that was never painted
+  for (const [sx, sw] of [[3160, 36], [3276, 44]]) {
+    R(sx, 228, sw, 12, C.capL); R(sx, 240, sw, 20, C.face); R(sx, 260, sw, 6, C.faceD);
+    R(sx, 268, sw, 6, 'rgba(52,34,16,.26)'); R(sx, 274, sw, 8, 'rgba(52,34,16,.14)');
+  }
+  R(3190, 228, 8, 44, C.out2); R(3274, 228, 8, 44, C.out2);
+
   // ---------- the park, north of the university: wide, with a pond and places to sit ----------
   const PX0 = 2700, PY0 = -300, PW = 1480, PH = 500;
   R(PX0, PY0, PW, PH, '#8fbd74');
@@ -985,8 +1007,10 @@ function drawScene(cv, sheet, sheet2) {
   // a walkway across a football pitch reads as lines painted on a path
   const walkH = (x, w) => { R(x, -70, w, 90, C.walk); fillPat(x, -70, w, 90, C.walk, C.walkD, 8, 'grid'); R(x, -70, w, 6, C.walkD); R(x, 14, w, 6, C.walkD); };
   walkH(PX0 + 40, 2830 - (PX0 + 40)); walkH(3520, PX0 + PW - 40 - 3520);
-  const walkV = (y, h) => { R(3280, y, 90, h, C.walk); fillPat(3280, y, 90, h, C.walk, C.walkD, 8, 'grid'); R(3280, y, 6, h, C.walkD); R(3364, y, 6, h, C.walkD); };
-  walkV(-300, 44); walkV(96, 104);
+  const walkV = (x, w, y, h) => { R(x, y, w, h, C.walk); fillPat(x, y, w, h, C.walk, C.walkD, 8, 'grid'); R(x, y, 6, h, C.walkD); R(x + w - 6, y, 6, h, C.walkD); };
+  // the south path is the corridor's own line: it used to start a hundred units east of the back gate,
+  // so a player who came out of the building stepped onto grass and had to find the path sideways
+  walkV(3280, 90, -300, 44); walkV(3196, 80, 96, 104);
   // the pond
   const pox = 3620, poy = -220;
   R(pox - 8, poy - 8, 296, 236, '#7d8f6a'); R(pox, poy, 280, 220, '#5f8fa6'); R(pox + 8, poy + 8, 264, 204, '#6fa3bb');
@@ -1003,9 +1027,15 @@ function drawScene(cv, sheet, sheet2) {
   // the four trees that flank the goal and the far touchline stand a tree's width clear of the white
   // lines, not a hand's width: at the old spacing the canopy hung over the touchline and the rectangle
   // read as a pitch the park was growing through
-  for (const [tx2, ty2] of [[2700, -260], [3600, -260], [4020, -240], [4100, -60], [2700, -60], [3990, 10], [2700, 140], [3230, 176], [3360, 186], [3600, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
+  // a tree is 180 units of sprite hanging below the point it is planted at, and the park is only 110
+  // units of grass deep at its south edge. Four trees were planted at y 120-186, so their lower half
+  // stood in the lecture hall and the lobby: a player crossing the building walked through foliage
+  // growing out of the floor. Every tree is now planted high enough that the whole sprite stays on
+  // the grass, and clear of the pitch and the pond.
+  for (const [tx2, ty2] of [[2700, -260], [2700, -80], [3560, -120], [3600, -260], [3990, -80], [3990, -250], [4100, -90]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
-  R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
+  R(PX0, 196, 3196 - PX0, 12, '#b9b2a5'); R(PX0, 196, 3196 - PX0, 4, '#d6d0c2');
+  R(3276, 196, PX0 + PW - 3276, 12, '#b9b2a5'); R(3276, 196, PX0 + PW - 3276, 4, '#d6d0c2');
   // ---------- the public toilet by the park gate ----------
   // A city street cannot do without somewhere to go, and this one stands on the open grass by the park
   // walk where a player already passes. It stands clear of the pond above it and of the two trees either

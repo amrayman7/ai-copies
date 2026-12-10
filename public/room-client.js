@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-78';
+  const BUILD = '2026-12-13-79';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -466,7 +466,11 @@
         if (gf) return gf;
       }
     }
-    if (held) return held;
+    // the button may only name someone the press would actually reach. A body held from the previous
+    // frame at 137px kept the talk button while the press reaches 132, so the button named a person the
+    // press could not answer and the answer came from somewhere else. The hold is for hysteresis inside
+    // the reach, never past it: out of reach, the nearest body that is in reach takes the button.
+    if (held && Math.hypot(held.x - pos.x, held.y - pos.y) < TALK_GET) return held;
     return (best && bd < TALK_GET) ? best : null;
   }
   // the one way a press on a person is answered, used by both buttons

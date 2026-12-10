@@ -157,18 +157,30 @@
   const SPOKEN = { talk: 1, click: 1, notice: 1, nod: 1, known: 1, ask: 1 };
   const RUNG = (kind) => (kind === 'notice' || kind === 'nod' || kind === 'known' || kind === 'ask') ? kind : null;
   function rungLine(c, rung, name) {
-    const list = rung === 'known' ? knownLines(c) : (LADDER[rung] || LADDER.notice);
+    let list = rung === 'known' ? knownLines(c) : (LADDER[rung] || LADDER.notice);
+    // his own street line comes back as one of the rung's lines rather than as the whole answer
+    if (c.streetScript && c.say && rung !== 'notice') list = list.concat([c.say]);
     const at = (c.rungAt && c.rungAt[rung]) || 0;
     for (let i = 0; i < list.length; i++) {
       const k = (at + i) % list.length;
       const words = typeof list[k] === 'function' ? list[k](name || '') : list[k];
       if (!words) continue;
-      // a line he already said this session is only spoken again when the rung has nothing else left
-      if (c.told && c.told[words] && i < list.length - 1) continue;
+      // a line he already said this session is skipped; when the whole rung is spent it starts over below
+      if (c.told && c.told[words]) continue;
       c.rungAt[rung] = (k + 1) % list.length;
       if (!c.told) c.told = {};
       c.told[words] = 1;
       return words;
+    }
+    // every line on this rung has been said this session: start the rung over rather than parking on its
+    // last line, which is how a man who knew you spent the rest of the evening saying one sentence
+    if (c.told) {
+      let cleared = false;
+      for (const l of list) {
+        const w = typeof l === 'function' ? l(name || '') : l;
+        if (w && c.told[w]) { delete c.told[w]; cleared = true; }
+      }
+      if (cleared) return rungLine(c, rung, name);
     }
     return '';
   }
@@ -343,6 +355,10 @@
   // one way to make a character say something: the element it owns, or the city's own printer by id
   function speak(c, words, ms) {
     if (!words) return;
+    // one press, one voice: while the press's bubble is up only the body it named may speak. This is the
+    // single funnel every scripted line goes through, so a greet, a warm line, a doorway line or a shove
+    // from anybody else is dropped here rather than hunted down one caller at a time.
+    if (inHold(nowMs()) && c.id !== BEAT.id) return;
     if (c.el) { call('bubble', c.el, words, ms); return; }
     call('say', c.id, words);
   }
@@ -354,7 +370,12 @@
   // leaned on - waits. Without this a press at one person was answered by two or three of them.
   const BEAT = { at: -1e9, id: null };
   const inBeat = (now) => (now - BEAT.at) < BEAT_MS;
-  function ownBeat(c) { BEAT.at = nowMs(); BEAT.id = c ? c.id : null; }
+  // the beat is the moment; the hold is the bubble. A neighbour greeting a second and a half after the
+  // press is still speaking over the answer the player is reading, so for as long as the press's bubble
+  // is up no other body speaks at all, however far inside the notice radius it stands.
+  const BEAT_HOLD = 5200;
+  const inHold = (now) => (BEAT.until || 0) > now;
+  function ownBeat(c, ms) { BEAT.at = nowMs(); BEAT.id = c ? c.id : null; BEAT.until = BEAT.at + (ms || BEAT_HOLD); }
 
   // ---- say: script now, the model later -----------------------------------------------------------
   // One place decides what a body says, and it owns the rule that a body never repeats the line it
@@ -399,7 +420,11 @@
       const knows = !!(c.led && c.led.knows);
       const place = knows ? placeLines(c) : null;
       const scripted = !!(c.say || (c.lines && c.lines.length));
-      if (scripted && place && place.length) {
+      // a street body's own line is the floor for a stranger. Once the rung moves past notice the ladder
+      // speaks, with his line back as one of the rung's lines - a man you have met eighteen times does
+      // not open with the sentence he uses on strangers.
+      const floor = scripted && !(c.streetScript && (RUNG(kind0) || 'notice') !== 'notice');
+      if (floor && place && place.length) {
         if (!c.placeTurn) {
           const words = place[(c.placeAt || 0) % place.length];
           if (words) {
@@ -411,7 +436,7 @@
         c.placeTurn = 0;
         const script = scriptOf(c);
         if (script) return spoken(c, script, ctx);
-      } else {
+      } else if (floor) {
         const script = scriptOf(c);
         if (script) return spoken(c, script, ctx);
       }
@@ -511,9 +536,23 @@
   // What the player and this body have between them, kept per person and carried across a reload: how
   // many times you have met, whether he knows your name, what you last did for him, and what he thinks
   // of you. The greeting is read off the ledger, so the second visit is not the first one again.
+  // A greeting is not an answer. It used to be spoken through the same ladder, so every hello on the way
+  // in spent one of the rung's lines: on a carried ledger a press then landed on the last nod line -
+  // a welcome-back to a stranger. The greet has its own short line per rung and never touches the
+  // ladder's order, so the press always gets the first line of the rung it is on.
+  const GREET = {
+    notice: ['أهلاً.', 'أهلاً وسهلاً.', 'مساء الخير.', 'خير، اتفضل.'],
+    nod: ['أهلاً تاني.', 'رجعت؟ أهلاً.', 'أهلاً يا باشا.'],
+    known: [(n) => 'نورت يا ' + n + '.', (n) => 'يا ' + n + '، أهلاً.'],
+    ask: ['أهلاً، أنا لسه فاضي.'],
+  };
   function greet(c, p) {
     if (!countMeeting(c)) return;
-    const words = say(c.id, { kind: ladder(c), name: call('playerName') });
+    const list = GREET[ladder(c)] || GREET.notice;
+    const at = c.greetAt || 0;
+    c.greetAt = (at + 1) % list.length;
+    const w = list[at % list.length];
+    const words = typeof w === 'function' ? w(call('playerName') || '') : w;
     speak(c, words, 4600);
     c.dirty = true;
   }
@@ -939,6 +978,9 @@
       const w = line ? String(line) : '';
       if (!c || !w || c.say || (c.lines && c.lines.length)) return false;
       c.say = w;
+      // his own line is what he says to a stranger, not a life sentence: the notice rung and the greet
+      // use it, and from the nod rung on the ladder takes over with his line as one of its lines
+      c.streetScript = true;
       c.dirty = true;
       return true;
     },
