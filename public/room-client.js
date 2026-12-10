@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-53';
+  const BUILD = '2026-12-13-54';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2195,10 +2195,10 @@
     ] },
   };
   const askedAt = new Map();
-  let qaEl = null, qaFor = null;
-  function closeQa() { if (qaEl) qaEl.remove(); qaEl = null; qaFor = null; }
+  let qaEl = null, qaFor = null, qaAt = null;
+  function closeQa() { if (qaEl) qaEl.remove(); qaEl = null; qaFor = null; qaAt = null; }
   function showQa(id, el, Q) {
-    qaFor = id; faceToward(el, pos); bubble(el, Q.q, 9000);
+    qaFor = id; qaAt = { x: pos.x, y: pos.y }; faceToward(el, pos); bubble(el, Q.q, 9000);
     qaEl = document.createElement('div'); qaEl.className = 'rqa';
     const t = document.createElement('p'); t.textContent = Q.q; qaEl.append(t);
     for (const [label, reply] of Q.a) {
@@ -2207,14 +2207,17 @@
       qaEl.append(b);
     }
     document.body.append(qaEl);
-    setTimeout(() => { if (qaFor === id) closeQa(); }, 20000);
+    // the panel used to sit for twenty seconds and stayed through a walk across the room: it is a question
+    // asked by someone standing beside you, so it goes when he walks away and it goes on its own quickly
+    setTimeout(() => { if (qaFor === id) closeQa(); }, 8000);
   }
   function askTick() {
     if (!pos) return;
     if (qaEl) {
       const g = document.querySelector('[data-staff="' + qaFor + '"]');
       const q = g && readXY(g);
-      if (!g || !q || Math.hypot(q.x - pos.x, q.y - pos.y) > 175) closeQa();
+      const walked = qaAt && Math.hypot(pos.x - qaAt.x, pos.y - qaAt.y) > 150;
+      if (!g || !q || walked || Math.hypot(q.x - pos.x, q.y - pos.y) > 175) closeQa();
       return;
     }
     const now = Date.now();
