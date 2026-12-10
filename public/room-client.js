@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-91';
+  const BUILD = '2026-12-13-92';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2654,6 +2654,14 @@
     bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
     // a deploy reloads every open tab; it must not also throw the player out of the game
     restoreResume(6);
+    // A plain reload - the player pulling the page down, or the phone dropping the tab - was never
+    // saved at all: the record was only written on the deploy-reload path, so a refresh put him back at
+    // the street start while his session came back. Save the place continuously and again as the page
+    // goes away, so a reload keeps him where he stands, on a platform as much as on a street.
+    try { saveResume(); } catch (e) {}
+    setInterval(() => { if (joined) { try { saveResume(); } catch (e) {} } }, 2000);
+    addEventListener('pagehide', () => { try { saveResume(); } catch (e) {} });
+    addEventListener('beforeunload', () => { try { saveResume(); } catch (e) {} });
     // a reload must not lose the errand he is in the middle of: the chip comes back with the page
     try { drawQuestChip(); } catch (e) {}
     // the street is the thing that has to be impressive, not the person: at 1.5 the frame held three

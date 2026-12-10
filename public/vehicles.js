@@ -396,6 +396,12 @@
   }
 
   function say(text, ms) { if (CITY && CITY.bubble) CITY.bubble(text, ms || 3200); }
+  // A rider between stations must always be able to see where he is going. The line used to be a
+  // three-second bubble said at each stop, so for most of the ride the screen said nothing at all and
+  // the playtester had no idea where he was. It now stands until the next stop replaces it, and it is
+  // re-asserted quietly while he travels so nothing else can knock it off the carriage.
+  const RIDE_LINE_MS = 1800000;
+  function rideLine(text) { say(text, RIDE_LINE_MS); }
 
   function mount(id) {
     const v = VEH.get(id);
@@ -1070,7 +1076,12 @@
     // never again: the bubble still read «المحطة الجاية: الحدائق» two stations later.
     if (lit && st.dwell && st.station && T.said !== st.station.id) {
       T.said = st.station.id;
-      if (st.next) say('المحطة الجاية: ' + st.next.name, 3200);
+      if (st.next) rideLine('المحطة الجاية: ' + st.next.name);
+    }
+    // between stations the line stands, and is put back if anything else spoke over it
+    if (lit && !st.dwell && st.next) {
+      const t0 = nowOf(T);
+      if (!T.lineAt || t0 - T.lineAt > 5000 || T.lineAt > t0) { T.lineAt = t0; rideLine('المحطة الجاية: ' + st.next.name); }
     }
     T.wasDwell = !!st.dwell;
     T.s = st.s;
@@ -1146,9 +1157,10 @@
     if (TR.riding) {
       const T = rideT();
       const st = stateOf(T);
+      // The way off is the door he is standing in, and it is offered while the train stands at a
+      // platform - not for a moment after it pulls out. Widening this to a timer is what left the
+      // playtester on open track, 1,700 past الحدائق, pressing «انزل» into a ride with no station line.
       if (st.dwell && st.station) return { id: 'train', action: 'alight', label: 'انزل', kind: 'vehicle', station: st.station, d: 0 };
-      const w = stationWithin(T, GRACE);
-      if (w) return { id: 'train', action: 'alight', label: 'انزل', kind: 'vehicle', station: w.station, d: 0 };
       return null;
     }
     const b = boardable(x, y);
@@ -1160,7 +1172,11 @@
     if (TR.riding) {
       const T = rideT();
       const st = stateOf(T);
-      const stn = (st.dwell && st.station) ? st.station : ((stationWithin(T, GRACE) || {}).station || STATIONS[2]);
+      // A press that arrives after the doors shut does nothing at all: he stays on the train and rides
+      // on to the next stop, with his station line and countdown exactly as they were. Half-getting off
+      // - standing on the ballast between stations with the line gone blank - is worse than not stopping.
+      if (!(st.dwell && st.station)) return null;
+      const stn = st.station;
       TR.riding = false;
       // he steps off onto the platform beside the door, and everything he was is put back: drawn again,
       // standing on his own feet, free to act. Nothing of his state was touched while he rode.
@@ -1182,7 +1198,8 @@
     showPlayer(false);                                   // he is inside the train now, not in its doorway
     // the end of the line is the one station that says so: it is where a journey on this line finishes
     if (stn.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
-    else say(nx ? ('ركبت القطر. المحطة الجاية: ' + nx.name) : 'ركبت القطر.', 4200);
+    else if (nx) rideLine('ركبت القطر. المحطة الجاية: ' + nx.name);
+    else say('ركبت القطر.', 4200);
     freezeTrain(b.T);
     b.T.holdUntil = Date.now() + 1400;                  // he is aboard before it moves
     const q = doorPos(st);
