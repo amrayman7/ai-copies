@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-33';
+  const BUILD = '2026-12-13-35';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1440,8 +1440,13 @@
       if (el.classList.contains('me') || el.hidden) continue;
       const rb = el.getBoundingClientRect();
       if (rb.width < 2) continue;
-      const vis = Math.max(0, Math.min(1, (rb.bottom - 10) / (rb.height * 0.5)));
-      if (vis < 0.98) el.style.opacity = String(Math.max(0.12, vis).toFixed(2));
+      // every edge, not just the top: a person half off the right of the glass read as a mistake too
+      const vw = window.innerWidth;
+      const visY = (rb.bottom - 10) / (rb.height * 0.5);
+      const visR = (vw - rb.left - 8) / (rb.width * 0.45);
+      const visL = (rb.right - 8) / (rb.width * 0.45);
+      const vis = Math.max(0, Math.min(1, visY, visR, visL));
+      if (vis < 0.98) el.style.opacity = String(Math.max(0.10, vis).toFixed(2));
       else if (el.style.opacity) el.style.opacity = '';
     }
     // two plates that land on each other read as one unreadable smear, so the nearer keeps the spot

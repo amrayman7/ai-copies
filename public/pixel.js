@@ -178,13 +178,17 @@ function drawScene(cv, sheet, sheet2) {
   R(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk); fillPat(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk, C.walkD, 8, 'grid');
   // road paint, not white bars: warm off-white, a lit top edge, a shadow under it and a scuff or two,
   // so the crossing sits on the asphalt instead of floating over it
-  for (let x = X0 + 4; x < X1 - 10; x += 34) {
-    R(x, 1340, 20, 192, 'rgba(64,54,44,.13)');
-    R(x, 1336, 20, 192, '#e3dcc9');
-    R(x, 1336, 20, 3, '#f3eddf');
-    R(x, 1336, 3, 192, 'rgba(255,255,255,.18)');
-    R(x + 3, 1408, 14, 3, 'rgba(122,111,92,.16)');
-    R(x + 5, 1470, 11, 2, 'rgba(122,111,92,.12)');
+  // a crossing is paint on the road, not a fence: lower contrast, and it fades at both ends where the
+  // road carries it, so the eye reads a surface instead of a row of pale posts
+  for (let x = X0 + 6; x < X1 - 12; x += 38) {
+    R(x, 1344, 24, 180, 'rgba(58,50,40,.10)');
+    for (let b = 0; b < 4; b++) {
+      const a = [0.30, 0.52, 0.52, 0.30][b];
+      R(x, 1340 + b * 45, 24, 45, 'rgba(226,219,201,' + a + ')');
+    }
+    R(x, 1338, 24, 2, 'rgba(240,235,222,.35)');
+    R(x + 4, 1402, 16, 3, 'rgba(122,111,92,.12)');
+    R(x + 6, 1466, 12, 2, 'rgba(122,111,92,.09)');
   }
   R(X0 - 8, 1326, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1326, X1 - X0 + 16, 4, '#b9bfc4');
   R(X0 - 8, 1530, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1536, X1 - X0 + 16, 4, '#b9bfc4');
@@ -196,6 +200,8 @@ function drawScene(cv, sheet, sheet2) {
   LIVE.push({ k: 'light', x: 355, y: 1233, w: 10, h: 28 });
   // the block opposite: a tower with a shopfront at street level
   const tx = 96, ty = 1650;
+  R(tx - 46, ty - 66, 526, 72, C.walk); fillPat(tx - 46, ty - 66, 526, 72, C.walk, C.walkD, 8, 'grid');
+  R(tx - 46, ty - 66, 526, 3, 'rgba(255,252,244,.35)');
   R(tx - 10, ty - 10, 486, 330, C.shade);
   R(tx, ty, 466, 300, C.out); R(tx + 8, ty + 8, 450, 292, '#cfd3cf');
   for (let f = 0; f < 5; f++) {
@@ -216,6 +222,30 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 146, ty - 38, 160, 32, C.out); R(tx + 152, ty - 32, 148, 20, '#2f4a3a');
   R(tx + 164, ty - 28, 124, 5, '#f2e7cf'); R(tx + 164, ty - 19, 84, 4, '#e0b64a');
   LIVE.push({ k: 'screen', x: tx + 152, y: ty - 32, w: 148, h: 20 });
+  // ten small things on the shop wall, because a wall is busy: a poster, a meter box, a low barred
+  // window, a step with a mat, a bin, a bracket lamp, a second pipe, a shutter box, a drain grille and a
+  // painted shop number. Density is what the eye reads, not tone.
+  R(tx + 20, ty + 176, 46, 62, '#e8dcc2'); R(tx + 24, ty + 180, 38, 54, '#f4ecd8');
+  R(tx + 28, ty + 186, 30, 8, '#a35f4d'); R(tx + 28, ty + 198, 24, 3, '#8a8170');
+  R(tx + 28, ty + 204, 28, 3, '#8a8170'); R(tx + 28, ty + 210, 18, 3, '#8a8170');
+  R(tx + 24, ty + 180, 38, 2, 'rgba(30,36,54,.22)');
+  R(tx + 78, ty + 186, 26, 30, '#9aa3a2'); R(tx + 81, ty + 189, 20, 24, '#7f8a89');
+  R(tx + 84, ty + 193, 14, 9, 'rgba(220,235,238,.45)');
+  R(tx + 84, ty + 205, 14, 2, '#5d6665'); R(tx + 84, ty + 209, 14, 2, '#5d6665');
+  R(tx + 118, ty + 196, 44, 20, '#4d5457'); R(tx + 121, ty + 199, 38, 14, '#2f3538');
+  for (let i = 0; i < 4; i++) R(tx + 124 + i * 9, ty + 199, 2, 14, 'rgba(190,196,196,.45)');
+  R(tx + 112, ty + 214, 56, 5, '#cec2a8');
+  R(tx + 176, ty + 12, 100, 6, '#cec2a8'); R(tx + 176, ty + 18, 100, 4, 'rgba(24,28,44,.30)');
+  R(tx + 190, ty + 20, 72, 8, '#8b6b4f'); R(tx + 194, ty + 22, 64, 4, '#a8836b');
+  R(tx + 348, ty + 250, 22, 34, '#6f7574'); R(tx + 350, ty + 252, 18, 30, '#586060');
+  R(tx + 352, ty + 248, 14, 4, '#8f9694');
+  R(tx + 404, ty + 206, 8, 26, '#6f7574'); R(tx + 396, ty + 200, 24, 7, '#8f9694');
+  R(tx + 400, ty + 202, 16, 4, '#ffe9b0');
+  R(tx + 420, ty + 232, 8, 66, '#8d8674'); R(tx + 420, ty + 258, 12, 7, '#767060');
+  R(tx + 316, ty + 232, 74, 10, '#6a6456'); R(tx + 318, ty + 234, 70, 6, '#8a8376');
+  R(tx + 60, ty + 296, 40, 6, '#5a6062'); R(tx + 62, ty + 298, 36, 3, 'rgba(20,24,26,.6)');
+  R(tx + 232, ty - 60, 30, 18, '#cfc6ad'); R(tx + 235, ty - 57, 24, 12, '#b9ae92');
+  R(tx + 240, ty - 53, 14, 4, '#6d6450');
   window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10 }];
   // a kiosk beside the tower, open and lit
   const kx = 596, ky = 1690;
