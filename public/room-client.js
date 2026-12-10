@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-20';
+  const BUILD = '2026-12-13-21';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -66,13 +66,31 @@
     }
     return false;
   }
+  // Where a person can actually stand inside a room: the room rect minus the drawn walls, minus his own
+  // radius. Clamping to the room rect alone leaves him standing in the wall band, drawn over the top of
+  // the room, which is what the playtester saw.
+  function roomInner(sc) {
+    if (sc && sc._inner) return sc._inner;
+    let x0 = 8, y0 = 8, x1 = (sc ? sc.w : 0) - 8, y1 = (sc ? sc.h : 0) - 8;
+    for (const w of wallsAll()) {
+      const rx = w[0] + w[2], by = w[1] + w[3];
+      if (w[0] <= 6 && rx + R > x0) x0 = rx + R;
+      if (rx >= sc.w - 6 && w[0] - R < x1) x1 = w[0] - R;
+      if (w[1] <= 6 && by + R > y0) y0 = by + R;
+      if (by >= sc.h - 6 && w[1] - R < y1) y1 = w[1] - R;
+    }
+    if (x1 < x0) { x0 = 8; x1 = sc.w - 8; }
+    if (y1 < y0) { y0 = 8; y1 = sc.h - 8; }
+    if (sc) sc._inner = { x0, y0, x1, y1 };
+    return sc._inner;
+  }
   // A position inside a wall is not a position: if every candidate move is refused the player is
   // trapped for good, which is how a man ends up reloading the page inside the bakery. So when the
   // resolved spot still collides, step outwards until something is free.
   function freeNear(px, py, maxR) {
     if (!hits(px, py)) return { x: px, y: py };
     const sc0 = activeScene();
-    const bx = sc0.kind === 'city' ? B : { x0: 8, y0: 8, x1: sc0.w - 8, y1: sc0.h - 8 };
+    const bx = sc0.kind === 'city' ? B : roomInner(sc0);
     for (let r = 5; r <= (maxR || 160); r += 5) {
       for (let a = 0; a < 20; a++) {
         const t = (a / 20) * Math.PI * 2;
@@ -129,7 +147,7 @@
     }
     const p = resolve(pos.x, pos.y);
     const sc0 = activeScene();
-    const bx = sc0.kind === 'city' ? B : { x0: 6, y0: 6, x1: sc0.w - 6, y1: sc0.h - 6 };
+    const bx = sc0.kind === 'city' ? B : roomInner(sc0);
     pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
     // clamping can leave him standing in the wall band; a wall is not somewhere a person stands
     if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 150); if (f) { pos.x = f.x; pos.y = f.y; } }
@@ -1374,6 +1392,19 @@
       if (r.width < 2) continue;
       if (kept.some((k) => !(r.right <= k.left || r.left >= k.right || r.bottom <= k.top || r.top >= k.bottom))) { n.el.classList.add('nopl'); continue; }
       kept.push(r);
+    }
+    // and a plate never sits under the quest chip or the action button: two things fighting for the
+    // same corner read as a smear, and the chip is the one that has to win
+    const hud = [];
+    const qc = document.querySelector('.rq'); if (qc && !qc.hidden) hud.push(qc.getBoundingClientRect());
+    if (actBtn && !actBtn.hidden) hud.push(actBtn.getBoundingClientRect());
+    if (hud.length) for (const n of near) {
+      if (n.el.classList.contains('nopl')) continue;
+      const nm = n.el.querySelector('.wnm');
+      if (!nm) continue;
+      const r = nm.getBoundingClientRect();
+      if (r.width < 2) continue;
+      if (hud.some((h) => !(r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom))) n.el.classList.add('nopl');
     }
     dodgeBubbles();
   }

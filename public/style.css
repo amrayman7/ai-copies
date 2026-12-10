@@ -305,7 +305,7 @@ body.lock .maphint{opacity:0}
 .panel input[type=password],.panel input[type=text],.panel select{width:100%}
 
 /* ---------- multiplayer room layer ---------- */
-.wlk.room .wnm.amb { transform: translateY(-6px); }
+.wlk.room .wnm.amb { transform: translate(-50%, -6px); }
 .wlk.room.me .wfig { filter: drop-shadow(0 0 0 #000); }
 .wlk.room.me .wnm.amb .nmx { color: #fff; background: #3f6b58; }
 .rbub { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, calc(-52px + var(--dy, 0px))) translateX(var(--dx, 0px)); width: max-content; max-width: 178px; padding: 6px 10px; border-radius: 10px; background: #fffdf5; color: #2a211c; font: 600 12.5px/1.4 system-ui, Tahoma, sans-serif; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.12); white-space: normal; }
@@ -324,7 +324,7 @@ body.lock .maphint{opacity:0}
 .rnote { display: block; margin-top: 12px; font-size: 11px; color: #9a8b76; }
 
 /* ---------- room: joystick, people panel, labels ---------- */
-.wlk.room .wnm.amb { transform: translateY(calc(-6px - var(--loff, 0px))); }
+.wlk.room .wnm.amb { transform: translate(-50%, calc(-6px - var(--loff, 0px))); }
 .wlk.room.hl .wfig { filter: drop-shadow(0 0 6px #ffd35c) drop-shadow(0 0 2px #ffd35c); }
 .rpad { position: fixed; left: 18px; bottom: 96px; width: 104px; height: 104px; border-radius: 50%; background: rgba(43,33,22,.22); border: 2px solid rgba(43,33,22,.28); touch-action: none; z-index: 8000; display: grid; place-items: center; }
 .rpad .rknob { width: 44px; height: 44px; border-radius: 50%; background: rgba(63,107,88,.9); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
