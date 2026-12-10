@@ -939,7 +939,9 @@ function drawScene(cv, sheet, sheet2) {
 // A room is data: its rect, its doors, the furniture in it. One renderer draws all of them and returns the
 // collision boxes and door positions it actually drew, so the physics and the art can never drift apart.
 function buildRoomScene(spec) {
-  const PAD = 44;
+  // the frame around the room has to hold a whole person: someone standing against the north wall is
+  // 96px of sprite plus his name above the wall line, and a 44px pad cut their head off
+  const PAD = 130;
   const x0 = spec.x - PAD, y0 = spec.y - PAD, W = spec.w + PAD * 2, H = spec.h + PAD * 2;
   const cv = document.createElement('canvas');
   cv.width = Math.round(W / PX); cv.height = Math.round(H / PX); cv.className = 'plan rplan';

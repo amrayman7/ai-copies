@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-22';
+  const BUILD = '2026-12-13-23';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -112,9 +112,17 @@
         moved = true;
         if (d > 0.01) { const push = R - d + 0.5; px += (dx / d) * push; py += (dy / d) * push; }
         else {
-          const left = px - w[0], right = w[0] + w[2] - px, up = py - w[1], down = w[1] + w[3] - py;
+          const sc1 = activeScene();
+          // a piece of furniture inside the room is drawn from its front edge back, so the strip above
+          // its top edge is the strip that LOOKS like the top of the sprite. Pushing him out northwards
+          // put him standing on the bread shelf. Interior boxes therefore only ever eject him sideways
+          // or down, into the room he is standing in.
+          const inner = !(w[0] <= 6 || w[1] <= 6 || w[0] + w[2] >= (sc1 ? sc1.w : 0) - 6 || w[1] + w[3] >= (sc1 ? sc1.h : 0) - 6);
+          const left = px - w[0], right = w[0] + w[2] - px, down = w[1] + w[3] - py;
+          const up = inner ? Infinity : py - w[1];
           const m = Math.min(left, right, up, down);
-          if (m === left) px = w[0] - R - 0.5;
+          if (down <= m + 2) py = w[1] + w[3] + R + 0.5;   // front of it, where he walked in from
+          else if (m === left) px = w[0] - R - 0.5;
           else if (m === right) px = w[0] + w[2] + R + 0.5;
           else if (m === up) py = w[1] - R - 0.5;
           else py = w[1] + w[3] + R + 0.5;
@@ -1381,7 +1389,14 @@
       near.push({ el: el, d: Math.hypot(p.x - pos.x, p.y - pos.y) });
     }
     near.sort((a, b) => a.d - b.d);
-    for (let i = 0; i < near.length; i++) near[i].el.classList.toggle('nopl', !(i < 2 && near[i].d < 150));
+    // hysteresis: a plate that appears at 150px and disappears at 151 flickers while he walks along the
+    // counter, and a box that flickers reads as a bug. It comes in at 150 and only leaves past 178.
+    for (let i = 0; i < near.length; i++) {
+      const el2 = near[i].el;
+      const shownNow = !el2.classList.contains('nopl');
+      const lim = shownNow ? 178 : 150;
+      el2.classList.toggle('nopl', !(i < 2 && near[i].d < lim));
+    }
     // two plates that land on each other read as one unreadable smear, so the nearer keeps the spot
     const kept = [];
     for (const n of near) {
