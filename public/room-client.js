@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-64';
+  const BUILD = '2026-12-13-65';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2481,7 +2481,14 @@
         // in the middle of a shop had nothing to press. Inside a room the furniture answers from further
         // out, so walking in shows him the room has something in it.
         const inRoomNow = activeScene().kind === 'room';
-        const lim = f.kind === 'talk' ? 132 : ((f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70) : (inRoomNow ? 175 : 95));
+        // only the things you open got a longer arm. The way out did not: giving every target the room's
+        // reach put «اطلع للمدينة» live in the middle of the bakery floor, where it is the last thing a
+        // thumb should find, and that is half of why the room read as empty.
+        const lim = f.kind === 'talk' ? 132
+          : (f.kind === 'leave' || f.kind === 'door') ? 95
+          : (f.kind === 'drawer' || f.kind === 'cupboard') ? (inRoomNow ? 175 : 95)
+          : (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70)
+          : 95;
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
