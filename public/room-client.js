@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-29';
+  const BUILD = '2026-12-13-30';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2154,7 +2154,11 @@
       if (inCity()) mergeSeats();
       for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
         // a door out of the room wins over whatever furniture happens to sit beside the doorway
-        const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : 0);
+        // a shelf or a drawer he has walked up to beats the person standing beside it: otherwise the one
+        // button offered «اتكلم» while he was facing the biscuit shelf, and the shop read as having one
+        // unit you can open and three you cannot.
+        const isBox = f.kind === 'drawer' || f.kind === 'cupboard';
+        const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
         const lim = (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? 70 : 95;
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
