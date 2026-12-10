@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-60';
+  const BUILD = '2026-12-13-61';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2045,6 +2045,21 @@
     exitBtn.textContent = 'اطلع للمدينة';
     document.body.append(exitBtn);
     exitBtn.onclick = () => { if (activeScene().kind === 'room') popScene(); };
+    // A way out that always exists. Every rescue above is a clever thing that can fail; this one is a
+    // button that is always on the screen and cannot: in a room it takes him out to the street, and on
+    // the street it puts him back at the start. If anything ever holds him again, he reloads nothing.
+    const rescue = document.createElement('button');
+    rescue.className = 'rescue'; rescue.type = 'button'; rescue.textContent = '⌂';
+    rescue.setAttribute('aria-label', 'رجعني للبداية');
+    document.body.append(rescue);
+    rescue.onclick = () => {
+      if (activeScene().kind === 'room') { popScene(); return; }
+      pos.x = SPAWN.x; pos.y = SPAWN.y; POSE.sit = null;
+      const eR = els.get('me');
+      if (eR) { place(eR, pos.x, pos.y); applyPose(eR, 'stand'); }
+      centerCam(pos.x, pos.y);
+      bubble(eR || els.get('me'), 'رجعت للبداية.', 2500);
+    };
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
       if (f.kind === 'wash') {

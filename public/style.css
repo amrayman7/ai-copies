@@ -659,3 +659,9 @@ body.pplopen .rbag { display: none !important; }
 body.zoomout .wlk.amb .wnm{font-size:11px;line-height:16px;padding:0 6px;margin-bottom:0}
 body.zoomout .wlk.amb .wnm .tag{font-size:9px;line-height:12px;padding:0 3px}
 body.zoomout .wlk.amb .wnm .nmx{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+
+/* the way out that always exists: one tap, in the corner, and it cannot fail */
+.rescue{position:fixed;left:12px;top:70px;width:44px;height:44px;border-radius:50%;border:0;
+  background:rgba(24,20,16,.72);color:#f3e7cf;font-size:20px;line-height:44px;text-align:center;
+  z-index:60;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:0}
+.rescue:active{transform:scale(.94)}
