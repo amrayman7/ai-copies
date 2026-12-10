@@ -3234,7 +3234,13 @@
       // out where it is deep, so the waterline is the ground's own waterline and not a fixed guess
       const dep = wet && window.ART_WATER_DEPTH ? window.ART_WATER_DEPTH(pos.x, pos.y) : 0;
       const cut = Math.min(0.62, 0.18 + dep * 0.62);
-      if (sp0) { sp0.style.clipPath = wet ? 'inset(0 0 ' + Math.round(cut * 100) + '% 0)' : ''; sp0.style.transform = ''; }
+      // the body the player sees is not always the old .spr: once the character system draws him, the
+      // swimmer is on .chcv, and a clip on .spr alone left the whole body above the water. Cut whichever
+      // of them is drawing him, and put both back when he is dry.
+      const cutCss = wet ? 'inset(0 0 ' + Math.round(cut * 100) + '% 0)' : '';
+      const drawn = [sp0, el.querySelector('.chcv')].filter(Boolean);
+      for (const dn of drawn) { dn.style.clipPath = cutCss; }
+      if (sp0) sp0.style.transform = '';
       let wake = el.querySelector('.wake');
       if (wet && !wake) {
         wake = document.createElement('span'); wake.className = 'wake';

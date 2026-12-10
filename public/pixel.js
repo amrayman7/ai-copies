@@ -2107,11 +2107,32 @@ function groundScene(cv, rect, kind) {
       const edge = shoreAt(y);
       R(X0, y, edge - X0, 40, '#2f6f96');
       R(edge - 620, y, 620, 40, '#3f83a8');
-      // a beach wide enough to walk about on: 860 from the waterline, with the wet sand at its edge
-      R(edge, y, 860, 40, '#e4d3a8');
-      R(edge, y, 70, 40, '#d3bf92');
+      // a beach wide enough to walk about on. Sand is not one tone: it is dark and wet where the water
+      // has just left it, dry and pale up the beach, and the change runs across the whole width instead
+      // of sitting in a stripe at the edge. Each band drifts a little with the shore, so no boundary
+      // between two tones is a ruled line.
+      const dr = Math.sin(y * 0.017) * 14 + Math.sin(y * 0.0041) * 22;
+      R(edge, y, 96, 40, '#cbb287');                       // wet, just out of the water
+      R(edge + 96, y, 84, 40, '#d9c295');
+      R(edge + 180 + dr * 0.3, y, 150, 40, '#e4d3a8');
+      R(edge + 330 + dr * 0.5, y, 270, 40, '#ecdcb5');
+      R(edge + 600 + dr * 0.7, y, 260, 40, '#f2e4c2');     // dry back beach, palest
+      // dithered joins: a short overlap of the neighbour's tone at half strength at each boundary, so
+      // no band edge reads as a ruled line across the beach
+      R(edge + 88, y, 16, 40, 'rgba(203,178,135,.45)');
+      R(edge + 172 + dr * 0.3, y, 16, 40, 'rgba(217,194,149,.45)');
+      R(edge + 322 + dr * 0.5, y, 18, 40, 'rgba(228,211,168,.45)');
+      R(edge + 592 + dr * 0.7, y, 18, 40, 'rgba(236,220,181,.45)');
+      // wind ripples: the sand is combed into shallow lines that run along the shore, so the beach has
+      // a direction in it and not only a colour
+      for (let k = 0; k < 3; k++) R(edge + 150 + k * 210 + Math.sin(y * 0.01 + k) * 30, y + 18, 130, 3, 'rgba(170,146,108,.12)');
     }
-    speck(X0 + 500, Y0, 2100, rect.h, 2600, 'rgba(255,255,255,.16)');
+    // grain, not grit: warm and pale at a low alpha in three sizes. The bright white speckle this
+    // replaces read as gravel at a player's zoom.
+    speck(X0 + 700, Y0, 1900, rect.h, 4200, 'rgba(255,250,235,.10)');
+    speck(X0 + 700, Y0, 1900, rect.h, 3200, 'rgba(140,118,86,.10)');
+    speck(X0 + 700, Y0, 1900, rect.h, 1800, 'rgba(120,100,72,.07)');
+    speck(X0 + 700, Y0, 1900, rect.h, 9000, 'rgba(150,126,92,.06)');
     // water is solid: the sea is the edge of the map and the player walks to the quay, not onto the water
     window.ART_WATER = (x, y) => y >= Y0 && y <= Y1 && x < shoreAt(y);
     // how deep: 0 at the waterline, 1 about 620 out. The shallows are the first 150 (ankle), waist is
