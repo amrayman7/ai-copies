@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-57';
+  const BUILD = '2026-12-13-58';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -346,9 +346,12 @@
           g.fillRect(px, py, 7, 1);
         }
       } else if (it.k === 'light') {
+        // the three lamps are a third of the head each, measured in the same units as X and Y. They used
+        // to be drawn 10px and 7px apart in CANVAS pixels while everything else here is world/PX, so the
+        // highlight ran three lamps' worth down the pole and read as a white slab standing on the kerb
         const idx = [0, 2, 1][Math.floor(t / 3) % 3];
         g.fillStyle = 'rgba(255,255,255,.45)';
-        g.fillRect(X, Y + idx * 10, W, 7);
+        g.fillRect(X, Y + idx * (H / 3), W, H / 3);
       } else if (it.k === 'vend') {
         const p2 = (t * 15) % (H + 8);
         g.fillStyle = 'rgba(255,255,255,.18)';
