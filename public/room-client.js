@@ -3233,7 +3233,9 @@
       // how much of him is under the water follows the depth under his feet: ankle at the edge, chest
       // out where it is deep, so the waterline is the ground's own waterline and not a fixed guess
       const dep = wet && window.ART_WATER_DEPTH ? window.ART_WATER_DEPTH(pos.x, pos.y) : 0;
-      const cut = Math.min(0.62, 0.18 + dep * 0.62);
+      // ankle at the very edge, chest at full depth: the base is low enough that the shallows still show
+      // his legs, and the cap keeps head, shoulders and chest above the line at any depth
+      const cut = Math.min(0.45, 0.12 + dep * 0.5);
       // the body the player sees is not always the old .spr: once the character system draws him, the
       // swimmer is on .chcv, and a clip on .spr alone left the whole body above the water. Cut whichever
       // of them is drawing him, and put both back when he is dry.
@@ -3249,7 +3251,13 @@
       }
       if (wake) {
         wake.hidden = !wet;
-        if (wet) { const k = 1 + 0.1 * Math.sin(performance.now() / 200); wake.style.transform = 'scale(' + k.toFixed(3) + ')'; }
+        if (wet) {
+          const k = 1 + 0.1 * Math.sin(performance.now() / 200);
+          // the ring is his waterline, not his feet: once he is cut off at the chest the ripple has to
+          // rise with the cut, or it reads as a ring floating below a man who is not in it
+          wake.style.bottom = Math.round(cut * 92 - 8) + 'px';
+          wake.style.transform = 'scale(' + k.toFixed(3) + ')';
+        }
       }
     }
     // one contextual button, for the nearest thing only
