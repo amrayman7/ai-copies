@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-87';
+  const BUILD = '2026-12-13-88';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -42,9 +42,11 @@
   ];
   // built on first use: pixel.js publishes the art's wall list when it draws the plan, which happens
   // after this script loads. Cached only once it is actually there.
-  let WALLS = null;
+  let WALLS = null, WALLS_KERBS = -1;
   function wallsAll() {
-    if (WALLS) return WALLS;
+    const k = platformKerbs();
+    const kn = k ? k.length : 0;
+    if (WALLS && WALLS_KERBS === kn) return WALLS;
     const A = window.ART_WALLS;
     if (!A) return PROP_WALLS;
     WALLS = [
@@ -53,8 +55,44 @@
       ...A.glass.map(([x, y1, y2]) => [x - 7, y1, 14, y2 - y1]),
       ...A.frame,
       ...PROP_WALLS,
+      ...(k || []),
     ];
+    WALLS_KERBS = kn;
     return WALLS;
+  }
+  // A platform is the one place the train can be boarded, so it has to be somewhere a walker comes to
+  // rest. Every platform was walk-through: the player crossed the 56-unit strip in half a second and
+  // stopped on the far side of it - at the south station he ended up 130 units past the platform, with
+  // the sign still counting the train down at him and no button, because the boarding zone is measured
+  // from the platform he was no longer standing on. A kerb along the platform's deck side ends the walk
+  // on the platform itself. It goes on whichever edge of the platform faces the viaduct, read from the
+  // ring the railway publishes, so a station added on a new leg gets its kerb without being named here.
+  let KERBS = null;
+  function platformKerbs() {
+    if (KERBS && KERBS.length) return KERBS;
+    // the published station list carries the track point only; the platform rectangle is the railway's
+    // own and comes from it, so a kerb can never be built against a guessed rectangle
+    let st = null;
+    try { st = (window.Vehicles && window.Vehicles.stations) ? window.Vehicles.stations() : null; } catch (e) { st = null; }
+    const R2 = window.ART_RING;
+    if (!st || !st.length || !R2) return null;
+    const list = [];
+    for (const s of st) {
+      const p = s && s.platform;
+      if (!p || !p.w || !p.h) continue;
+      // the deck is on the station's own side of the ring: north on the north leg, and so on. Read from
+      // the leg the railway names, not from the ring's rectangle, so a station out on a margin - past the
+      // corner of the ring the plan draws - still gets its kerb on the viaduct side and not on the side
+      // the player walks in from.
+      const K = 10, over = 26, leg = s.leg;
+      if (leg === 'north') list.push([p.x - over, p.y - K, p.w + over * 2, K]);
+      else if (leg === 'south') list.push([p.x - over, p.y + p.h, p.w + over * 2, K]);
+      else if (leg === 'west') list.push([p.x - K, p.y - over, K, p.h + over * 2]);
+      else if (leg === 'east') list.push([p.x + p.w, p.y - over, K, p.h + over * 2]);
+    }
+    if (!list.length) return null;          // the railway is not up yet: try again next frame
+    KERBS = list;
+    return KERBS;
   }
   // The walk bounds are the plan's own. pixel.js publishes them the moment its script loads, before the
   // first frame can move anyone, so there is no window to cover with a second copy of the numbers. The
@@ -2573,6 +2611,34 @@
     }
   }
 
+  // ---- a deploy must not throw the player out of the game ------------------------------------------
+  // The room reloads an open tab when the server's build string moves, so that nobody plays stale code.
+  // That reload used to land him at the street start - mid-ride, mid-swim, or three thousand units from
+  // where he was standing - with no word and nothing to undo: a push was an eviction. The place he stood
+  // and the room he was in are kept for the length of the reload and put back once he is in the city
+  // again. The record expires on its own, so a tab reopened an hour later still starts at the street.
+  const RESUME_KEY = 'room-resume';
+  function saveResume() {
+    try {
+      const stack = STACK.slice(1).map((sc) => (sc && sc.kind === 'room' ? { bid: sc.bid, rid: sc.rid } : null)).filter(Boolean);
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ t: Date.now(), x: pos.x, y: pos.y, stack }));
+    } catch (e) {}
+  }
+  function restoreResume(tries) {
+    let r = null;
+    try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); } catch (e) { r = null; }
+    if (!r) return;
+    if (!r.t || Date.now() - r.t > 180000) { try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {} return; }
+    // the city is not built yet on the first pass: come back for it rather than dropping the place
+    if (!document.querySelector('.world')) { if (tries > 0) setTimeout(() => restoreResume(tries - 1), 300); return; }
+    try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {}
+    if (STACK.length > 1) return;
+    for (const s of (r.stack || [])) { try { pushRoom(s.bid, s.rid, { x: r.x, y: r.y }); } catch (e) {} }
+    pos.x = r.x; pos.y = r.y;
+    const e = els.get('me');
+    if (e) { place(e, pos.x, pos.y); try { applyPose(e, 'stand'); } catch (e2) {} }
+    centerCam(pos.x, pos.y);
+  }
   function begin(id, name, job) {
     if (joined) return;
     joined = true;
@@ -2586,6 +2652,8 @@
     if (meFig) meFig.style.filter = 'saturate(1.3) brightness(1.08)';
     try { follow = 'me'; userMoved = true; } catch (e) {}
     bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
+    // a deploy reloads every open tab; it must not also throw the player out of the game
+    restoreResume(6);
     // a reload must not lose the errand he is in the middle of: the chip comes back with the page
     try { drawQuestChip(); } catch (e) {}
     // the street is the thing that has to be impressive, not the person: at 1.5 the frame held three
@@ -3452,7 +3520,7 @@
       // a tab left open across a deploy runs old code and always looks choppy: pull it forward once
       if (d.v && d.v !== BUILD) {
         const last = +(sessionStorage.getItem('room-build-reload') || 0);
-        if (Date.now() - last > 60000) { sessionStorage.setItem('room-build-reload', String(Date.now())); location.reload(); }
+        if (Date.now() - last > 60000) { saveResume(); sessionStorage.setItem('room-build-reload', String(Date.now())); location.reload(); }
         return;
       }
       const seen = new Set();

@@ -222,7 +222,7 @@
     if (el && el !== LAYER) {
       LAYER = el;
       for (const v of VEH.values()) if (v.el && v.el.parentNode !== LAYER) LAYER.append(v.el);
-      for (const t of TR.els) if (t && t.parentNode !== LAYER) LAYER.append(t);
+      for (const T of TRAINS) for (const t of T.els) if (t && t.parentNode !== LAYER) LAYER.append(t);
       if (TRACK_EL && TRACK_EL.parentNode !== LAYER) LAYER.append(TRACK_EL);
       if (PATHS_EL && PATHS_EL.parentNode !== LAYER) LAYER.append(PATHS_EL);
     }
@@ -376,14 +376,22 @@
   function showPlayer(on) {
     const el = CITY && CITY.playerEl ? CITY.playerEl() : null;
     if (!el) return;
+    // What is hidden is the figure, not the element. Hiding the whole element also hid every word the
+    // train says to him - «المحطة الجاية» was being written into a display:none box for the whole ride,
+    // which is why the bubble never seemed to change: it was never on the screen at all. The element
+    // stays, the figure goes, and the line rides above the carriage where he is sitting.
+    const fig = el.querySelector('.wfig') || el;
     // important, because the room's own draw sets this element's style every frame and a plain value is
     // overwritten on the next one: that is how he was still standing in the doorway after boarding
     if (on) {
+      fig.style.removeProperty('display');
+      fig.style.removeProperty('opacity');
       el.style.removeProperty('display');
       el.style.removeProperty('opacity');
     } else {
-      el.style.setProperty('display', 'none', 'important');
-      el.style.setProperty('opacity', '0', 'important');
+      fig.style.setProperty('display', 'none', 'important');
+      el.style.removeProperty('display');
+      el.style.removeProperty('opacity');
     }
   }
 
@@ -532,10 +540,26 @@
   const TR = {
     get w() { return deckW() - 8; }, len: 156, gap: 10, cars: 5,
     speed: 180, dwell: 4500,
-    lane: 0, s: 0, sched: null, riding: false, els: [],
-    off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, wasDwell: null, hornFor: null, horns: 0,
+    lane: 0, s: 0, sched: null, riding: false, rideIdx: 0,
   };
-  // ---- the six stations ----------------------------------------------------------------------------
+  // Three trains, not one. The schedule is a pure function of a clock, so a second train is not a second
+  // timetable: it is the same one read a third of a lap later. Each consist keeps its own clock offset,
+  // its own hold while a player gets on or off, its own horn and its own carriages; its position, the
+  // platform it stands at, its next stop and the countdown all fall out of the shared schedule. Spacing
+  // them evenly is what the rider feels: the wait at any platform becomes a third of a lap, not a whole
+  // one, and a train pulling out is no longer the end of the line for whoever just missed it.
+  const TRAINS = [0, 1, 2].map((i) => ({ i: i, ph: null, off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, els: [], wasDwell: null, hornFor: null, horns: 0, lastHorn: null, s: 0 }));
+  function nowOf(T) { return T.freezeT != null ? T.freezeT : performance.now() - T.off; }
+  // the phase is a third of the schedule, and the schedule only exists once the corridor does, so it is
+  // filled on first use, like everything else that reads RING
+  function phases() {
+    const c = trainSchedule(LANES[TR.lane]).total;
+    for (const T of TRAINS) if (T.ph == null) T.ph = Math.round(T.i * c / TRAINS.length);
+    return TRAINS;
+  }
+  function stateOf(T) { phases(); return trainState(nowOf(T) + T.ph); }
+  const rideT = () => TRAINS[TR.rideIdx] || TRAINS[0];
+  // ---- the nine stations ---------------------------------------------------------------------------
   // A station is a point on one leg of the ring plus the platform that stands against the deck's inner
   // side there. Everything else - where the platform is, how far along either lane it sits, where a player
   // boards - is derived from those two, so a station cannot be drawn on one leg and reached from another.
@@ -559,6 +583,13 @@
     { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400 },
     { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200 },
     { id: 'st-end', name: 'محطة النهاية', leg: 'south', at: 20 },
+    // The three that put a platform out on the margins the city is going to grow into, one on each side
+    // the user named: the sea on the west leg, the sand at the north-east corner, the popular market on
+    // the south leg. Each sits at the middle of the longest run on its own side, so the ring's worst wait
+    // comes down without moving a station that already stands on a building's line.
+    { id: 'st-sea', name: 'محطة البحر', leg: 'west', at: -4280 },
+    { id: 'st-desert', name: 'محطة الصحراء', leg: 'north', at: 7440 },
+    { id: 'st-market', name: 'محطة السوق', leg: 'south', at: 4900 },
   ];
   // the platform a station stands on: a rect against the inner side of the deck, its long side along the leg
   function platformOf(st) {
@@ -612,20 +643,21 @@
   // The schedule is a pure function of a clock, so that the countdown and the train can never disagree. The
   // clock is this one, not performance.now(): while the player is getting on or off the train is held still,
   // and the clock is held with it, so nothing else shifts underneath him.
-  function clockNow() {
-    if (TR.freezeT != null) return TR.freezeT;
-    return performance.now() - TR.off;
-  }
-  function freezeTrain() {
-    if (TR.freezeT != null) return;
+  // the clock the ridden train reads, kept under its old name because the ride, the door and the camera
+  // all ask for it; each consist's own clock is nowOf(), and freezing one train leaves the other two running
+  function clockNow() { return nowOf(rideT()); }
+  function freezeTrain(T) {
+    const t = T || rideT();
+    if (t.freezeT != null) return;
     const n = performance.now();
-    TR.freezeT = n - TR.off;
-    TR.freezeStart = n;
+    t.freezeT = n - t.off;
+    t.freezeStart = n;
   }
-  function releaseTrain() {
-    if (TR.freezeT == null) return;
-    TR.off += performance.now() - TR.freezeStart;
-    TR.freezeT = null;
+  function releaseTrain(T) {
+    const t = T || rideT();
+    if (t.freezeT == null) return;
+    t.off += performance.now() - t.freezeStart;
+    t.freezeT = null;
   }
 
   // one lane's centreline: eight pieces, four straight legs and the four curves between them
@@ -837,7 +869,11 @@
     cv.style.cssText = 'display:block;width:' + TRACK_W + 'px;height:' + TRACK_H + 'px;image-rendering:pixelated';
     d.append(cv);
     d.style.transform = 'translate3d(' + TRACK_OX + 'px,' + TRACK_OY + 'px,0)';
-    d.style.zIndex = '1';
+    // the viaduct is a raised line, so its deck and its shadow have to draw over the road and over the
+    // traffic, and under the carriages that run on it: cars sit at 4000+, carriages at 4200+, so the
+    // track sits between them. A player standing on the road used to watch the traffic drive over the
+    // rails, which contradicts the one thing the user asked for: a train line up high.
+    d.style.zIndex = '4100';
     stage().append(d);
     TRACK_EL = d;
     pathsEl();
@@ -881,6 +917,19 @@
     return { s: 0, x: q0.x, y: q0.y, ang: q0.ang, dwell: false, station: null, next: sc.stops[0] ? sc.stops[0].st : null, lane: ln };
   }
 
+  // the wait at a platform with three trains running: the soonest of the three, and 0 while one stands there
+  function soonest(st) {
+    phases();
+    let best = 1e9;
+    for (const T of TRAINS) {
+      const s = stateOf(T);
+      if (s.dwell && s.station && s.station.id === st.id) return 0;
+      const w = secondsUntil(nowOf(T) + T.ph, st);
+      if (w < best) best = w;
+    }
+    return best === 1e9 ? 0 : best;
+  }
+
   // how long until a train stands at this platform, in seconds
   function secondsUntil(now, st) {
     const ln = LANES[TR.lane];
@@ -906,18 +955,18 @@
     return { x: st.x - sn * (TR.w / 2 - 6) - c * 15, y: st.y + c * (TR.w / 2 - 6) - sn * 15 };
   }
 
-  function trainCarEl(i) {
-    if (TR.els[i] && TR.els[i].isConnected) return TR.els[i];
+  function trainCarEl(T, i) {
+    if (T.els[i] && T.els[i].isConnected) return T.els[i];
     const d = document.createElement('div');
     d.className = 'rvh rvtrain';
-    d.setAttribute('data-rvh', 'train-' + i);
+    d.setAttribute('data-rvh', 'train-' + T.i + '-' + i);
     const cv = document.createElement('canvas');
     cv.className = 'rvcv';
     cv.width = 8; cv.height = 26;
     cv.style.cssText = 'display:block;width:' + (8 * ART) + 'px;height:' + (26 * ART) + 'px;image-rendering:pixelated';
     d.append(cv);
     stage().append(d);
-    TR.els[i] = d;
+    T.els[i] = d;
     return d;
   }
 
@@ -971,7 +1020,7 @@
   // A two-tone horn, made here rather than asked of the sound layer: it has to sound before the train
   // moves and again as it comes into a platform, and neither of those is a queue it can wait behind.
   let AC = null;
-  function horn(long) {
+  function horn(who, long) {
     try {
       if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
       if (AC.state === 'suspended') AC.resume();
@@ -982,8 +1031,9 @@
       out.gain.setValueAtTime(0.13, t0 + dur - 0.14);
       out.gain.linearRampToValueAtTime(0.0001, t0 + dur);
       out.connect(AC.destination);
-      TR.horns = (TR.horns || 0) + 1;
-      TR.lastHorn = long ? 'long' : 'short';
+      const T = who || rideT();
+      T.horns = (T.horns || 0) + 1;
+      T.lastHorn = long ? 'long' : 'short';
       for (const f of [311, 370, 466]) {
         const o = AC.createOscillator();
         o.type = 'sawtooth';
@@ -1004,18 +1054,24 @@
     return (((sOf(st.lane, st.next) - st.s) * st.lane.dir) % len + len) % len;
   }
 
-  function placeTrain(now) {
-    const st = trainState(now);
+  function placeTrain(T) {
+    const st = stateOf(T);
+    const lit = !!(TR.riding && TR.rideIdx === T.i);
     // the horn: a short blast as it starts away from a platform, a longer one as it comes in, never on a
-    // timer and never twice for the same stop
-    if (TR.wasDwell === true && !st.dwell) horn(false);
-    if (st.dwell) TR.hornFor = null;
-    else if (st.next && TR.hornFor !== st.next.id && toNextStop(st) < 340) { TR.hornFor = st.next.id; horn(true); }
-    TR.wasDwell = !!st.dwell;
-    TR.s = st.s;
-    trackEl();
+    // timer and never twice for the same stop, and one horn per train
+    if (T.wasDwell === true && !st.dwell) horn(T, false);
+    if (st.dwell) T.hornFor = null;
+    else if (st.next && T.hornFor !== st.next.id && toNextStop(st) < 340) { T.hornFor = st.next.id; horn(T, true); }
+    // every stop, the rider is told which station comes next. It used to be said once, at boarding, and
+    // never again: the bubble still read «المحطة الجاية: الحدائق» two stations later.
+    if (lit && st.dwell && st.station && T.said !== st.station.id) {
+      T.said = st.station.id;
+      if (st.next) say('المحطة الجاية: ' + st.next.name, 3200);
+    }
+    T.wasDwell = !!st.dwell;
+    T.s = st.s;
     for (let i = 0; i < TR.cars; i++) {
-      const d = trainCarEl(i);
+      const d = trainCarEl(T, i);
       const p = posOf(st.lane, st.s - st.lane.dir * i * (TR.len + TR.gap));
       const y = p.y;
       // The carriage is drawn for one view: nose up, flank on its left. Rotating it keeps the flank toward
@@ -1027,61 +1083,110 @@
       d.style.zIndex = String(Math.round(y + 60) + 4200);
       const cv = d.firstChild;
       // the windows light up while he is aboard, and go out when he steps off
-      if (cv.__lit !== TR.riding) {
+      if (cv.__lit !== lit) {
         const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
         g.clearRect(0, 0, cv.width, cv.height);
-        g.drawImage(trainSprite(TR.riding), 0, 0);
-        cv.__lit = TR.riding;
+        g.drawImage(trainSprite(lit), 0, 0);
+        cv.__lit = lit;
       }
     }
     return st;
   }
 
+  // The button used to exist only while the train was physically standing at the platform: four and a
+  // half seconds, and a player who looked away missed the stop and waited a whole lap for the next one.
+  // The window is that dwell widened by GRACE at both ends, so the platform answers from the moment the
+  // train is visibly there until a moment after it pulls out - no timing skill required.
+  const GRACE = 2600;
+  function stationWithin(T, graceMs) {
+    phases();
+    const ln = LANES[TR.lane], sc = trainSchedule(ln);
+    const k = ((nowOf(T) + T.ph) % sc.total + sc.total) % sc.total;
+    for (const g of sc.segs) {
+      if (!g.dwell) continue;
+      if (k < g.t0 - graceMs || k > g.t0 + g.dur + graceMs) continue;
+      const st = sc.stops[g.idx] ? sc.stops[g.idx].st : null;
+      if (!st) continue;
+      const nx = sc.stops[(g.idx + 1) % sc.stops.length];
+      return { station: st, next: nx ? nx.st : null };
+    }
+    return null;
+  }
+
+  // Which of the three is at the platform he is on. With one train the answer was "the train";
+  // now it is whichever consist is standing there or about to, and the nearest one if two ever are.
+  let NEAR_AT = null;
+  function boardable(x, y) {
+    phases();
+    let best = null;
+    for (const T of TRAINS) {
+      const st = stateOf(T);
+      const here = (st.dwell && st.station) ? { station: st.station, next: st.next } : stationWithin(T, GRACE);
+      if (!here) continue;
+      // the train is at a station, so the platform there is where he gets on. It is a rectangle
+      // against the deck on whichever leg that station stands on, and he has to be on it.
+      const pl = platformOf(here.station);
+      // one radius, not two: the platform sign calls the train out from 40 units (platformHint), so the
+      // button has to answer from 40 as well. At 26 there was a 14-unit ring where the game told the
+      // player the train was coming and boarding could never be offered - the playtester stood in it.
+      const pad = 40;
+      if (x < pl.x - pad || x > pl.x + pl.w + pad || y < pl.y - pad || y > pl.y + pl.h + pad) continue;
+      const d = Math.hypot(x - (pl.x + pl.w / 2), y - (pl.y + pl.h / 2));
+      if (!best || d < best.d) best = { T: T, st: st, here: here, d: d };
+    }
+    return best;
+  }
+
   function trainNear(x, y) {
-    const st = trainState(clockNow());
+    NEAR_AT = { x: x, y: y };
     if (TR.riding) {
+      const T = rideT();
+      const st = stateOf(T);
       if (st.dwell && st.station) return { id: 'train', action: 'alight', label: 'انزل', kind: 'vehicle', station: st.station, d: 0 };
+      const w = stationWithin(T, GRACE);
+      if (w) return { id: 'train', action: 'alight', label: 'انزل', kind: 'vehicle', station: w.station, d: 0 };
       return null;
     }
-    if (!st.dwell || !st.station) return null;
-    // the train is standing at a station, so the platform there is where he gets on. It is a rectangle
-    // against the deck on whichever leg that station stands on, and he has to be on it.
-    const pl = platformOf(st.station);
-    const pad = 26;
-    if (x < pl.x - pad || x > pl.x + pl.w + pad || y < pl.y - pad || y > pl.y + pl.h + pad) return null;
-    const d = Math.hypot(x - (pl.x + pl.w / 2), y - (pl.y + pl.h / 2));
-    return { id: 'train', action: 'board', label: 'اركب', kind: 'vehicle', station: st.station, d: Math.round(d) };
+    const b = boardable(x, y);
+    if (!b) return null;
+    return { id: 'train', action: 'board', label: 'اركب', kind: 'vehicle', station: b.here.station, d: Math.round(b.d), train: b.T.i };
   }
 
   function trainAct() {
-    const st = trainState(clockNow());
     if (TR.riding) {
+      const T = rideT();
+      const st = stateOf(T);
+      const stn = (st.dwell && st.station) ? st.station : ((stationWithin(T, GRACE) || {}).station || STATIONS[2]);
       TR.riding = false;
       // he steps off onto the platform beside the door, and everything he was is put back: drawn again,
       // standing on his own feet, free to act. Nothing of his state was touched while he rode.
-      const pl = platformOf(st.station || STATIONS[2]);
+      const pl = platformOf(stn);
       const spot = { x: Math.round(pl.x + pl.w / 2), y: Math.round(pl.y + pl.h / 2) };
       showPlayer(true);
       if (CITY && CITY.sfxAt) CITY.sfxAt('step', spot.x, spot.y, { volume: 0.18 });
-      say('نزلت في ' + (st.station ? st.station.name : 'المحطة') + '.', 3400);
-      freezeTrain();
-      TR.holdUntil = Date.now() + 700;                 // he is off before it pulls out
+      say('نزلت في ' + stn.name + '.', 3400);
+      freezeTrain(T);
+      T.holdUntil = Date.now() + 700;                  // he is off before it pulls out
       return spot;
     }
-    if (!st.dwell || !st.station) return null;
+    const b = NEAR_AT ? boardable(NEAR_AT.x, NEAR_AT.y) : null;
+    if (!b) return null;
+    const st = b.st, stn = b.here.station, nx = b.here.next;
     TR.riding = true;
+    TR.rideIdx = b.T.i;
+    b.T.said = stn.id;                                  // the station he boarded at is not "next"
     showPlayer(false);                                   // he is inside the train now, not in its doorway
     // the end of the line is the one station that says so: it is where a journey on this line finishes
-    if (st.station.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
-    else say(st.next ? ('ركبت القطر. المحطة الجاية: ' + st.next.name) : 'ركبت القطر.', 4200);
-    freezeTrain();
-    TR.holdUntil = Date.now() + 1400;                   // he is aboard before it moves
+    if (stn.id === 'st-end') say('دي آخر محطة. انزل هنا.', 4200);
+    else say(nx ? ('ركبت القطر. المحطة الجاية: ' + nx.name) : 'ركبت القطر.', 4200);
+    freezeTrain(b.T);
+    b.T.holdUntil = Date.now() + 1400;                  // he is aboard before it moves
     const q = doorPos(st);
     return { x: Math.round(q.x), y: Math.round(q.y) };
   }
 
   function stepRide() {
-    const st = trainState(clockNow());
+    const st = stateOf(rideT());
     const q = doorPos(st);
     return { x: Math.round(q.x), y: Math.round(q.y) };
   }
@@ -1100,11 +1205,20 @@
       if (d < nd) { nd = d; here = s; }
     }
     if (!here) return;
-    const st = trainState(now);
-    if (st.dwell && st.station && st.station.id === here.id) return;   // it is standing here: nothing to say
-    if (now - HINT < 11000) return;
+    // with three trains the wait is the soonest of the three, and if one is standing here there is nothing
+    // to say at all
+    phases();
+    let wait = 1e9;
+    for (const T of TRAINS) {
+      const st = stateOf(T);
+      if (st.dwell && st.station && st.station.id === here.id) return;   // it is standing here
+      const w = secondsUntil(nowOf(T) + T.ph, here);
+      if (w < wait) wait = w;
+    }
+    // once a second, one second at a time: the countdown used to be re-said every eleven seconds, so the
+    // number moved in eleven-second steps and read as broken
+    if (now - HINT < 1000) return;
     HINT = now;
-    const wait = secondsUntil(now, here);
     say(wait <= 5 ? 'القطر قرّب، استنى.' : ('القطر جاي بعد ' + Math.round(wait) + ' ثانية.'), 2600);
   }
 
@@ -1114,7 +1228,7 @@
     if (on === SHOWN) return;
     SHOWN = on;
     for (const v of VEH.values()) if (v.el) v.el.style.visibility = on ? '' : 'hidden';
-    for (const d of TR.els) if (d) d.style.visibility = on ? '' : 'hidden';
+    for (const T of TRAINS) for (const d of T.els) if (d) d.style.visibility = on ? '' : 'hidden';
     if (TRACK_EL) TRACK_EL.style.visibility = on ? '' : 'hidden';
   }
 
@@ -1127,8 +1241,17 @@
     if (!inCity) return null;
     if (TRAIN_ON) {
       // the hold is measured on the wall clock, not the train's own: the train's clock is the frozen one
-      if (TR.freezeT != null && Date.now() >= TR.holdUntil) releaseTrain();
-      placeTrain(now);
+      for (const T of TRAINS) {
+        if (T.freezeT != null && Date.now() >= T.holdUntil) releaseTrain(T);
+        placeTrain(T);
+      }
+      trackEl();
+      // The deck has to draw over the road and over the traffic, and under the carriages that run on it.
+      // A fixed number cannot do that: the cars and the carriages are both sorted by their own y (cars at
+      // y+4030, carriages at y+4260), so the only place "between them" is a number that moves with the
+      // ground he is standing on. Tied to his y it is over the cars he can see and under the train he can
+      // see, which is the picture the user asked for: a train line up high.
+      if (TRACK_EL) TRACK_EL.style.zIndex = String(Math.round((p && p.y != null ? p.y : 0)) + 4150);
     }
     if (TRAIN_ON && TR.riding) return stepRide();
     if (TRAIN_ON) platformHint(now, p);
@@ -1156,27 +1279,30 @@
     const out = [];
     for (const v of VEH.values()) out.push({ id: v.spec.id, kind: v.spec.kind, x: Math.round(v.x), y: Math.round(v.y), angle: +v.ang.toFixed(3), speed: Math.round(v.speed), driving: DRIVE === v.spec.id });
     if (TRAIN_ON) {
-      const st = trainState(clockNow());
-      out.push({ id: 'train', kind: 'train', x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3), speed: st.dwell ? 0 : TR.speed, at: st.station ? st.station.name : null, riding: TR.riding });
+      for (const T of TRAINS) {
+        const st = stateOf(T);
+        out.push({ id: T.i === 0 ? 'train' : 'train' + (T.i + 1), kind: 'train', x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3), speed: st.dwell ? 0 : TR.speed, at: st.station ? st.station.name : null, riding: TR.riding && TR.rideIdx === T.i });
+      }
     }
     return out;
   }
 
   function train() {
-    const st = trainState(clockNow());
+    const T0 = rideT();
+    const st = stateOf(T0);
     const p = lanePath(st.lane);
     return {
       lane: st.lane.id, dir: st.lane.dir, s: Math.round(st.s), ring: Math.round(p.len),
       x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3),
       at: st.station ? st.station.name : null, atId: st.station ? st.station.id : null,
       stopS: st.station ? Math.round(sOf(st.lane, st.station)) : null,
-      dwell: st.dwell, held: TR.freezeT != null, next: st.next ? st.next.name : null,
-      horns: TR.horns || 0, lastHorn: TR.lastHorn || null, lit: !!TR.riding,
-      riding: TR.riding,
+      dwell: st.dwell, held: T0.freezeT != null, next: st.next ? st.next.name : null,
+      horns: T0.horns || 0, lastHorn: T0.lastHorn || null, lit: !!TR.riding,
+      riding: TR.riding, train: T0.i,
       // what the platform sign counts down to, per station, so a test can hold it against the real arrival
       stations: trainStops().map((s) => {
         const c = stationCentre(s);
-        return { id: s.id, name: s.name, leg: s.leg, at: s.at, x: c.x, y: c.y, platform: platformOf(s), path: s.path, s: Math.round(sOf(st.lane, s)), until: Math.round(secondsUntil(clockNow(), s)) };
+        return { id: s.id, name: s.name, leg: s.leg, at: s.at, x: c.x, y: c.y, platform: platformOf(s), path: s.path, s: Math.round(sOf(st.lane, s)), until: Math.round(soonest(s)) };
       }),
     };
   }
@@ -1202,10 +1328,24 @@
     train: train,
     driving: function () { return DRIVE ? DRIVE : null; },
     riding: function () { return !!TR.riding; },
+    // every consist, not just the one being ridden: a test holds all three against the same schedule
+    trains: function () {
+      phases();
+      return TRAINS.map((T) => {
+        const st = stateOf(T);
+        return { i: T.i, phase: Math.round(T.ph), s: Math.round(st.s), x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3),
+          at: st.station ? st.station.name : null, atId: st.station ? st.station.id : null, dwell: st.dwell,
+          held: T.freezeT != null, riding: TR.riding && TR.rideIdx === T.i, next: st.next ? st.next.name : null, horns: T.horns || 0 };
+      });
+    },
+    // the wait a rider faces at a platform, per station, with every train running
+    waits: function () {
+      return trainStops().map((s) => ({ id: s.id, name: s.name, wait: Math.round(soonest(s)) }));
+    },
     // what a test or a sign wants to read: where everything is and what state it is in
     state: function () {
       const el = CITY && CITY.playerEl ? CITY.playerEl() : null;
-      return { driving: DRIVE, riding: TR.riding, shown: SHOWN, dbg: DBG, vehicles: list(), train: train(),
+      return { driving: DRIVE, riding: TR.riding, shown: SHOWN, dbg: DBG, vehicles: list(), train: train(), trains: window.Vehicles.trains(),
         playerHidden: !!(el && el.style && el.style.getPropertyValue('display') === 'none') };
     },
     // one lane's centreline: where it is, which way it faces, and how long it is. A read, not a state:
