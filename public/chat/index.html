@@ -397,7 +397,7 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
 
   function reply(prompt) {
     // the model continues text; a newline before the prompt starts a fresh sentence
-    const seedText = '\n' + prompt;
+    let seedText = '\n' + prompt;
     const holder = addRow('bot', '', { typing: true });
     const dots = document.createElement('span');
     dots.className = 'dots';
@@ -413,8 +413,10 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
       try {
         chunk = ENGINE.generate(seedText, 1, { temperature: 0.85, topK: 40 });
       } catch (e) { finish(true); return; }
-      // ENGINE.generate returns prompt+char; keep only the new character
-      const ch = chunk.slice(seedText.length);
+      // ENGINE.generate returns the new text only, not the prompt with it, and the seed has to grow by
+      // that character or every character is sampled from the same context and the reply is noise.
+      const ch = chunk;
+      seedText += ch;
       if (!started && ch.trim() !== '') { started = true; holder.bubble.textContent = ''; }
       shown += ch;
       if (started) holder.bubble.textContent = shown;
