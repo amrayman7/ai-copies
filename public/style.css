@@ -491,6 +491,9 @@ body.typing .rpplbtn, body.typing .rfull, body.typing .ract { opacity: 0; pointe
   border-radius: 12px; background: #f7f2e8; color: #3f6b58; font: 700 13px system-ui, Tahoma, sans-serif; text-align: right; }
 .rqa button:active { background: #ece3d2; }
 
+/* the roster owns the corner while it is open: the bag icon used to sit on top of «عرض الكل» */
+body.pplopen .rbag { display: none !important; }
+
 /* drawers, cupboards and what you carry */
 .rbag { position: fixed; z-index: 8600; width: 52px; height: 52px; border-radius: 50%; cursor: pointer;
   top: calc(130px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); left: auto;

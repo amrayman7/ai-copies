@@ -97,6 +97,13 @@ class Room {
   async join({ name, job, x, y }) {
     const n = cleanName(name);
     if (!n) return { ok: false, reason: 'name' };
+    // one row per person: a reload or a reopened tab must not leave a twin behind in the roster
+    try {
+      const low = n.toLowerCase();
+      for (const old of await this.store.list()) {
+        if (String(old.name || '').toLowerCase() === low) await this.store.del(old.id);
+      }
+    } catch (e) {}
     const id = require('node:crypto').randomBytes(8).toString('hex');
     const p = { id, name: n, job: JOBS.includes(job) ? job : JOBS[0], x: Number(x) || 1050, y: Number(y) || 620, text: '', textAt: 0, seen: this.now() };
     await this.store.insert(p);

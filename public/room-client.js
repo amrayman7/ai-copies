@@ -4,7 +4,7 @@
 (function () {
   const SPAWN = { x: 900, y: 640 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12b';
+  const BUILD = '2026-12-12c';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -89,8 +89,21 @@
     const n = Math.max(1, Math.ceil(d / 6));
     for (let i = 0; i < n; i++) {
       const tx = pos.x + (nx - pos.x) / n, ty = pos.y + (ny - pos.y) / n;
+      const ox = pos.x, oy = pos.y;
       if (!hits(tx, pos.y)) pos.x = tx;
       if (!hits(pos.x, ty)) pos.y = ty;
+      // wedged into a corner where both axes are blocked: feel along the wall for any way out
+      if (pos.x === ox && pos.y === oy && d > 0) {
+        let bx = 0, by = 0, bd = 1e9;
+        for (let a = 0; a < 8; a++) {
+          const ang = (a * Math.PI) / 4;
+          const px2 = pos.x + Math.cos(ang) * 5, py2 = pos.y + Math.sin(ang) * 5;
+          if (hits(px2, py2)) continue;
+          const dd = Math.hypot(nx - px2, ny - py2);
+          if (dd < bd) { bd = dd; bx = px2; by = py2; }
+        }
+        if (bd < 1e9) { pos.x = bx; pos.y = by; }
+      }
     }
     const p = resolve(pos.x, pos.y);
     const sc0 = activeScene();
@@ -382,6 +395,7 @@
   }
   function openBag() {
     closeContainer();
+    if (UI.pplShut) UI.pplShut();
     cntEl = document.createElement('div');
     cntEl.className = 'rcnt';
     const names = Object.keys(INV).filter((k) => INV[k] > 0);
@@ -1278,8 +1292,9 @@
     const panel = document.createElement('div');
     panel.className = 'rppl'; panel.hidden = true;
     document.body.append(panel);
-    btn.onclick = () => { panel.hidden = !panel.hidden; paintPeople(panel); };
-    if (new URLSearchParams(location.search).get('panel')) { panel.hidden = false; setTimeout(() => paintPeople(panel), 1500); }
+    btn.onclick = () => { panel.hidden = !panel.hidden; document.body.classList.toggle('pplopen', !panel.hidden); paintPeople(panel); };
+    UI.pplShut = () => { panel.hidden = true; document.body.classList.remove('pplopen'); };
+    if (new URLSearchParams(location.search).get('panel')) { panel.hidden = false; document.body.classList.add('pplopen'); setTimeout(() => paintPeople(panel), 1500); }
   }
 
   function paintPeople(panel) {
@@ -1667,14 +1682,14 @@
     const top = document.querySelector('.top'), map = document.querySelector('.map'), wrap = document.querySelector('.wrap');
     if (!top || !map || !wrap) return;
     Object.assign(wrap.style, { padding: '0', margin: '0', height: '100dvh', maxHeight: '100dvh', display: 'block', background: '#2b2116' });
-    Object.assign(map.style, { margin: '0', borderRadius: '0', height: 'auto', minHeight: '0' });
+    Object.assign(map.style, { margin: '0', borderRadius: '0', minHeight: '0' });
     // the header is no longer a bar: the room name sits over the game, so the office reaches the top edge
     Object.assign(top.style, {
       position: 'fixed', top: '0', left: '0', right: '0', height: 'auto', minHeight: '0', maxHeight: '34px',
       background: 'transparent', border: '0', boxShadow: 'none', padding: '4px 10px', zIndex: '8400',
       pointerEvents: 'none', overflow: 'hidden', display: 'block',
     });
-    if (document.body.classList.contains('typing')) return;
+    // never zero the map out while the composer is open: a height of auto collapses the world to nothing
     map.style.height = Math.max(180, window.innerHeight) + 'px';
   }
 
