@@ -3,6 +3,7 @@
 const BASE = process.env.QBASE || 'http://127.0.0.1:3011';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mode = process.argv[2] || 'happy';
+const vp = process.env.QVP || 'desktop';
 
 const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
 const page = list.find((t) => t.type === 'page');
@@ -140,6 +141,7 @@ for (let guard = 0; guard < 14; guard++) {
     await sleep(450);
     console.log('    after take:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 180));
     console.log('    page logs:', logs.slice(-4).join(' || '));
+    { const s0 = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync('/tmp/quests-' + mode + '-mid-' + vp + '.png', Buffer.from(s0.data, 'base64')); }
   } else if (stage.k === 'carry' || stage.k === 'give') {
     const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');
     if (!t) throw new Error('person not here: ' + stage.person);
@@ -184,6 +186,6 @@ console.log('HOOKS', await ev('JSON.stringify([window.Quests.questDone("nope"), 
 console.log('CARD', await ev('(function(){const c=document.querySelector(".rqs"); if(!c) return "none"; const r=c.getBoundingClientRect(); const cs=getComputedStyle(c); return JSON.stringify({hidden:c.hidden,rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],bg:cs.backgroundColor,pos:cs.position,top:cs.top,html:c.innerHTML.slice(0,90)});})()'));
 console.log('CSS', await ev('[...document.styleSheets].map(s=>String(s.href).split("/").pop()).join(",")'));
 const shot = await send('Page.captureScreenshot', { format: 'png' });
-(await import('node:fs')).writeFileSync('/tmp/quests-' + mode + '.png', Buffer.from(shot.data, 'base64'));
+(await import('node:fs')).writeFileSync('/tmp/quests-' + mode + '-' + vp + '.png', Buffer.from(shot.data, 'base64'));
 console.log('logs:', logs.slice(-6).join(' || '));
 ws.close();

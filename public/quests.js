@@ -186,7 +186,7 @@
         p.name = nm; p.job = personJob(t.id) || p.job || '';
         p.x = t.x; p.y = t.y; p.at = now();
         atlasDirty = true;
-      } else if (t.kind === 'sit' || t.kind === 'water' || t.kind === 'print') {
+      } else if (t.kind === 'sit' || t.kind === 'water' || t.kind === 'print' || t.kind === 'board' || t.kind === 'car') {
         const sp = A.spots || (A.spots = {});
         sp[t.id] = { kind: t.kind, label: t.label || '', x: t.x, y: t.y, at: now() };
         atlasDirty = true;
@@ -442,10 +442,13 @@
       hint: () => 'محطة القطر فوق الجسر. اركب وانزل في محطة مش اللي ركبت منها.',
       on: (st, q, ev) => {
         if (ev.k !== 'act') return null;
-        if (ev.want === 'اركب') { st._on = ev.station || 'محطة'; return null; }
+        const p = W.pos() || { x: 0, y: 0 };
+        // the act button says «اركب» and «انزل» and never names the station, so the proof is the ride:
+        // he got on, the train took him somewhere far from where he got on, and he got off there
+        if (ev.want === 'اركب') { st._on = true; st._x = p.x; st._y = p.y; return null; }
         if (ev.want === 'انزل' && st._on) {
-          if (!ev.station || ev.station === st._on) return null;
-          return 'done';
+          st._on = false;
+          return (dist(p.x, p.y, st._x, st._y) > 400) ? 'done' : null;
         }
         return null;
       },
@@ -508,9 +511,10 @@
     const st = [];
     // an act, then what follows from it: a printed paper is carried back and handed over, a chair and a
     // glass of water are finished by themselves
-    if (spec.shape === 'print' || spec.shape === 'wash' || spec.shape === 'drink' || spec.shape === 'sit') {
+    if (spec.shape === 'print' || spec.shape === 'wash' || spec.shape === 'drink' || spec.shape === 'sit' || spec.shape === 'ride' || spec.shape === 'drive') {
       if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
       st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label, item: spec.item || '' });
+      if (spec.shape === 'ride' || spec.shape === 'drive') st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label });
       if (spec.dest && spec.dest.key) {
         if (spec.dest.key !== spec.src.key) st.push({ k: 'enter', bid: bidOf(spec.dest.key), scene: spec.dest.key, place: sceneName(spec.dest.key) });
         if (spec.item) {
@@ -560,6 +564,8 @@
     // in front of the printer or the cooler, the chain is not offered.
     const asker = { key: here, id: giverId, name: giverName, job: giverJob };
     for (const s of spotsFor('print', here)) cands.push({ shape: 'print', item: 'ورقة', src: s, dest: asker, weight: 3.2 });
+    for (const s of spotsFor('board', here)) cands.push({ shape: 'ride', item: '', src: s, dest: asker, weight: 1.2 });
+    for (const s of spotsFor('car', here)) cands.push({ shape: 'drive', item: '', src: s, dest: asker, weight: 1.2 });
     for (const s of spotsFor('water', here)) cands.push({ shape: 'drink', item: '', src: s, dest: asker, weight: 1.6 });
     for (const s of spotsFor('sit', here)) cands.push({ shape: 'sit', item: '', src: s, dest: asker, weight: 1.4 });
     if (S.force) for (let i = cands.length - 1; i >= 0; i--) if (cands[i].shape !== S.force) cands.splice(i, 1);
