@@ -493,6 +493,12 @@ body.typing .rlogbtn { opacity: 0; pointer-events: none; }
 .rppl { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(10px + env(safe-area-inset-right, 0px)); max-height: 58vh; }
 .ract { display: flex; align-items: center; gap: 8px; right: calc(10px + env(safe-area-inset-right, 0px)); left: auto;
   transform: none; bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
+.ract2 { bottom: calc(186px + env(safe-area-inset-bottom, 0px)); }
+.rexit { position: fixed; z-index: 8200; top: calc(64px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: #2c241c; color: #f7f1e6; font: inherit; font-size: 13px; font-weight: 700;
+  box-shadow: 0 2px 8px rgba(30,20,10,.25); }
+.rexit[hidden] { display: none !important; }
 .ract .racti { display: flex; }
 .ract .racti svg { width: 22px; height: 22px; display: block; }
 .top { padding-inline-end: 76px; }

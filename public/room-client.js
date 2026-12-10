@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-48';
+  const BUILD = '2026-12-13-49';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -394,6 +394,10 @@
     d.style.zIndex = Math.max(1, Math.round(y));
   }
   let actBtn = null, nearest = null, cupboardEl = null;
+  // one slot is not enough in a shop: the cashier sat beside the till, so the only prompt was «افتح الكاشير»
+  // and the person he was buying from could not be spoken to. A second button carries the person while the
+  // first carries the furniture, and the way out of a room is a button of its own, not furniture at the door.
+  let actBtn2 = null, talkNear = null, exitBtn = null;
   // the world draws to the edge of the glass; the controls need their own quiet ground or a tree and a
   // lamppost come up through the menu button
   (function topScrim() {
@@ -1915,6 +1919,22 @@
     actBtn = document.createElement('button');
     actBtn.className = 'ract'; actBtn.type = 'button'; actBtn.hidden = true;
     document.body.append(actBtn);
+    // the person in reach gets his own button: a shop where the only prompt is the till has no shopkeeper
+    actBtn2 = document.createElement('button');
+    actBtn2.className = 'ract ract2'; actBtn2.type = 'button'; actBtn2.hidden = true;
+    document.body.append(actBtn2);
+    actBtn2.onclick = () => {
+      const f = talkNear; if (!f || !me) return;
+      const te = document.querySelector('[data-rid="' + f.id + '"]');
+      if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
+    };
+    // the way out is in the corner of the room from the moment he walks in, not a prompt that appears
+    // only when he happens to walk back down to the doorway
+    exitBtn = document.createElement('button');
+    exitBtn.className = 'rexit'; exitBtn.type = 'button'; exitBtn.hidden = true;
+    exitBtn.textContent = 'اطلع للمدينة';
+    document.body.append(exitBtn);
+    exitBtn.onclick = () => { if (activeScene().kind === 'room') popScene(); };
     actBtn.onclick = () => {
       const f = nearest; if (!f || !me) return;
       if (f.kind === 'wash') {
@@ -2322,6 +2342,22 @@
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       nearest = best;
+      // whoever is in reach is offered beside the furniture, never behind it: the till and the shopkeeper
+      // are both at the counter, and a player buying something must be able to talk to the seller
+      talkNear = null;
+      let bd2 = 1e9;
+      for (const f of activeScene().targets()) {
+        if (f.kind !== 'talk') continue;
+        const d2 = Math.hypot(f.x - pos.x, f.y - pos.y);
+        if (d2 < 132 && d2 < bd2) { bd2 = d2; talkNear = f; }
+      }
+      if (talkNear && best && best.kind === 'talk' && best.id === talkNear.id) talkNear = null;
+      if (actBtn2) {
+        if (talkNear) {
+          if (actBtn2.hidden || actBtn2.dataset.want !== 'اتكلم') { actBtn2.hidden = false; actBtn2.dataset.want = 'اتكلم'; actBtn2.innerHTML = '<span class="racti">' + (ACT_ICON['اتكلم'] || ICON_DRAWER) + '</span><span>اتكلم</span>'; }
+        } else if (!actBtn2.hidden) actBtn2.hidden = true;
+      }
+      if (exitBtn) exitBtn.hidden = activeScene().kind !== 'room';
       let want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
       let iconKey = want;
       if (best && best.kind === 'enter' && best.name) { want = 'ادخل ' + best.name; iconKey = 'ادخل'; }
@@ -2435,6 +2471,7 @@
       // people cannot say that: it is not a mood, it is a list of names.
       const seen = new Set();
       const near = [];
+      const names = [];
       // on screen, not somewhere in the city: at 0.78 the glass is about 1080 by 500 world pixels, so
       // anything further than half of that is a person the player cannot see and would be told is beside him
       const onScreen = (x, y) => Math.abs(x - pos.x) < 560 && Math.abs(y - pos.y) < 330;
@@ -2442,6 +2479,7 @@
         if (!p.name || seen.has(p.name)) continue;
         if (!onScreen(p.x, p.y)) continue;
         seen.add(p.name);
+        names.push(p.name);
         near.push(p.name + (p.job ? ' - ' + p.job : ''));
       }
       for (const el of document.querySelectorAll('.wlk.amb[data-staff]')) {
@@ -2451,9 +2489,11 @@
         const q = readXY(el);
         if (q && !onScreen(q.x, q.y)) continue;
         seen.add(nm);
+        names.push(nm);
         near.push(nm + (tg ? ' - ' + tg : ''));
       }
       out.here = near.length ? near : ['مفيش حد قريب منك دلوقتي'];
+      out.people = names;
     }
     if (rm) {
       // only what a player can actually open: a piece of furniture with no id and no box is a picture,
@@ -2466,6 +2506,14 @@
         out.here.push(lbl + (f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
       }
       for (const p of (rm.people || [])) out.here.push(p.name + ' - ' + p.job);
+      // a shelf is the whole world of things in this room. عمرو told a player his shelf was full of chargers
+      // and headphones while the only shelf in the building held كفر، شاشة، كفر: the empty street again, one
+      // fact list later. The exact contents go to the model as a closed list, and the prompt forbids anything
+      // outside it - the same way the street hands over the people who are actually on the screen.
+      const things = [];
+      for (const f of (rm.furn || [])) for (const it of (f.items || [])) if (!things.includes(it)) things.push(it);
+      out.items = things;
+      out.people = (rm.people || []).map((p) => p.name);
     }
     const st = sqStage();
     const step = SQ.steps[st] || null;
