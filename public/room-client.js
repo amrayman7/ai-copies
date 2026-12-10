@@ -1336,6 +1336,17 @@
     }
     near.sort((a, b) => a.d - b.d);
     for (let i = 0; i < near.length; i++) near[i].el.classList.toggle('nopl', !(i < 2 && near[i].d < 150));
+    // two plates that land on each other read as one unreadable smear, so the nearer keeps the spot
+    const kept = [];
+    for (const n of near) {
+      if (n.el.classList.contains('nopl')) continue;
+      const nm = n.el.querySelector('.wnm');
+      if (!nm) continue;
+      const r = nm.getBoundingClientRect();
+      if (r.width < 2) continue;
+      if (kept.some((k) => !(r.right <= k.left || r.left >= k.right || r.bottom <= k.top || r.top >= k.bottom))) { n.el.classList.add('nopl'); continue; }
+      kept.push(r);
+    }
     dodgeBubbles();
   }
   // a line of dialogue half-covered by the action button reads as a layout bug, so the bubble steps
@@ -1347,12 +1358,22 @@
       b.style.setProperty('--dy', '0px'); b.style.setProperty('--dx', '0px');
       if (!a) continue;
       let r = b.getBoundingClientRect();
+      // a line belonging to someone off the screen is not a layout problem on this screen
+      if (r.bottom < 8 || r.top > window.innerHeight - 8) continue;
       const overlaps = !(r.right < a.left - 4 || r.left > a.right + 4 || r.bottom < a.top - 4 || r.top > a.bottom + 4);
       if (!overlaps) continue;
       const up = r.bottom - a.top + 8;
       if (r.top - up > 70) { b.style.setProperty('--dy', -Math.round(up) + 'px'); continue; }
       const left = r.right - a.left + 8;
       b.style.setProperty('--dx', -Math.round(left) + 'px');
+    }
+    // and a line that would run off the top of the glass comes back down over the speaker
+    for (const b of document.querySelectorAll('.rbub')) {
+      if (b.hidden) continue;
+      const r = b.getBoundingClientRect();
+      if (r.top >= 64 || r.bottom < 8) continue;
+      const dy = parseFloat(b.style.getPropertyValue('--dy') || '0') || 0;
+      b.style.setProperty('--dy', Math.round(dy + (64 - r.top)) + 'px');
     }
   }
 
