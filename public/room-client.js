@@ -803,7 +803,11 @@
     // a street you can walk but not speak in is a backdrop: the people on the pavement answer «اتكلم»
     // like the people indoors, from wherever they are standing this frame
     walls: () => wallsAll(),
-    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y }))),
+    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y })))
+      // the three platforms are places in the world, not a branch inside the button: anything outside the
+      // city that wants to send someone to a station, or check that he stood on one, needs them in this
+      // list with an id that does not move. The id is the station's own: st-uni, st-street, st-hosp
+      .concat((window.ART_STATIONS || []).map((st) => ({ id: st.id, kind: 'station', label: 'المحطة', name: st.name, sy: st.y, x: 2408, y: st.y + 60 }))),
     // a person on the pavement is solid: hits() reads this list, and the list is the NPC layer's own
     // bodies. A getter, not an array: a snapshot taken at boot would stay empty for ever.
     get npcs() { return window.NPC ? NPC.bodies() : []; },
@@ -2414,6 +2418,18 @@
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
       if (f.kind === 'talk') { if (talkToGiver(f.id)) return; if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'station') {
+        const tst2 = trainState(performance.now());
+        if (!TR.on && tst2.dwell && tst2.station && tst2.station.id === f.id) {
+          TR.on = true;
+          pos.x = 2484; pos.y = f.sy + 60;
+          const eS = els.get('me'); if (eS) { eS.style.opacity = '0'; place(eS, pos.x, pos.y); }
+          bubble(eS, 'ركبت القطر. المحطة الجاية: ' + ((stops().find((q) => q.y > f.sy) || {}).name || 'آخر المحطة'), 4200);
+          return;
+        }
+        bubble(els.get('me'), TR.on ? 'انت راكب القطر أصلاً.' : 'القطر مش واقف هنا دلوقتي. استنى شوية.', 3200);
+        return;
+      }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
