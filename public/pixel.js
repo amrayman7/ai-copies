@@ -1064,7 +1064,12 @@ function drawScene(cv, sheet, sheet2) {
   // lie as a door that will not open, and it is the worse half, because the player ends up standing
   // behind the street on a floor that was never meant to be a room. One band, the whole row, gaps
   // between the fronts included, so nobody slips between two shops into the back
-  AW.h.push([1326, FAR_ROW[0][0] - 6, FAR_ROW[FAR_ROW.length - 1][0] + FAR_ROW[FAR_ROW.length - 1][1] + 6]);
+  // the gap between the fourth and fifth front is the crossing's own way through to the office side, and
+  // it has to stay open: the row was drawn leaving 120..350 clear for it. Walling the whole row cut the
+  // office off from the street, which is the same crime in the other direction - a street you cannot leave
+  const FAR_GAP = [FAR_ROW[4][0] + FAR_ROW[4][1], FAR_ROW[5][0]];
+  AW.h.push([1326, FAR_ROW[0][0] - 6, FAR_GAP[0] + 6]);
+  AW.h.push([1326, FAR_GAP[1] - 6, FAR_ROW[FAR_ROW.length - 1][0] + FAR_ROW[FAR_ROW.length - 1][1] + 6]);
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
