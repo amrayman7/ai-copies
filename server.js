@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-26';
+const BUILD = '2026-12-13-27';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -183,7 +183,10 @@ function aiLine(body) {
     ' القائمة الجاية دي هي كل اللي تعرفه عن المدينة، ومفيش عندك أي معلومة تانية غيرها: ' + factsTxt +
     '. أي سؤال عن حاجة مش موجودة في القائمة، رد بـ «معرفش» أو «مش عارف» ومتقولش أي تفصيلة من دماغك. ممنوع تخترع أسعار أو مواعيد أو أدوار أو طوابق أو أماكن أو أشخاص أو خصومات.';
   const q = String((body && body.q) || '').slice(0, 200);
-  const ask = q ? ('اللاعب بيسأل: ' + q + '. رد من القائمة بس، ولو مش في القائمة قول معرفش.') : 'قول جملة واحدة.';
+  const avoid = String((body && body.avoid) || '').slice(0, 120);
+  const nth = Math.max(0, Math.min(99, parseInt(body && body.n, 10) || 0));
+  const ask = q ? ('اللاعب بيسأل: ' + q + '. رد من القائمة بس، ولو مش في القائمة قول معرفش.')
+    : ('قول جملة واحدة جديدة عن اللي حواليك.' + (avoid ? (' متقولش الجملة دي تاني: ' + avoid) : '') + (nth > 1 ? (' دي المرة رقم ' + nth + ' اللي بيتكلم معاك فيها، فقول حاجة مختلفة عن كل مرة.') : ''));
   const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: ask }] });
   const ceiling = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), AI_TIMEOUT));
   const t0 = Date.now();

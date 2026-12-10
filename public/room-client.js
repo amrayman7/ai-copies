@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-26';
+  const BUILD = '2026-12-13-27';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -184,6 +184,37 @@
     return list[n];
   }
   // turn on the spot to look at whoever is talking to them
+  // what the people on the pavement say when the model is resting; a press still has to answer
+  const STREET_SAY = {
+    'حسن': 'خد بالك من الأرض، لسه مغسولة.',
+    'منى': 'أنا رايحة الشغل، اليوم طويل.',
+    'سعيد': 'الطريق زحمة النهاردة، خد بالك.',
+    'نادية': 'بشتري حاجتي وبمشي.',
+    'عبده': 'في حاجة يا باشا؟ أنا فاضي.',
+    'سمير': 'ماشي مع المدام، مش فاضي دلوقتي.',
+    'هانم': 'إحنا مستعجلين شوية، سلام.',
+    'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.'
+  };
+  // every press of «اتكلم» is a new sentence: the model is asked for one, told what it said last time so it
+  // does not repeat itself, and the person's own scripted line covers the moment before the answer arrives
+  const saidLast = new Map(), saidCount = new Map();
+  function sayTo(id, el, fallback) {
+    const nm = el.querySelector('.nmx'), tg = el.querySelector('.tag');
+    const name = nm ? nm.textContent : '', job = tg ? tg.textContent : '';
+    const last = saidLast.get(id) || '';
+    const n = (saidCount.get(id) || 0) + 1;
+    saidCount.set(id, n);
+    const pool = (LINES[id] || []).concat([fallback, STREET_SAY[name]].filter(Boolean));
+    const fresh = pool.filter((x) => x && x !== last);
+    const quick = fresh.length ? fresh[(n - 1) % fresh.length] : (fallback || 'أهلاً بيك.');
+    bubble(el, quick, 6000);
+    saidLast.set(id, quick);
+    const body = { staff: id, sid: AI_SID, name: name, job: job, place: aiPlaceName(), facts: aiFacts(), avoid: last, n: n };
+    fetch('/api/room/ai-line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then((r) => r.json())
+      .then((d) => { if (d && d.line && d.line !== last) { bubble(el, d.line, 7000); saidLast.set(id, d.line); } })
+      .catch(() => {});
+  }
   function faceToward(el, p) {
     const q = readXY(el); if (!q || !p) return;
     const dx = p.x - q.x, dy = p.y - q.y;
@@ -634,7 +665,11 @@
   const cityClamp = window.clampCam;
   const cityScene = {
     id: 'city', kind: 'city', systems: ['quests', 'wash', 'train', 'cars', 'doors', 'live'],
-    walls: () => wallsAll(), targets: () => FURN, npcs: [],
+    // a street you can walk but not speak in is a backdrop: the people on the pavement answer «اتكلم»
+    // like the people indoors, from wherever they are standing this frame
+    walls: () => wallsAll(),
+    targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y + 40 }))),
+    npcs: [],
   };
   const STACK = [cityScene];
   const activeScene = () => STACK[STACK.length - 1];
@@ -665,7 +700,7 @@
           ],
           people: [
             { name: 'عم صابر', job: 'صاحب السوق', x: 500, y: 128, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
-            { name: 'أم خليل', job: 'زبونة', x: 200, y: 158, say: 'محتاجة بسكوتة للعيال، ومش عارفة الرف فين.' },
+            { name: 'أم خليل', job: 'زبونة', x: 105, y: 168, say: 'محتاجة بسكوتة للعيال، الرف اللي ورايا فيه بسكوت وشاي.' },
           ],
         },
         store: {
@@ -1798,7 +1833,7 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
-      if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); bubble(te, f.say, 4800); } return; }
+      if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
@@ -2254,6 +2289,12 @@
   // what the player is carrying) and told that anything not on that list is something it does not know.
   // The doorman invented opening hours that do not exist, and the playtester believed them.
   const FURN_AR = { counter: 'كاشير', shelf: 'رف', fridge: 'تلاجة', crate: 'كرتونة', table: 'ترابيزة', desk: 'مكتب', bed: 'سرير', oven: 'فرن', machine: 'ماكينة', board: 'لوحة' };
+  function aiPlaceName() {
+    const sc = activeScene();
+    if (sc.kind === 'city') return 'الشارع';
+    const b = BUILDINGS[sc.bid], rm = b && b.rooms[sc.rid];
+    return (b ? b.name : '') + (rm ? ' - ' + rm.name : '');
+  }
   function aiFacts() {
     const sc = activeScene();
     const b = sc.bid ? BUILDINGS[sc.bid] : null;
