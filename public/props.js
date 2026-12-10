@@ -469,15 +469,24 @@
       g.fillStyle = metal; g.fillRect(2, 6, W - 4, 1);               // handle
       g.fillStyle = metal2; g.fillRect(2, H - 4, W - 4, 2);
     } else if (kind === 'stove') {
-      g.fillStyle = metal; g.fillRect(0, 0, W, H);
-      g.fillStyle = metal2; g.fillRect(0, H - 4, W, 4);
-      g.fillStyle = dark; g.fillRect(1, 1, W - 2, H - 6);
-      for (const [cx, cy] of [[0.27, 0.3], [0.73, 0.3], [0.27, 0.7], [0.73, 0.7]]) {
-        const x = Math.round(W * cx), y = Math.round(H * cy), r = Math.max(2, Math.round(Math.min(W, H) * 0.16));
-        g.fillStyle = '#4a5058'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#2a3036'; g.beginPath(); g.arc(x, y, Math.max(1, r - 2), 0, Math.PI * 2); g.fill();
+      // stainless body, a black glass cooktop sunk into it, rings not dots, and a chrome lip along the
+      // front so it separates from a wooden counter at a glance
+      g.fillStyle = '#b3bac1'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#8f979e'; g.fillRect(W - 1, 0, 1, H);
+      g.fillStyle = '#20262b'; g.fillRect(1, 1, W - 2, H - 4);          // cooktop
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(1, 1, W - 2, 1);
+      for (const [cx, cy] of [[0.28, 0.32], [0.72, 0.32], [0.28, 0.70], [0.72, 0.70]]) {
+        const x = Math.round(W * cx), y = Math.round(H * cy);
+        const r = Math.max(2, Math.round(Math.min(W, H) * 0.15));
+        g.fillStyle = '#7d858d'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#cfd6db'; g.beginPath(); g.arc(x, y, Math.max(1, r - 1), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#12161a'; g.beginPath(); g.arc(x, y, Math.max(1, r - 2), 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#9aa2a9'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r + 1, y); g.moveTo(x + r - 1, y); g.lineTo(x + r, y);
+        g.moveTo(x, y - r); g.lineTo(x, y - r + 1); g.moveTo(x, y + r - 1); g.lineTo(x, y + r); g.stroke();
       }
-      g.fillStyle = shine; g.fillRect(1, 1, W - 2, 1);
+      g.fillStyle = '#d7dde2'; g.fillRect(0, H - 3, W, 2);              // the lip
+      g.fillStyle = '#6b737a'; g.fillRect(0, H - 1, W, 1);
     } else if (kind === 'sink') {
       g.fillStyle = metal; g.fillRect(0, 0, W, H);
       g.fillStyle = metal2; g.fillRect(0, H - 3, W, 3);
@@ -577,12 +586,48 @@
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
     return AC;
   }
+  // ---- the sound layer -------------------------------------------------------------------------
+  // Two kinds of sound: tones for things that ring (the ball, the goal, a pickup) and short noise
+  // bursts for things that scrape or thud (a boot, a drawer, a door, water). Everything is synthesised;
+  // there are no files to load, and nothing plays before the page has had a gesture.
+  let NOISE = null;
+  function noiseBuf(c) {
+    if (NOISE) return NOISE;
+    const n = Math.floor(c.sampleRate * 0.4);
+    NOISE = c.createBuffer(1, n, c.sampleRate);
+    const d = NOISE.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    return NOISE;
+  }
+  const SURFACE = { floor: [900, 0.06, 0.10], grass: [1400, 0.05, 0.07], sand: [700, 0.08, 0.06], water: [500, 0.12, 0.10] };
+  function noise(c, t, dur, vol, freq, q) {
+    const src = c.createBufferSource(); src.buffer = noiseBuf(c);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q || 1.2;
+    const gn = c.createGain();
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(bp); bp.connect(gn); gn.connect(c.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
   function sfx(name, opts) {
     opts = opts || {};
+    sfx.calls = (sfx.calls || 0) + 1;
     const c = ac(); if (!c) return;
     if (c.state === 'suspended' && c.resume) c.resume();
     const t = c.currentTime;
     const vol = (opts.volume == null ? 0.14 : opts.volume);
+    if (vol <= 0.001) return;
+    if (name.indexOf('step-') === 0) {
+      const S = SURFACE[name.slice(5)] || SURFACE.floor;
+      noise(c, t, S[1], vol * 0.9, S[0], 1.6);
+      return;
+    }
+    if (name === 'drawer' || name === 'door' || name === 'pour' || name === 'chop' || name === 'cook') {
+      const N = { drawer: [0.13, 0.10, 900, 2.2], door: [0.24, 0.12, 420, 1.1], pour: [0.30, 0.07, 2400, 0.9],
+                  chop: [0.06, 0.12, 1600, 2.6], cook: [0.22, 0.05, 3000, 0.7] }[name];
+      noise(c, t, N[0], vol * N[1] * 3, N[2], N[3]);
+      return;
+    }
     const P = {
       kick: [180, 90, 0.09, 'square'], bounce: [220, 140, 0.06, 'triangle'],
       pickup: [520, 760, 0.07, 'sine'], put: [300, 220, 0.08, 'sine'],
@@ -594,6 +639,38 @@
     o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(Math.max(40, P[1]), t + P[2]);
     gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + P[2] + 0.02);
     o.connect(gn); gn.connect(c.destination); o.start(t); o.stop(t + P[2] + 0.03);
+  }
+  // a sound that belongs to a place: it gets quieter with distance from the player, so the street is a
+  // murmur and the room you are standing in is loud
+  function sfxAt(name, x, y, opts) {
+    opts = opts || {};
+    const me = document.querySelector('.wlk.me');
+    let d = 0;
+    if (me) {
+      const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(me.style.transform || '');
+      if (m) d = Math.hypot(x - (+m[1] + 48), y - (+m[2] + 96));
+    }
+    const far = opts.range || 520;
+    const k = Math.max(0, 1 - d / far);
+    if (k <= 0.02) return;
+    sfx(name, Object.assign({}, opts, { volume: (opts.volume == null ? 0.14 : opts.volume) * k * k }));
+  }
+  // his boots, once every stride, on whatever he is standing on
+  let STEP = { x: null, y: null, n: 0, surface: 'floor' };
+  function stepSound() {
+    const me = document.querySelector('.wlk.me');
+    if (!me) return;
+    const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(me.style.transform || '');
+    if (!m) return;
+    const x = +m[1] + 48, y = +m[2] + 96;
+    if (STEP.x == null) { STEP.x = x; STEP.y = y; return; }
+    const moved = Math.hypot(x - STEP.x, y - STEP.y);
+    if (moved < 2) return;
+    STEP.n += moved;
+    STEP.x = x; STEP.y = y;
+    const sc = window.__room && window.__room.scene ? window.__room.scene() : null;
+    const surface = sc && sc.kind === 'city' ? 'grass' : 'floor';
+    if (STEP.n >= 34) { STEP.n = 0; sfx('step-' + surface, { volume: 0.10 }); }
   }
 
   // ---- the kitchen as one set: counter, sink with a tap, stove with real flames, oven, cupboards ----
@@ -721,6 +798,7 @@
     tick(dt);
     stepBalls(dt);
     stepChasers(dt);
+    stepSound();
     for (const k of KITCHENS) k.tick(now);
   }
 
@@ -754,7 +832,7 @@
     if (!f || !CITY) return null;
     const rect = containerRect(f);
     const items = (CITY.contents ? CITY.contents(f.id, f.kind2) : []).slice();
-    sfx(rect.kind === 'fridge' ? 'open' : 'open', { volume: 0.1 });
+    sfxAt('open', rect.x + rect.w / 2, rect.y + rect.h, { volume: 0.17 });
     return openContainer(rect, {
       items: items,
       onTake: function (i, item) {
@@ -797,7 +875,7 @@
     // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
     setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
     snapshot: snapshot, restore: restore,
-    kitchen: kitchen, fixture: fixture, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
+    kitchen: kitchen, fixture: fixture, sfxAt: sfxAt, stepSound: stepSound, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
     // ---- the frozen seam, answered ----
     use: function () { return true; },          // the city's handover is accepted and not needed
