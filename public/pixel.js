@@ -324,11 +324,11 @@ function drawScene(cv, sheet, sheet2) {
   const B = ty - 30;                 // the ground line the block stands on
   const T = B - 150;                 // the top of its wall
   // roof, seen from above, behind the wall
-  R(tx, B, 466, 330, '#b9b7ad');
+  R(tx, B, 466, 330, '#9d9b92');
   for (let i = 0; i < 9; i++) R(tx + 6, B + 10 + i * 36, 454, 2, 'rgba(90,88,80,.18)');
   for (let i = 0; i < 7; i++) R(tx + 20 + i * 66, B + 6, 2, 320, 'rgba(90,88,80,.14)');
   R(tx, B, 466, 6, '#9d9b91');
-  R(tx, ty + 288, 466, 42, '#a8a69c'); R(tx, ty + 288, 466, 5, '#c6c4b8');   // the parapet at the far edge
+  R(tx, ty + 288, 466, 42, '#94928a'); R(tx, ty + 288, 466, 5, '#b0aea4');   // the parapet at the far edge
   R(tx + 60, B + 40, 76, 58, '#8f8d84'); R(tx + 64, B + 44, 68, 50, '#a6a49a');  // a stair bulkhead
   R(tx + 68, B + 46, 60, 6, 'rgba(255,255,255,.18)');
   R(tx + 320, B + 60, 54, 44, '#9aa3a2'); R(tx + 324, B + 64, 46, 36, '#b6bdbb');  // a water tank
@@ -386,7 +386,7 @@ function drawScene(cv, sheet, sheet2) {
   // the kiosk stands on its near edge the same way the block does: a roof behind, a face in front
   const kx = 596, ky = 1690;
   const kB = ky - 14, kT = kB - 96;
-  R(kx, kB, 100, 114, '#a8a69c');                                  // roof
+  R(kx, kB, 100, 114, '#94928a');                                  // roof
   for (let i = 0; i < 4; i++) R(kx + 4, kB + 10 + i * 26, 92, 2, 'rgba(90,88,80,.20)');
   R(kx - 4, kT - 6, 108, 10, '#8f8d84');
   R(kx - 2, kT, 104, kB - kT, '#e8e3d6');
@@ -410,10 +410,10 @@ function drawScene(cv, sheet, sheet2) {
     const G = G0 - 30;                      // the ground line, on the same building line as the block opposite
     const T2 = G - h;                       // the top of the wall
     const D = 200;                          // how far the roof runs behind the wall
-    R(x - 6, G, w + 12, D, o.roof || '#b9b7ad');
+    R(x - 6, G, w + 12, D, o.roof || '#9d9b92');
     for (let i = 0; i < 5; i++) R(x - 2, G + 14 + i * 40, w + 4, 2, 'rgba(90,88,80,.18)');
     for (let i = 0; i < 4; i++) R(x + 6 + i * Math.round(w / 4), G + 6, 2, D - 36, 'rgba(90,88,80,.13)');
-    R(x - 6, G + D - 26, w + 12, 26, '#a8a69c'); R(x - 6, G + D - 26, w + 12, 5, '#c6c4b8');
+    R(x - 6, G + D - 26, w + 12, 26, '#94928a'); R(x - 6, G + D - 26, w + 12, 5, '#b0aea4');
     if (o.roofExtra) o.roofExtra(x, G, w, D);
     R(x - 6, T2 - 8, w + 12, 12, '#8f8d84');
     R(x - 4, T2, w + 8, h, o.wall);
