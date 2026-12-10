@@ -368,7 +368,7 @@
         const g = b.goal;
         if (b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h) {
           b.scored = true; sfx('goal');
-          b.vx *= 0.25; b.vy *= 0.25;
+          b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0;
           cheer(b);
           if (b.onGoal) b.onGoal(b.id);
         }
