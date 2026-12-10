@@ -985,14 +985,16 @@ function drawScene(cv, sheet, sheet2) {
   // the four trees that flank the goal and the far touchline stand a tree's width clear of the white
   // lines, not a hand's width: at the old spacing the canopy hung over the touchline and the rectangle
   // read as a pitch the park was growing through
-  for (const [tx2, ty2] of [[2700, -260], [3600, -260], [4020, -240], [4100, -60], [2700, -60], [3900, 40], [2700, 140], [3230, 176], [3360, 186], [3600, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
+  for (const [tx2, ty2] of [[2700, -260], [3600, -260], [4020, -240], [4100, -60], [2700, -60], [3990, 10], [2700, 140], [3230, 176], [3360, 186], [3600, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
   R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
   // ---------- the public toilet by the park gate ----------
-  // A city street cannot do without somewhere to go, and this one is on the pavement a player already
-  // walks between the shops and the park. Two doors, a sign, and a room behind each: the press is the
-  // same everywhere, so a player who used the one in the cafe knows what this one is.
-  const WCX = 3958, WCY = 94, WCW = 116, WCH = 96;
+  // A city street cannot do without somewhere to go, and this one stands on the open grass by the park
+  // walk where a player already passes. It stands clear of the pond above it and of the two trees either
+  // side of it, because a building that grows out of a hedge reads as a shed and not as a building.
+  // Two doors, a sign, and a room behind them: the press is the same everywhere, so a player who used the
+  // one in the cafe knows what this one is.
+  const WCX = 3780, WCY = 88, WCW = 116, WCH = 96;
   R(WCX - 8, WCY - 6, WCW + 16, WCH + 16, C.shade);
   R(WCX, WCY, WCW, WCH, C.out);
   R(WCX + 6, WCY + 6, WCW - 12, WCH - 12, '#dedacd');

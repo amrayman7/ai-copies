@@ -935,7 +935,10 @@
       rooms: {
         shop: {
           name: 'القهوة من جوه', w: 540, h: 340, floor: '#e9dcc2', floor2: '#dccbaa',
-          doors: [{ side: 's', at: 0.5 }, { side: 'e', at: 0.3, to: 'kitchen', label: 'المطبخ' }, { side: 'w', at: 0.3, to: 'wc', label: 'الحمام' }],
+          // three doors was one too many: the bathroom door went on the west wall and the counter stood
+          // right across it, so the hall had a painted door nobody could press. The cafe's bathroom is at
+          // the back now, off the kitchen, and the hall has the two doors it can actually walk through
+          doors: [{ side: 's', at: 0.5 }, { side: 'e', at: 0.3, to: 'kitchen', label: 'المطبخ' }],
           furn: [
             { kind: 'counter', x: 30, y: 28, w: 190, h: 102, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
             { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
@@ -957,7 +960,7 @@
         // nobody can walk through
         kitchen: {
           name: 'مطبخ القهوة', w: 560, h: 340, floor: '#e6e0d2', floor2: '#d6cfbe',
-          doors: [{ side: 's', at: 0.75, to: 'shop', label: 'القهوة' }],
+          doors: [{ side: 's', at: 0.75, to: 'shop', label: 'القهوة' }, { side: 'w', at: 0.55, to: 'wc', label: 'الحمام' }],
           furn: [
             { kind: 'oven', x: 40, y: 30, w: 96, h: 110, id: 'kt-oven', box: 'pantry', label: 'افتح الفرن', label2: 'الفرن', items: ['عيش', 'كحك'] },
             { kind: 'stove', x: 156, y: 30, w: 112, h: 96, id: 'kt-stove', label: 'اطبخ' },
@@ -974,7 +977,7 @@
         // the cafe's own bathroom: the second place that proves the fixture, so it is not a one-off
         wc: {
           name: 'حمام القهوة', w: 380, h: 300, floor: '#e6e8e2', floor2: '#d6dad2',
-          doors: [{ side: 'e', at: 0.5, to: 'shop', label: 'الصالة' }],
+          doors: [{ side: 'e', at: 0.5, to: 'kitchen', label: 'المطبخ' }],
           furn: [
             { kind: 'toilet', x: 46, y: 40, w: 62, h: 82, id: 'cf-wc1', label: 'استخدم الحمام' },
             { kind: 'basin', x: 230, y: 44, w: 74, h: 68, id: 'cf-wc2', label: 'اغسل إيديك' },
