@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-70';
+  const BUILD = '2026-12-13-71';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -501,6 +501,10 @@
     d.style.zIndex = Math.max(1, Math.round(y));
   }
   let actBtn = null, nearest = null, cupboardEl = null;
+  // a machine that is washing is a machine you cannot load twice: each one keeps its own finish time,
+  // keyed by the id the art published, so «wash-2» running says so and «wash-1» beside it still takes
+  // your clothes
+  const WASHING = {};
   // one slot is not enough in a shop: the cashier sat beside the till, so the only prompt was «افتح الكاشير»
   // and the person he was buying from could not be spoken to. A second button carries the person while the
   // first carries the furniture, and the way out of a room is a button of its own, not furniture at the door.
@@ -807,7 +811,12 @@
       // the three platforms are places in the world, not a branch inside the button: anything outside the
       // city that wants to send someone to a station, or check that he stood on one, needs them in this
       // list with an id that does not move. The id is the station's own: st-uni, st-street, st-hosp
-      .concat((window.ART_STATIONS || []).map((st) => ({ id: st.id, kind: 'station', label: 'المحطة', name: st.name, sy: st.y, x: 2408, y: st.y + 60 }))),
+      .concat((window.ART_STATIONS || []).map((st) => ({ id: st.id, kind: 'station', label: 'المحطة', name: st.name, sy: st.y, x: 2408, y: st.y + 60 })))
+      // the laundry's three machines are places in the world too, not a branch inside the button. They
+      // were computed at press time from a formula, so the wash errand could not name one, could not see
+      // that one was already running, and could not check that the player stood at a machine at all. The
+      // art publishes them (ART_WASH), so the button and the picture can never disagree.
+      .concat((window.ART_WASH || []).map((w) => ({ id: w.id, kind: 'wash', name: w.name, hw: w.w / 2, x: w.x + w.w / 2, y: w.y + w.h / 2 }))),
     // a person on the pavement is solid: hits() reads this list, and the list is the NPC layer's own
     // bodies. A getter, not an array: a snapshot taken at boot would stay empty for ever.
     get npcs() { return window.NPC ? NPC.bodies() : []; },
@@ -2386,11 +2395,21 @@
       const f = nearest; if (!f || !me) return;
       if (f.kind === 'wash') {
         const elW = els.get('me');
-        bubble(elW, 'حطيت الهدوم في الغسالة، استنى شوية.', 3400);
+        const mid = f.id || 'wash-1';
+        const who = f.name || 'الغسالة';
+        // the same press twice must not buy two shirts: a running machine answers instead of starting
+        // again, and it says which machine is running, because the player cannot see a timer on it
+        if ((WASHING[mid] || 0) > Date.now()) {
+          bubble(elW, who + ' لسه شغالة، فاضل ' + Math.max(1, Math.ceil((WASHING[mid] - Date.now()) / 1000)) + ' ثانية.', 3200);
+          return;
+        }
+        WASHING[mid] = Date.now() + 6500;
+        bubble(elW, 'حطيت الهدوم في ' + who + '، استنى شوية.', 3400);
         setTimeout(() => {
           INV['قميص نضيف'] = (INV['قميص نضيف'] || 0) + 1;
           saveInv(); drawBag();
-          bubble(els.get('me'), 'الغسيل خلص. خد قميص نضيف.', 4200);
+          delete WASHING[mid];
+          bubble(els.get('me'), 'الغسيل اللي في ' + who + ' خلص. خد قميص نضيف.', 4200);
         }, 6500);
         return;
       }
@@ -2854,11 +2873,6 @@
           if (dg < 132 && (dg < bd || sameFace)) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
         }
       }
-      if (sceneHas('wash')) for (let mi = 0; mi < 3; mi++) {
-        const mx = -900, my = 820 + mi * 100;
-        const dm = Math.hypot(mx - pos.x, my - pos.y);
-        if (dm < 92 && dm < bd) { bd = dm; best = { id: 'wash' + mi, kind: 'wash', label: 'اغسل' }; }
-      }
       if (sceneHas('doors')) for (const d of (window.ART_DOORS || [])) {
         const dd = Math.hypot(d.x - pos.x, d.y - pos.y);
         // a door answers from its own doorstep, and it says whose door it is
@@ -2880,6 +2894,13 @@
         }
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
+      // the button names the machine he is standing at, and a machine mid-cycle says so. Three identical
+      // «اغسل» buttons on three machines is the shop's three shelves again: he presses one and the clothes
+      // come out of whichever the maths picked
+      if (best && best.kind === 'wash') {
+        const run = (WASHING[best.id] || 0) > Date.now();
+        best = Object.assign({}, best, { label: run ? (best.name + ' شغالة') : ('اغسل في ' + best.name) });
+      }
       nearest = best;
       // whoever is in reach is offered beside the furniture, never behind it: the till and the shopkeeper
       // are both at the counter, and a player buying something must be able to talk to the seller
@@ -2917,8 +2938,7 @@
         } else if (!actBtn2.hidden) actBtn2.hidden = true;
       }
       if (exitBtn) exitBtn.hidden = activeScene().kind !== 'room';
-      let want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';
-      let iconKey = want;
+      let want = best ? (best.kind === 'stand' ? 'قوم' : best.label) : '';      let iconKey = want;
       if (best && best.kind === 'enter' && best.name) { want = 'ادخل ' + best.name; iconKey = 'ادخل'; }
       if (want) { if (actBtn.hidden || actBtn.dataset.want !== want) { actBtn.hidden = false; actBtn.dataset.want = want; actBtn.innerHTML = '<span class="racti">' + (ACT_ICON[iconKey] || ICON_DRAWER) + '</span><span>' + want + '</span>'; } }
       else if (!actBtn.hidden) actBtn.hidden = true;

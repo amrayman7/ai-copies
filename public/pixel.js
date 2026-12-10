@@ -1046,13 +1046,21 @@ function drawScene(cv, sheet, sheet2) {
   fillPat(-988, 732, 416, 356, '#eaf2f4', '#dbe7ea', 8, 'grid');
   R(-760, 640, 140, 96, C.walk); fillPat(-760, 640, 140, 96, C.walk, C.walkD, 8, 'grid');
   R(-766, 640, 6, 96, C.walkD); R(-626, 640, 6, 96, C.walkD);
-  // three machines, a counter, a basket and a stool
+  // three machines, a counter, a basket and a stool. Each one is also published as a place in the
+  // world (ART_WASH below) with an id that does not move: the act button and the wash errand both read
+  // that list, so neither of them can point at a machine the picture does not have
+  const WASH = [];
+  const WASH_AR = ['١', '٢', '٣'];
   for (let i = 0; i < 3; i++) {
     const mx = -940, my = 780 + i * 100;
     R(mx - 6, my - 6, 92, 92, C.out); R(mx, my, 80, 80, '#dfe7e8'); R(mx + 6, my + 6, 68, 68, '#cfd8d6');
     R(mx + 18, my + 18, 44, 44, '#9fb8bd'); R(mx + 24, my + 24, 32, 32, '#7d9aa0');
     LIVE.push({ k: 'drum', x: mx + 20, y: my + 20, w: 40, h: 40 });
     R(mx + 6, my + 6, 68, 12, '#b9c2c0'); R(mx + 56, my + 10, 12, 4, '#5b5f5e');
+    // the number the button shows for this machine is its position in the column, published with the
+    // place below: a digit painted into 13 art pixels is a smudge, so the art stays clean and the name
+    // travels with the target instead
+    WASH.push({ id: 'wash-' + (i + 1), name: 'الغسالة ' + WASH_AR[i], x: mx, y: my, w: 80, h: 80 });
   }
   box(-760, 760, 160, 56, '#cfd8d6', { top: '#e2e9e7', bot: '#a9b3ae' });
   R(-720, 742, 80, 20, '#3d4548');
@@ -1105,7 +1113,7 @@ function drawScene(cv, sheet, sheet2) {
     g.addColorStop(1, 'rgba(30,36,72,.17)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
   } catch (e) {}
-  window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX;
+  window.ART_LIVE = LIVE; window.ART_EXT = EXT; window.ART_PX = PX; window.ART_WASH = WASH;
   window.ART_WALLS = AW; window.ART_PROPS = DRAWN;
   window.ART_SEATS = SEATS;
   // a threshold on the floor at the office's own doorway, so the way out is drawn and not just permitted
