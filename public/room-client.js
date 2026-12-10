@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-42';
+  const BUILD = '2026-12-13-45';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -829,6 +829,49 @@
         },
       },
     },
+    // the two shops you cross the road for. The near side is the everyday street - bread, medicine,
+    // coffee - so the far side is the two errands that are worth the trip, and both of them are rooms you
+    // can stand in rather than a door painted on a wall
+    'mobiles': {
+      name: 'محل الموبايلات', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'المحل من جوه', w: 540, h: 340, floor: '#e7e4ec', floor2: '#d7d3df',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 30, y: 28, w: 190, h: 100, id: 'mb-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'mb-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الموبايلات', items: ['موبايل', 'شاحن', 'سماعة'] },
+            { kind: 'shelf', x: 400, y: 24, w: 120, h: 110, id: 'mb-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الكفرات والشاشات', items: ['كفر', 'شاشة', 'كفر'] },
+            { kind: 'chair', x: 110, y: 154, w: 36, h: 36 },
+            { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'عمرو', job: 'صاحب محل الموبايلات', x: 140, y: 144, say: 'الشاشة دي أصلي، ومعهد الضمان سنة. لو عايز كفر قدامك على الرف.' },
+            { name: 'هشام', job: 'زبون', x: 456, y: 168, say: 'الشاحن بتاعي باظ، عندك واحد زي اللي في إيدي؟' },
+          ],
+        },
+      },
+    },
+    'maktaba': {
+      name: 'مكتبة النور', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'المكتبة من جوه', w: 540, h: 340, floor: '#efe6cf', floor2: '#dfd2b4',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 30, y: 28, w: 180, h: 100, id: 'mk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 230, y: 24, w: 160, h: 112, id: 'mk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الكتب', items: ['كتاب', 'كتاب', 'دفتر'] },
+            { kind: 'shelf', x: 400, y: 24, w: 120, h: 112, id: 'mk-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'مسطرة', 'كشكول'] },
+            { kind: 'chair', x: 108, y: 154, w: 36, h: 36 },
+            { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'أستاذ كامل', job: 'صاحب المكتبة', x: 138, y: 144, say: 'الكتب المدرسية وصلت كلها، والأدوات على الرف اللي على يمينك.' },
+            { name: 'نور', job: 'طالبة', x: 452, y: 166, say: 'محتاجة كشكول وقلم، والامتحان قرب خلاص.' },
+          ],
+        },
+      },
+    },
   };
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 
@@ -919,6 +962,9 @@
     if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 170); if (f) { pos.x = f.x; pos.y = f.y; } }
     POSE.sit = null;
     const meEl = els.get('me');
+    // the bubble that said «طلعت للمدينة» stayed on him into the next shop: a line the screen can
+    // disprove is the same lie whether the model says it or the game does
+    if (meEl) bubble(meEl, '');
     if (meEl) { meEl.style.opacity = ''; applyPose(meEl, 'stand'); place(meEl, pos.x, pos.y); }
     const vw = view$()[0], vh = view$()[1];
     // cover the view with the room: a room never sits in the middle of a black frame
@@ -1349,8 +1395,8 @@
   // places people actually go: the doors on this street, the crossing, the office, both ends of the walk
   const PED_SPOTS = [
     { x: 322, y: 1634 }, { x: 646, y: 1684 }, { x: -135, y: 1634 }, { x: -395, y: 1634 },
-    { x: -655, y: 1634 }, { x: 235, y: 1560 }, { x: 235, y: 1300 }, { x: 230, y: 1150 },
-    { x: 900, y: 1600 }, { x: -820, y: 1600 }, { x: 60, y: 1200 }, { x: 520, y: 1180 },
+    { x: -655, y: 1634 }, { x: 235, y: 1560 }, { x: 400, y: 1600 }, { x: 60, y: 1600 },
+    { x: 900, y: 1600 }, { x: -820, y: 1600 }, { x: 760, y: 1600 }, { x: -200, y: 1600 },
   ];
   const PED_CAST = [
     { name: 'حسن', job: 'عامل نظافة', speed: 30 },

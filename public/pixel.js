@@ -222,12 +222,33 @@ function drawScene(cv, sheet, sheet2) {
     R(x + 18, T + 22, w - 60, 5, o.lit); R(x + 18, T + 29, w - 84, 4, o.lit2 || o.lit);
     LIVE.push({ k: 'screen', x: x + 12, y: T + 18, w: w - 24, h: 20 });
     if (o.awn) { for (let i = 0; i < Math.floor((ww + 6) / 16); i++) R(wx - 4 + i * 16, wy - 16, 16, 12, i % 2 ? o.awn : '#f2e7cf'); R(wx - 4, wy - 16, ww + 6, 3, 'rgba(60,40,20,.22)'); }
-    // the door, at the ground line, with a frame, a handle and a step
+    // the door, at the ground line, with a frame, a handle and a step. A shop that is not open gets a
+    // shutter pulled down instead: a blank panel where a door used to be is a hole, a shuttered front is
+    // a shop that has closed for the day, which is what the far side of a market looks like at any hour
     const dw = 50, dx = x + w - dw - 16;
-    R(dx - 6, G - 92, dw + 12, 92, C.out); R(dx, G - 86, dw, 86, o.door || '#7c5a43');
-    R(dx, G - 86, dw, 4, 'rgba(255,255,255,.16)');
-    R(dx + dw - 18, G - 52, 5, 12, C.metalL);
-    R(dx - 10, G - 2, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 6, dw + 20, 3, 'rgba(24,28,44,.28)');
+    if (o.shut) {
+      R(dx - 8, G - 96, dw + 16, 96, C.out);
+      R(dx - 3, G - 91, dw + 6, 88, o.shutter || '#98907f');
+      // the corrugation has to carry at 0.78: a 3px groove, a 2px lit lip, eight apart, so the shutter
+      // reads as a rolled steel door and not as a blank panel where a door used to be
+      for (let sy = G - 88; sy < G - 12; sy += 8) {
+        R(dx - 2, sy, dw + 4, 3, 'rgba(34,30,24,.58)');
+        R(dx - 2, sy + 3, dw + 4, 2, 'rgba(255,252,240,.30)');
+      }
+      R(dx - 2, G - 91, dw + 4, 5, 'rgba(24,22,16,.46)');             // the shadow under the lintel
+      R(dx - 2, G - 12, dw + 4, 12, '#6f6759');                       // the lock box the shutter runs into
+      R(dx - 2, G - 12, dw + 4, 2, 'rgba(255,252,240,.22)');
+      R(dx + Math.round(dw / 2) - 4, G - 9, 8, 6, '#4a453a');
+      R(dx + Math.round(dw / 2) - 1, G - 7, 2, 3, C.metalL);
+      R(dx - 3, G - 3, dw + 6, 3, 'rgba(24,20,14,.42)');              // the gap under it
+      R(dx - 3, G - 22, dw + 6, 12, 'rgba(96,84,60,.22)');            // dust and splash off the street
+      R(dx - 10, G - 2, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 6, dw + 20, 3, 'rgba(24,28,44,.28)');
+    } else {
+      R(dx - 6, G - 92, dw + 12, 92, C.out); R(dx, G - 86, dw, 86, o.door || '#7c5a43');
+      R(dx, G - 86, dw, 4, 'rgba(255,255,255,.16)');
+      R(dx + dw - 18, G - 52, 5, 12, C.metalL);
+      R(dx - 10, G - 2, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 6, dw + 20, 3, 'rgba(24,28,44,.28)');
+    }
     R(x + w - 6, T + 6, 10, H - 24, '#8d8674');                              // a downpipe at the joint
     if (o.poster) { R(x + 18, G - 128, 26, 34, '#e8dcc2'); R(x + 21, G - 125, 20, 28, '#f4ecd8'); R(x + 24, G - 121, 14, 4, '#a35f4d'); R(x + 24, G - 114, 10, 2, '#8a8170'); R(x + 24, G - 110, 14, 2, '#8a8170'); }
   };
@@ -236,14 +257,31 @@ function drawScene(cv, sheet, sheet2) {
   const FAR_LIT = ['#f2d9a6', '#e0b64a', '#cfe8d0', '#f2d9a6', '#e0b64a', '#f2d9a6'];
   const FAR_AWN = [null, '#a35f4d', null, '#8b9a6b', null, '#c0503f'];
   // the crossing comes up onto the far pavement between 120 and 350, so the row leaves that open
-  [[-1160, 240], [-900, 230], [-650, 240], [-390, 230], [-140, 260], [350, 240], [610, 230], [860, 240], [1120, 230], [1370, 240], [1630, 230]]
+  // four and five are the two that open: the bookshop west of the crossing and the phone shop east of it,
+  // the two reasons to cross the road instead of the everyday shops already on this side
+  const FAR_ROW = [[-1160, 240], [-900, 230], [-650, 240], [-390, 230], [-140, 260], [350, 240], [610, 230], [860, 240], [1120, 230], [1370, 240], [1630, 230]];
+  FAR_ROW
     .forEach(([bx, bw], i) => farBay(bx, bw, {
       wall: FAR_WALL[i % 6], sign: FAR_SIGN[i % 6], lit: FAR_LIT[i % 6], awn: FAR_AWN[i % 6],
+      shut: i !== 4 && i !== 5,
       poster: i % 3 === 1,
       roofExtra: i % 3 === 2
         ? (x, ry, w) => { R(x + Math.round(w * 0.4), ry + 40, 46, 34, '#9aa3a2'); R(x + Math.round(w * 0.4) + 4, ry + 44, 38, 26, '#b6bdbb'); R(x + Math.round(w * 0.4) + 4, ry + 44, 38, 4, 'rgba(255,255,255,.18)'); }
         : (i % 3 === 0 ? (x, ry) => { R(x + 24, ry + 60, 34, 44, '#8f8d84'); R(x + 28, ry + 64, 26, 36, '#a6a49a'); R(x + 28, ry + 64, 26, 4, 'rgba(255,255,255,.16)'); } : null),
     }));
+  // three of the shut fronts have something in front of them: a stack of crates waiting, a small board, a
+  // bench. Nine shuttered fronts in a row read as one failure repeated; a market's far side has things
+  // left outside the ones that are closed
+  [[-880, 1], [-380, 2], [880, 1]].forEach(([sx, kind]) => {
+    const G2 = 1326;
+    if (kind === 1) {
+      R(sx - 26, G2 - 40, 30, 40, C.out); R(sx - 23, G2 - 37, 24, 34, '#b98f63'); R(sx - 23, G2 - 37, 24, 5, '#cfa87b');
+      R(sx - 20, G2 - 74, 26, 36, C.out); R(sx - 17, G2 - 71, 20, 30, '#b98f63'); R(sx - 17, G2 - 71, 20, 5, '#cfa87b');
+    } else {
+      R(sx - 22, G2 - 62, 44, 62, '#8d8674'); R(sx - 26, G2 - 66, 52, 6, '#a9a291');
+      R(sx - 18, G2 - 58, 36, 30, '#efe6cf'); R(sx - 14, G2 - 54, 28, 4, '#a35f4d'); R(sx - 14, G2 - 46, 20, 3, '#8a8170'); R(sx - 14, G2 - 40, 24, 3, '#8a8170');
+    }
+  });
   // and the street furniture that side would have: a bin by the crossing, two lamp brackets, an AC box
   R(96, 1290, 26, 40, '#9aa3a2'); R(100, 1296, 18, 26, '#b9c2c0');
   R(560, 1200, 22, 8, '#8f9694'); R(564, 1198, 14, 4, '#ffe9b0');
@@ -472,6 +510,10 @@ function drawScene(cv, sheet, sheet2) {
     },
   });
   if (window.ART_DOORS) {
+    // the far side's two open doors, at their own doorsteps: the phone shop east of the crossing, the
+    // bookshop west of it. Both stand in front of the front line, where a player can actually reach them
+    window.ART_DOORS.push({ id: 'mobiles', name: 'محل الموبايلات', x: 549, y: 1340 });
+    window.ART_DOORS.push({ id: 'maktaba', name: 'مكتبة النور', x: 79, y: 1340 });
     window.ART_DOORS.push({ id: 'makhbaz', name: 'مخبز الحاج رجب', x: -135, y: 1660 });
     window.ART_DOORS.push({ id: 'saydalia', name: 'صيدلية النور', x: -395, y: 1660 });
     window.ART_DOORS.push({ id: 'qahwa', name: 'قهوة النور', x: -655, y: 1660 });
@@ -1018,6 +1060,11 @@ function drawScene(cv, sheet, sheet2) {
         [-1400, -200, 600], [-500, -200, 150], [-500, 290, 600], [-1150, 300, 420], [-1150, 500, 600],
         [-1000, 720, 1100], [-560, 720, 1100]],
   };
+  // the far row is solid along its front line and nowhere else: a wall you can walk through is the same
+  // lie as a door that will not open, and it is the worse half, because the player ends up standing
+  // behind the street on a floor that was never meant to be a room. One band, the whole row, gaps
+  // between the fronts included, so nobody slips between two shops into the back
+  AW.h.push([1326, FAR_ROW[0][0] - 6, FAR_ROW[FAR_ROW.length - 1][0] + FAR_ROW[FAR_ROW.length - 1][1] + 6]);
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
