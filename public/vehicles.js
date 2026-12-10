@@ -731,6 +731,41 @@
     return { ox: RING.x0 - m, oy: RING.y0 - m, w: (RING.x1 - RING.x0) + 2 * m, h: (RING.y1 - RING.y0) + 2 * m };
   }
 
+  // ---- the twenty-four level crossings ------------------------------------------------------------
+  // The deck is a viaduct on pillars, so where it meets a street the street runs underneath it. Drawn as
+  // one flat strip it read as a painted band lying on the asphalt: the traffic seemed to drive through the
+  // train. So each crossing is built as a bridge - the deck's edge stands proud of the road on a stone
+  // fascia, a masonry abutment sits where that fascia meets the pavement, and the bridge throws its shade
+  // on the road either side of it. The streets are pixel.js's own (wH, eH and nV in that file): eight
+  // across the west leg, six across the east, five across the north and five across the south.
+  // If those streets move, this list has to move with them.
+  const CROSS_ROADS = [
+    { leg: 'w', roads: [[-2750, 200], [-1870, 200], [-990, 320], [-110, 200], [770, 200], [1650, 200], [2530, 200], [3410, 200]] },
+    { leg: 'e', roads: [[-2750, 200], [-1550, 200], [-350, 200], [850, 320], [2050, 200], [3250, 200]] },
+    { leg: 'n', roads: [[-1000, 200], [200, 200], [1400, 200], [2600, 200], [3800, 200]] },
+    { leg: 's', roads: [[-1000, 200], [200, 200], [1400, 200], [2600, 200], [3800, 200]] },
+  ];
+  function crossings() {
+    corridor();
+    const out = [];
+    for (const grp of CROSS_ROADS) {
+      // 'w' and 'e' put the deck north-south, so the street crossing it runs east-west, and the other way
+      const vertical = grp.leg === 'w' || grp.leg === 'e';
+      const dc = grp.leg === 'w' ? RING.x0 : grp.leg === 'e' ? RING.x1 : grp.leg === 'n' ? RING.y0 : RING.y1;
+      for (const r of grp.roads) out.push({ vertical, dc, c: r[0], w: r[1] });
+    }
+    return out;
+  }
+  // is this point on a street where it runs under the deck?
+  function onCrossing(x, y, pad) {
+    const p = pad || 0;
+    for (const c of crossings()) {
+      const along = c.vertical ? y : x, across = c.vertical ? x : y;
+      if (Math.abs(along - c.c) <= c.w / 2 + p && Math.abs(across - c.dc) <= deckW() + DECK_CURVE / 2 + p) return true;
+    }
+    return false;
+  }
+
   function trackCanvas() {
     corridor();
     if (TRACK_CV) return TRACK_CV;
@@ -753,7 +788,10 @@
         if (kind && ((kind === 'A') !== !!sg.arc)) continue;
         if (!sg.arc) {
           const x0 = X(sg.x), y0 = Y(sg.y);
-          if (!started) { path.moveTo(x0, y0); started = true; }
+          // each straight is its own subpath. Joined with lineTo the four of them became one spiral,
+          // a line drawn from the end of one leg to the end of the next, and that chord is what smeared
+          // the deck's edge a deck and a half wide near every corner
+          path.moveTo(x0, y0); started = true;
           path.lineTo(x0 + Math.cos(sg.ang) * sg.len / TRACK_K, y0 + Math.sin(sg.ang) * sg.len / TRACK_K);
         } else {
           const cx = X(sg.cx), cy = Y(sg.cy), r = p.r / TRACK_K;
@@ -803,11 +841,15 @@
     // the seam down the middle, so two tracks read as two and not one wide road
     const mid = strokeOf({ d: 0 });
     g.strokeStyle = '#6f6a5e'; g.lineWidth = 0.9; g.stroke(mid);
-    // a pillar under each outer edge every 240px, the rhythm the map's own viaduct keeps
+    // the crossings: the bridge stands over the road instead of lying on it
+    drawCrossings(g, X, Y);
+    // a pillar under each outer edge every 240px, the rhythm the map's own viaduct keeps. None on a
+    // crossing: there the deck lands on its abutments, and a pier in the middle of the traffic is wrong
     g.fillStyle = '#8e887b';
     const p0 = lanePath(LANES[0]);
     for (let acc = 0; acc < p0.len; acc += 240) {
       const q = at({ d: 0 }, acc);
+      if (onCrossing(q.x, q.y, 26)) continue;
       const nx = -Math.sin(q.ang), ny = Math.cos(q.ang);
       for (const side of [-1, 1]) {
         const px = Math.round(X(q.x + nx * side * (deckW() / 2 - 4)));
@@ -817,6 +859,65 @@
     }
     TRACK_CV = cv;
     return cv;
+  }
+
+  // The bridge, drawn on the deck's own canvas so it sorts with the deck: over the road it passes, under
+  // the carriages that run on it. Every number below is in canvas pixels, and one of those is six of the
+  // map's, so the wall along the deck's edge is two pixels and the shade reaches six out onto the asphalt.
+  function drawCrossings(g, X, Y) {
+    // the deck's outer edge: each lane sits half a deck off the centreline and is a deck wide, so the
+    // parapet stands a whole deck out from the middle. Eight canvas pixels, and everything is measured
+    // from there.
+    // The deck is drawn by the four curves' strokes, which are a curve wider than the rest (DECK_CURVE),
+    // so its outer face stands half of that plus half a deck out from the centreline: nine and two thirds
+    // canvas pixels, and the wall of the bridge is measured from there.
+    const HW = (deckW() / 2 + (deckW() + DECK_CURVE) / 2) / TRACK_K;
+    for (const c of crossings()) {
+      const d = c.vertical ? X(c.dc) : Y(c.dc);
+      const a0 = c.vertical ? Y(c.c - c.w / 2) : X(c.c - c.w / 2);
+      const a1 = c.vertical ? Y(c.c + c.w / 2) : X(c.c + c.w / 2);
+      const v0 = Math.round(a0), v1 = Math.round(a1);          // the road's two edges, along the street
+      // one rectangle in the deck's own terms: u across the deck from its centreline, v along the street
+      const band = (ua, ub, va, vb, style) => {
+        const u0 = Math.min(ua, ub), u1 = Math.max(ua, ub);
+        g.fillStyle = style;
+        if (c.vertical) g.fillRect(Math.round(d + u0), va, Math.max(1, Math.round(u1 - u0)), vb - va);
+        else g.fillRect(va, Math.round(d + u0), vb - va, Math.max(1, Math.round(u1 - u0)));
+      };
+      // the shade the bridge throws on the road. The sun in this city is in the north-west - its own
+      // buildings throw their shade east and south - so the viaduct's shade falls the same way and not as
+      // a ring round it: a wide band on the shaded side, and only a contact line on the other. That
+      // asymmetry is what makes it read as something standing up instead of a stripe painted on the road.
+      // Seven one-pixel steps rather than three wide ones, because a canvas pixel is four on his screen and
+      // three steps at that size read as three stripes.
+      for (const s of [-1, 1]) {
+        const shaded = s > 0;                       // east of a north-south deck, south of an east-west one
+        if (shaded) {
+          const steps = [.38, .28, .20, .14, .09, .05, .02];
+          for (let i = 0; i < steps.length; i++) {
+            band(s * (HW + i), s * (HW + i + 1), v0 - 1, v1 + 1, 'rgba(20,15,10,' + steps[i] + ')');
+          }
+        } else {
+          band(s * HW, s * (HW + 1), v0 - 1, v1 + 1, 'rgba(20,15,10,.22)');
+        }
+        // the wall carried on over the road: its lit coping inside, its own stone below
+        band(s * (HW - 1.6), s * (HW - 0.6), v0, v1, '#c3bdb0');
+        band(s * (HW - 0.6), s * HW, v0, v1, '#8e887b');
+      }
+      // the abutments: the masonry the deck lands on, one at each corner, standing proud of the wall and a
+      // little past the pavement, with an outline under it and a lit top, so each reads as a block of stone
+      // and not as a tab
+      for (const s of [-1, 1]) {
+        for (const end of [0, 1]) {
+          const e = end ? v1 : v0, out = end ? 1 : -1;
+          const u0 = s * (HW - 1.4), u1 = s * (HW + 3.4);
+          band(u0, u1, e + out, e + out * 4, '#5e594e');
+          band(u0, u1, e + out, e + out * 3, '#b8b2a4');
+          band(u0, u1, e, e + out, '#a29b8c');
+          band(s * (HW + 2.6), s * (HW + 3.4), e, e + out * 3, '#7d776a');
+        }
+      }
+    }
   }
 
   // ---- the way in from a platform ----------------------------------------------------------------
