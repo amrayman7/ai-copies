@@ -8,7 +8,7 @@ const C = {
   out: '#4a3226', out2: '#6b4a33',
   capL: '#f0dfbe', cap: '#d9c09a', capD: '#c2a67e', face: '#a98763', faceL: '#bd9a74', faceD: '#7d6045', shade: 'rgba(60,40,20,.20)',
   wood: '#dcbd8c', woodL: '#cfae7b', tile: '#ebe3d3', tileD: '#ddd3bf', teal: '#d3e4e0', tealD: '#b9d2cd', check: '#f1e8d4', checkD: '#e0cfae',
-  grass: '#8fbd74', grassD: '#7aa862', walk: '#e8dec9', walkD: '#cdbfa3', road: '#5c6570', line: '#ece3c6',
+  grass: '#8fbd74', grassD: '#7aa862', walk: '#e6d6b2', walkD: '#c7b189', road: '#454d57', line: '#ece3c6',
   plant: '#5f9a63', plantD: '#42724a', plantL: '#7fb67f', pot: '#bf7a58', potD: '#96593d',
   deskW: '#c79a66', deskD: '#a67a4a', deskT: '#e0b982', blue: '#6f8fa6', blueD: '#4f6c82', blueL: '#8aa8bb',
   green: '#8b9a6b', greenD: '#68774d', greenL: '#a3b183',
@@ -83,10 +83,11 @@ function drawScene(cv, sheet, sheet2) {
   // the shadow the pavement drops on the asphalt, with joints between the stones. Two flat grey strips
   // read as a painted line.
   const kerb = (x, y, w, drops) => {
-    R(x, y, w, 3, '#c2bcae');
-    R(x, y + 3, w, 6, '#8b8676');
-    R(x, y + (drops ? 9 : -5), w, 5, 'rgba(38,30,20,.20)');
-    for (let i = 0; i < w; i += 30) R(x + i, y, 1, 9, 'rgba(56,46,32,.20)');
+    R(x, y, w, 4, '#d3cbba');
+    R(x, y + 4, w, 8, '#8a8371');
+    R(x, y + (drops ? 12 : -8), w, 8, 'rgba(26,20,12,.34)');
+    R(x, y + (drops ? 12 : -8), w, 2, 'rgba(26,20,12,.20)');
+    for (let i = 0; i < w; i += 30) R(x + i, y, 2, 12, 'rgba(48,40,28,.30)');
   };
   // paving stones: seams every six of them, a chipped corner here and there, and wear where feet go
   const paveWear = (x, y, w, h, seed0) => {
@@ -94,22 +95,22 @@ function drawScene(cv, sheet, sheet2) {
     const r2 = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296;
     for (let i = 0; i < 26; i++) {                                  // chips and grit
       const px2 = x + Math.floor(r2() * w), py2 = y + Math.floor(r2() * h);
-      R(px2, py2, 2, 1, r2() > 0.5 ? 'rgba(120,104,78,.20)' : 'rgba(255,252,244,.22)');
+      R(px2, py2, 3, 2, r2() > 0.5 ? 'rgba(104,86,58,.34)' : 'rgba(255,252,244,.34)');
     }
     for (let i = 0; i < 4; i++) {                                   // stains that have been there a while
       const px2 = x + Math.floor(r2() * (w - 40)), py2 = y + Math.floor(r2() * (h - 20));
-      R(px2, py2, 34 + Math.floor(r2() * 40), 12 + Math.floor(r2() * 10), 'rgba(120,104,78,.055)');
+      R(px2, py2, 44 + Math.floor(r2() * 50), 16 + Math.floor(r2() * 14), 'rgba(104,86,58,.12)');
     }
     // paving laid in running bond: a joint line every 24 world px and the vertical joints offset by half
     // a stone on alternate rows, so the ground reads as stones laid by hand instead of a grid of squares
     for (let yy = y; yy < y + h; yy += 24) {
-      R(x, yy, w, 1, 'rgba(120,104,78,.13)');
-      const off = (Math.round((yy - y) / 24) % 2) * 34;
-      for (let xx = x + off; xx < x + w; xx += 68) R(xx, yy, 1, 24, 'rgba(120,104,78,.13)');
+      R(x, yy, w, 2, 'rgba(104,86,58,.26)');
+      const off = (Math.round((yy - y) / 24) % 2) * 26;
+      for (let xx = x + off; xx < x + w; xx += 52) R(xx, yy, 2, 24, 'rgba(104,86,58,.26)');
     }
     for (let i = 0; i < 2; i++) {                                   // a crack, one stone wide
       const px2 = x + Math.floor(r2() * w), py2 = y + Math.floor(r2() * h);
-      for (let k = 0; k < 26; k++) R(px2 + k * 3, py2 + Math.round(Math.sin(k / 2) * 2), 3, 1, 'rgba(96,82,60,.22)');
+      for (let k = 0; k < 26; k++) R(px2 + k * 3, py2 + Math.round(Math.sin(k / 2) * 2), 4, 2, 'rgba(84,68,46,.42)');
     }
   };
   kerb(EXT.x, 1188 + SY, EXT.w, true);
@@ -229,6 +230,19 @@ function drawScene(cv, sheet, sheet2) {
   for (let i = 0; i < 4; i++) R(kx + 18 + i * 18, ky + 48, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
   R(kx + 12, ky + 80, 76, 10, '#b9b2a5');
   R(kx + 104, ky + 60, 16, 30, '#5b5f5e'); R(kx + 100, ky + 88, 24, 6, '#5b5f5e');
+  // what makes a wall a shop front and not a rectangle: a plinth at its foot, a shutter half down over
+  // one bay, an air conditioner, a downpipe, a satellite dish, and the shadow the block drops on the
+  // pavement in front of it.
+  R(tx - 12, ty + 300, 490, 14, 'rgba(28,22,14,.30)');
+  R(tx + 8, ty + 290, 450, 12, '#9aa19c'); R(tx + 8, ty + 290, 450, 3, '#c6ccc7');
+  R(tx + 8, ty + 290, 450, 2, 'rgba(255,255,255,.20)');
+  R(tx + 130, ty + 250, 100, 44, '#596065');
+  for (let i = 0; i < 7; i++) R(tx + 133, ty + 254 + i * 6, 94, 3, 'rgba(255,255,255,.11)');
+  R(tx + 130, ty + 250, 100, 3, '#7d858a');
+  R(tx + 352, ty + 206, 46, 28, '#b9c2c0'); R(tx + 355, ty + 209, 40, 22, '#8f9a99');
+  for (let i = 0; i < 3; i++) R(tx + 360, ty + 213 + i * 6, 30, 2, 'rgba(50,50,50,.40)');
+  R(tx + 442, ty - 2, 10, 296, '#8d8674'); R(tx + 442, ty + 140, 14, 8, '#767060');
+  R(tx + 40, ty - 68, 36, 28, '#9aa3a2'); R(tx + 52, ty - 60, 24, 9, '#6f7a79');
   // ---------- three more shops west along the same pavement ----------
   // one shape, three faces: a street wall, a lit sign band, a window, and a door you knock on.
   // the top edge of the block is the street wall, exactly like the shop and the kiosk above.
