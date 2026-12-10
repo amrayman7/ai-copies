@@ -546,23 +546,6 @@ body.pplopen .rbag { display: none !important; }
 .rq.done { cursor: pointer; }
 .rq.done b { color: #8fc79b; }
 
-/* the car you can drive */
-.rcar{position:absolute;left:0;top:0;width:96px;height:96px;pointer-events:none;will-change:transform}
-.rcar i{position:absolute;display:block}
-.rcar .cb{left:4px;top:26px;width:88px;height:44px;background:#c0392b;border:2px solid #7d2118;border-radius:7px;box-shadow:0 7px 12px rgba(0,0,0,.3)}
-.rcar .cw{height:15px;background:#a8d8ea;border:2px solid #6d94a3;border-radius:3px;top:30px}
-.rcar .cw.f{left:13px;width:21px}
-.rcar .cw.r{left:62px;width:21px}
-.rcar .ch{left:43px;top:33px;width:10px;height:10px;background:#f0d9a8;border:2px solid #b99a63;border-radius:4px}
-.rcar .cl{top:21px;width:12px;height:6px;background:#3a3f46;border-radius:2px}
-.rcar .cl.l{left:9px}
-.rcar .cl.r{left:75px}
-
-/* the metro train on the viaduct */
-.rtrain{position:absolute;left:0;top:0;width:44px;height:396px;pointer-events:none;will-change:transform}
-.rtc{position:absolute;left:2px;width:40px;height:88px;background:#e8e2d1;border:2px solid #6b6558;border-radius:6px;box-shadow:0 5px 9px rgba(0,0,0,.25)}
-.rtc i{position:absolute;left:8px;width:22px;height:16px;background:#a8d8ea;border:2px solid #6d94a3;border-radius:2px}
-
 /* what you carry, and what is in a drawer: tiles with a drawing, not a list of words */
 .rcnt .ritem { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
   width: 76px; padding: 9px 4px 7px; border: 1.5px solid #e6dbc9; border-radius: 13px; background: #fffdf7;

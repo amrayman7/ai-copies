@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-72';
+  const BUILD = '2026-12-13-73';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -381,18 +381,6 @@
 
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
-  const TR = { el: null, on: false, sched: null };
-  function trainEl() {
-    if (TR.el) return TR.el;
-    const d = document.createElement('div');
-    d.className = 'rtrain';
-    let h = '';
-    for (let i = 0; i < 4; i++) h += '<div class="rtc" style="top:' + (i * 100) + 'px"><i style="top:8px"></i><i style="top:34px"></i><i style="top:60px"></i></div>';
-    d.innerHTML = h;
-    (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
-    TR.el = d;
-    return d;
-  }
   // things in the world that keep moving: screens, water, washing machines
   let liveCv = null, liveCtx = null;
   function liveLayer() {
@@ -446,42 +434,6 @@
         g.beginPath(); g.arc(cx, cy, r, t * 2.6, t * 2.6 + 2.1); g.stroke();
       }
     }
-  }
-  // the line has a beginning and an end, and three stations it actually stops at
-  const ROUTE = { top: -940, bottom: 1900, speed: 95, dwell: 7000, pause: 9000 };
-  const stops = () => (window.ART_STATIONS || []).slice().sort((a, b) => a.y - b.y);
-  function schedule() {
-    if (TR.sched) return TR.sched;
-    const ys = [ROUTE.top, ...stops().map((s) => s.y), ROUTE.bottom];
-    const segs = [];
-    let t = 0;
-    for (let i = 1; i < ys.length; i++) {
-      const dur = Math.abs(ys[i] - ys[i - 1]) / ROUTE.speed * 1000;
-      segs.push({ from: ys[i - 1], to: ys[i], t0: t, dur });
-      t += dur;
-      if (i < ys.length - 1) { segs.push({ y: ys[i], t0: t, dur: ROUTE.dwell, dwell: true }); t += ROUTE.dwell; }
-    }
-    segs.push({ y: ROUTE.bottom, t0: t, dur: ROUTE.pause, dwell: true, end: true });
-    t += ROUTE.pause;
-    TR.sched = { segs, total: t };
-    return TR.sched;
-  }
-  function trainState(now) {
-    const sc = schedule();
-    const k = now % sc.total;
-    for (const g of sc.segs) {
-      if (k < g.t0 || k >= g.t0 + g.dur) continue;
-      const y = g.dwell ? g.y : g.from + (g.to - g.from) * ((k - g.t0) / g.dur);
-      const st = g.dwell ? (stops().find((s) => s.y === g.y) || null) : null;
-      return { y, dwell: !!g.dwell, station: st };
-    }
-    return { y: ROUTE.top, dwell: false, station: null };
-  }
-  function trainTick(now) {
-    const d = trainEl();
-    const st = trainState(now);
-    d.style.transform = 'translate3d(2462px,' + Math.round(st.y - 96) + 'px,0)';
-    d.style.zIndex = '2';
   }
   let actBtn = null, nearest = null, cupboardEl = null;
   // a machine that is washing is a machine you cannot load twice: each one keeps its own finish time,
@@ -1462,7 +1414,7 @@
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rvh, .wlk[data-staff], .wlk.rped, .rlabel:not(.rsign), .rsign-city, .desk');
+    const bits = document.querySelectorAll('canvas.live, .rvh, .wlk[data-staff], .wlk.rped, .rlabel:not(.rsign), .rsign-city, .desk');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
@@ -2613,32 +2565,6 @@
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
       if (f.kind === 'talk') { if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; } if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
-      if (f.kind === 'station') {
-        const tst2 = trainState(performance.now());
-        if (!TR.on && tst2.dwell && tst2.station && tst2.station.id === f.id) {
-          TR.on = true;
-          pos.x = 2484; pos.y = f.sy + 60;
-          const eS = els.get('me'); if (eS) { eS.style.opacity = '0'; place(eS, pos.x, pos.y); }
-          bubble(eS, 'ركبت القطر. المحطة الجاية: ' + ((stops().find((q) => q.y > f.sy) || {}).name || 'آخر المحطة'), 4200);
-          return;
-        }
-        bubble(els.get('me'), TR.on ? 'انت راكب القطر أصلاً.' : 'القطر مش واقف هنا دلوقتي. استنى شوية.', 3200);
-        return;
-      }
-      if (f.kind === 'board') {
-        TR.on = true;
-        pos.x = 2484; pos.y = f.sy + 60;
-        const eB = els.get('me'); if (eB) { eB.style.opacity = '0'; place(eB, pos.x, pos.y); }
-        bubble(els.get('me'), 'ركبت القطر. المحطة الجاية: ' + ((stops().find((s) => s.y > f.sy) || {}).name || 'آخر المحطة'), 4200);
-        return;
-      }
-      if (f.kind === 'alight') {
-        TR.on = false;
-        pos.x = 2570; pos.y = f.sy + 60;
-        const eA = els.get('me'); if (eA) { eA.style.opacity = ''; place(eA, pos.x, pos.y); }
-        bubble(eA, 'نزلت في ' + f.name + '.', 3600);
-        return;
-      }
       // a car or the ambulance: near() said what the button offers, act() does it
       if (f.kind === 'vehicle') {
         const spot = (window.Vehicles ? Vehicles.act(f.id) : null);
@@ -2927,31 +2853,23 @@
     const nowMs = performance.now();
     let dt = (nowMs - (loop.last || nowMs)) / 1000; loop.last = nowMs;
     dt = Math.min(Math.max(dt, 0.001), 0.05);
-    trainTick(nowMs);
     liveTick(nowMs);
     // the animation layer and the character layer advance here, on the same clock as everything else
     if (window.Actors) Actors.tick(nowMs);
     if (window.NPC) NPC.tick(dt);
-    if (TR.on) {
-      const st0 = trainState(nowMs);
-      pos.x = 2484; pos.y = st0.y + 60;
-      const eMe = els.get('me'); if (eMe) place(eMe, pos.x, pos.y);
-      const nowP = performance.now();
-      if (nowP - lastPost > 180) {
-        lastPost = nowP;
-        fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
-      }
-    }
     tickPeds(dt);
     tickPlates(nowMs);
     // the vehicle layer drives the player while he is in a car, and hands back where he ended up
     let inVehicle = false;
     if (window.Vehicles) {
       const vp = Vehicles.tick(dt, { x: pos.x, y: pos.y, jx: joy.x, jy: joy.y });
-      inVehicle = !!Vehicles.driving();
+      inVehicle = !!Vehicles.driving() || !!Vehicles.riding();
       if (vp) {
         pos.x = vp.x; pos.y = vp.y;
         place(el, pos.x, pos.y);
+        // the metro runs on the viaduct, above everything on the street: in its doorway he has to be
+        // drawn above the carriage, or the ride is a camera following an empty train
+        if (Vehicles.riding()) el.style.zIndex = String(Math.round(pos.y) + 6000);
         if (nowMs - lastPost > 180) {
           lastPost = nowMs;
           fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
@@ -3007,6 +2925,9 @@
         // the horizontal gap, measured from the near edge of a box and from the point of anything else:
         // a target with no width used to fall to ox = 0, which threw the sideways distance away and let a
         // chair or a person answer from the far end of the room as long as they shared the player's height
+        // the platform answers with the train's own «اركب» when the train is standing there, not with
+        // a station button that can do nothing while it is still coming in
+        if (f.kind === 'station') continue;
         const fdx = Math.abs(pos.x - f.x);
         const ox = f.hw ? Math.max(0, fdx - f.hw) : fdx;
         let d = Math.hypot(ox, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
@@ -3061,20 +2982,16 @@
         // a door answers from its own doorstep, and it says whose door it is
         if (dd < (d.r || 95) && dd < bd) { bd = dd; best = { id: d.id, kind: 'enter', label: 'ادخل', name: d.name }; }
       }
-      const tst = trainState(nowMs);
-      if (!sceneHas('train')) { /* this scene owns no train */ }
-      else if (TR.on) {
-        if (tst.dwell && tst.station) best = { id: 'train', kind: 'alight', label: 'انزل', sy: tst.station.y, name: tst.station.name };
-      } else if (tst.dwell && tst.station && Math.abs(pos.y - (tst.station.y + 60)) < 120 && pos.x > 2380 && pos.x < 2740) {
-        best = { id: 'train', kind: 'board', label: 'اركب', sy: tst.station.y, name: tst.station.name };
-      }
       // a car to drive, or the way out of the one he is already in
       if (window.Vehicles) {
         const vn = Vehicles.near(pos.x, pos.y);
         // inside one, «انزل» is the only thing the button can mean. On foot a car he is standing at beats
         // everything: a walker passing behind him was taking the button off the car he had walked up to,
         // and a car you cannot get into because someone strolled past is a car you cannot get into
-        if (vn && (vn.action === 'out' || vn.d < 48 || vn.d < bd)) best = { id: vn.id, kind: 'vehicle', label: vn.label };
+        // on the train the button is the way off it, or nothing: the platform's own targets are all
+        // still in reach of the door, and none of them can be pressed from inside a moving carriage
+        if (Vehicles.riding()) best = vn ? { id: 'train', kind: 'vehicle', label: vn.label } : null;
+        else if (vn && (vn.action === 'out' || vn.d < 48 || vn.d < bd)) best = { id: vn.id, kind: 'vehicle', label: vn.label };
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       // the button names the machine he is standing at, and a machine mid-cycle says so. Three identical

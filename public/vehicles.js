@@ -460,12 +460,10 @@
   // The viaduct is drawn by the map (x 2456..2512); the train is drawn here, 78 wide, so it overhangs
   // its deck a little the way a train overhangs a bridge. It stops at each platform, opens, waits, and
   // carries the player on to the next one.
-  // Patch 1 ships the cars only. The train is built and on screen here but stays off until its own
-  // patch: the street keeps the train it already has rather than a half-finished one.
-  const TRAIN_ON = false;
+  const TRAIN_ON = true;
   const TR = {
-    x: 2484, w: 78, len: 150, gap: 8, cars: 3,
-    speed: 150, dwell: 6000, pause: 4000,
+    x: 2484, w: 48, len: 156, gap: 10, cars: 3,
+    speed: 180, dwell: 4500, pause: 3000,
     top: -940, bottom: 1900,
     y: -940, sched: null, riding: false, els: [], bucket: -1,
   };
@@ -473,17 +471,29 @@
 
   function trainSchedule() {
     if (TR.sched) return TR.sched;
-    const ys = [TR.top, ...trainStops().map((s) => s.y), TR.bottom];
+    const stopsY = trainStops().map((s) => s.y);
+    // A shuttle, not a conveyor. The line used to run top to bottom and start again at the top, so a
+    // player who stayed aboard past the last station was thrown the whole length of the city when the
+    // schedule wrapped, with the camera following him. Now the train runs down to the end of the line and
+    // comes back up, and every station is served in both directions.
+    const runs = [
+      { dir: 1, ys: [TR.top, ...stopsY, TR.bottom] },
+      { dir: -1, ys: [TR.bottom, ...stopsY.slice().reverse(), TR.top] },
+    ];
     const segs = [];
     let t = 0;
-    for (let i = 1; i < ys.length; i++) {
-      const dur = Math.abs(ys[i] - ys[i - 1]) / TR.speed * 1000;
-      segs.push({ from: ys[i - 1], to: ys[i], t0: t, dur });
-      t += dur;
-      if (i < ys.length - 1) { segs.push({ y: ys[i], t0: t, dur: TR.dwell, dwell: true }); t += TR.dwell; }
+    for (const run of runs) {
+      for (let i = 1; i < run.ys.length; i++) {
+        const dur = Math.abs(run.ys[i] - run.ys[i - 1]) / TR.speed * 1000;
+        segs.push({ from: run.ys[i - 1], to: run.ys[i], t0: t, dur, dir: run.dir });
+        t += dur;
+        // the ends of the line are not stations: it turns round there without opening
+        const atStation = stopsY.indexOf(run.ys[i]) >= 0;
+        const wait = atStation ? TR.dwell : TR.pause;
+        segs.push({ y: run.ys[i], t0: t, dur: wait, dwell: true, dir: run.dir, station: atStation });
+        t += wait;
+      }
     }
-    segs.push({ y: TR.bottom, t0: t, dur: TR.pause, dwell: true, end: true });
-    t += TR.pause;
     TR.sched = { segs, total: t };
     return TR.sched;
   }
@@ -494,21 +504,41 @@
     for (const g of sc.segs) {
       if (k < g.t0 || k >= g.t0 + g.dur) continue;
       const y = g.dwell ? g.y : g.from + (g.to - g.from) * ((k - g.t0) / g.dur);
-      const st = g.dwell ? (trainStops().find((s) => s.y === g.y) || null) : null;
-      return { y, dwell: !!g.dwell, station: st, next: nextStop(y) };
+      const st = g.dwell && g.station ? (trainStops().find((s) => s.y === g.y) || null) : null;
+      return { y, dwell: !!g.dwell, station: st, dir: g.dir, next: nextStop(y, g.dir) };
     }
-    return { y: TR.top, dwell: false, station: null, next: trainStops()[0] || null };
+    return { y: TR.top, dwell: false, station: null, dir: 1, next: nextStop(TR.top, 1) };
   }
 
-  function nextStop(y) {
-    for (const s of trainStops()) if (s.y > y + 4) return s;
+  // the next station in the direction the train is going, so the carriage names the stop it is
+  // actually heading for and not the one it has just left
+  function nextStop(y, dir) {
+    const sts = trainStops();
+    if (dir < 0) { for (let i = sts.length - 1; i >= 0; i--) if (sts[i].y < y - 4) return sts[i]; return null; }
+    for (const s of sts) if (s.y > y + 4) return s;
     return null;
+  }
+
+  // how long until the train stands at this platform, in seconds
+  function secondsUntil(now, y) {
+    const sc = trainSchedule();
+    const k = now % sc.total;
+    let best = 1e9;
+    for (const g of sc.segs) {
+      if (!g.dwell || !g.station || Math.abs(g.y - y) > 4) continue;
+      let dt = g.t0 - k;
+      if (dt < 0) dt += sc.total;
+      if (dt < best) best = dt;
+    }
+    return best === 1e9 ? 0 : best / 1000;
   }
 
   // the front carriage's top edge: everything else is measured from it
   function trainTopY(st) { return st.y; }
 
-  function trainDoorY(st) { return st.y + 54; }
+  // the middle of the door band in the carriage: art rows 9..12 of a 26-row carriage, whose top edge is
+  // st.y - len/2. The button and the picture have to agree about where the door is
+  function trainDoorY(st) { return st.y - 15; }
 
   function trainCarEl(i) {
     if (TR.els[i] && TR.els[i].isConnected) return TR.els[i];
@@ -517,8 +547,8 @@
     d.setAttribute('data-rvh', 'train-' + i);
     const cv = document.createElement('canvas');
     cv.className = 'rvcv';
-    cv.width = 13; cv.height = 25;
-    cv.style.cssText = 'display:block;width:' + (13 * ART) + 'px;height:' + (25 * ART) + 'px;image-rendering:pixelated';
+    cv.width = 8; cv.height = 26;
+    cv.style.cssText = 'display:block;width:' + (8 * ART) + 'px;height:' + (26 * ART) + 'px;image-rendering:pixelated';
     d.append(cv);
     stage().append(d);
     TR.els[i] = d;
@@ -526,29 +556,44 @@
   }
 
   let TRAIN_SPR = null;
+  // The carriage is drawn the way the rest of the street is drawn, not from straight above: the flank
+  // that faces the platform is the face you read, with three bands of windows and the doors in the
+  // middle of them, and the roof runs away from it as a lighter band. The first attempt striped the
+  // whole box across its width, which at this size read as a barber pole rather than a train.
   function trainSprite() {
     if (TRAIN_SPR) return TRAIN_SPR;
-    const W = 13, H = 25;
+    const W = 8, H = 26;
     const lay = new Lay(W, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const edgeX = x === 0 || x === W - 1, edgeY = y === 0 || y === H - 1;
-      if (edgeX || edgeY) { lay.put(x, y, 1); continue; }
-      // a roof, two window bands, a door on the platform side, and a stripe along the flank
-      let id = 2;
-      if (x === 1 || x === W - 2) id = 3;                                   // the lit flank
-      if (y === 2 || y === 3 || y === 21 || y === 22) id = 4;               // the ends
-      if (x === 3 || x === W - 4) id = 4;                                   // the two roof lines
-      if ((y >= 5 && y <= 9) || (y >= 15 && y <= 19)) {                     // window bands
-        if (x >= 3 && x <= W - 4) id = 5;
+      let id = 2;                                         // the cream body
+      if (x === 0) id = 3;                                // the shadowed outer edge of the flank
+      if (x === 1 || x === 2) {                           // the flank, the face the platform sees
+        id = 2;
+        if ((y >= 3 && y <= 6) || (y >= 15 && y <= 18) || (y >= 21 && y <= 24)) id = 4;   // windows
+        // the doors are a notch in the flank, not a panel painted on it: the silhouette opens where he
+        // stands, so he is in the doorway rather than in front of a wall
+        if (y >= 8 && y <= 13) id = 11;
       }
-      if (y === 11 || y === 12 || y === 13) {                               // the doors
-        if (x === 1 || x === W - 2) id = 6;
-        else if (x >= 3 && x <= W - 4) id = 2;
-      }
-      if (y === 24) id = 7;
+      if (x === 3) id = 7;                                // the roof's shadowed line
+      if (x >= 4 && x <= 6) id = 6;                       // the roof
+      if (x === 7) id = 9;                                // the far edge, in the line's colour
+      if (y === 0 || y === 1 || y === H - 1) id = 8;      // the front and the back
+      if ((y === 0 || y === 1) && (x === 1 || x === 2)) id = 10;   // the headlight
+      if (y >= 8 && y <= 13 && x <= 1) id = 0;            // the doorway, cut out of the flank
       lay.put(x, y, id);
     }
-    const cols = { 1: '#8f8879', 2: '#e8e2d1', 3: '#f4efe2', 4: '#b9b2a0', 5: '#a8d8ea', 6: '#6d6558', 7: '#4a4438' };
+    const cols = {
+      2: '#e8e2d1',   // body
+      3: '#cfc7b4',   // body, in shadow
+      4: '#8fb4c6',   // glass
+      5: '#bdb5a2',   // the door leaf
+      6: '#efe9d8',   // roof
+      7: '#d9d1bd',   // the roof line
+      8: '#4a4238',   // front and back faces
+      9: '#a35f4d',   // the line's colour, the red the university roof wears
+      10: '#f2e7cf',  // headlight
+      11: '#3b3730',  // the open doorway
+    };
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -600,13 +645,36 @@
     }
     if (!st.dwell || !st.station) return null;
     TR.riding = true;
-    say('ركبت القطر. المحطة الجاية: ' + ((nextStop(TR.y) || st.station).name), 4200);
-    return { x: Math.round(TR.x - 6), y: Math.round(trainDoorY(st)) };
+    // boarding at the end of the line: there is no next station to name, so it says so and tells him to
+    // get off, rather than telling a player who just got on that the train is simply moving
+    const nx = st.next;
+    say(nx ? ('ركبت القطر. المحطة الجاية: ' + nx.name) : 'دي آخر محطة. انزل هنا.', 4200);
+    return { x: Math.round(TR.x - TR.w / 2 + 6), y: Math.round(trainDoorY(st)) };
   }
 
   function stepRide() {
     const st = trainState(performance.now());
-    return { x: Math.round(TR.x - 6), y: Math.round(trainDoorY(st)) };
+    return { x: Math.round(TR.x - TR.w / 2 + 6), y: Math.round(trainDoorY(st)) };
+  }
+
+  // ---- standing on a platform ------------------------------------------------------------------
+  // A phone player stands at the platform with no idea whether the train is a second or a minute away,
+  // and there is nothing on the sign he can read. While he waits, the train says when it is coming.
+  let HINT = 0;
+  function platformHint(now, p) {
+    if (!p || p.x == null || DRIVE) return;
+    let here = null, nd = 1e9;
+    for (const s of trainStops()) {
+      const d = Math.abs(p.y - s.y);
+      if (d < 96 && p.x > 2300 && p.x < 2560 && d < nd) { nd = d; here = s; }
+    }
+    if (!here) return;
+    const st = trainState(now);
+    if (st.dwell && st.station && Math.abs(st.y - here.y) < 5) return;      // it is standing here: nothing to say
+    if (now - HINT < 11000) return;
+    HINT = now;
+    const wait = secondsUntil(now, here.y);
+    say(wait <= 5 ? 'القطر قرّب، استنى.' : ('القطر جاي بعد ' + Math.round(wait) + ' ثانية.'), 2600);
   }
 
   // ---- hiding indoors: the street's traffic belongs to the street ---------------------------------
@@ -627,6 +695,7 @@
     if (!inCity) return null;
     if (TRAIN_ON) placeTrain(now);
     if (TRAIN_ON && TR.riding) return stepRide();
+    if (TRAIN_ON) platformHint(now, p);
     if (DRIVE) return stepDrive(dt || 0.016, p || { x: 0, y: 0, jx: 0, jy: 0 });
     for (const v of VEH.values()) { placeEl(v); paint(v); }
     return null;
