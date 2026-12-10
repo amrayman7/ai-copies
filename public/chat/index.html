@@ -67,8 +67,8 @@
     background: var(--accent-soft); color: #6d4a33; font-size: 12.5px; line-height: 1.6;
   }
   .row { display: flex; margin-bottom: 10px; }
-  .row.me { justify-content: flex-start; }
-  .row.bot { justify-content: flex-end; }
+  .row.me { justify-content: flex-start; flex-direction: column; align-items: flex-start; }
+  .row.bot { justify-content: flex-end; flex-direction: column; align-items: flex-end; }
   .bubble {
     max-width: 84%; padding: 9px 13px; border-radius: 18px;
     white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
@@ -305,7 +305,8 @@ const ENGINE = (() => {
     return Array.from(text).map(ch => (ch in stoi ? stoi[ch] : 0));
   }
 
-  // generate `n` characters continuing `prompt`, calling onChar for each one
+  // generate `n` characters continuing `prompt`; returns only the NEW text,
+  // and calls onChar(ch, allNewText) for each character
   function generate(prompt, n, opts, onChar) {
     const { temperature = 0.85, topK = 40 } = opts || {};
     const maxT = meta.cfg.T;
@@ -371,7 +372,6 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
       };
       meta.appendChild(copy);
       row.appendChild(meta);
-      row.style.flexWrap = 'wrap';
     }
     toBottom();
     return { row: row, bubble: bubble };
@@ -397,7 +397,7 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
 
   function reply(prompt) {
     // the model continues text; a newline before the prompt starts a fresh sentence
-    let seedText = '\n' + prompt;
+    const seedText = '\n' + prompt;
     const holder = addRow('bot', '', { typing: true });
     const dots = document.createElement('span');
     dots.className = 'dots';
@@ -409,19 +409,16 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
 
     function step() {
       if (stopFlag) { finish(); return; }
-      let chunk = '';
+      let ch = '';
       try {
-        chunk = ENGINE.generate(seedText, 1, { temperature: 0.85, topK: 40 });
+        // condition on everything generated so far, not just the prompt
+        ch = ENGINE.generate(seedText + shown, 1, { temperature: 0.85, topK: 40 });
       } catch (e) { finish(true); return; }
-      // ENGINE.generate returns the new text only, not the prompt with it, and the seed has to grow by
-      // that character or every character is sampled from the same context and the reply is noise.
-      const ch = chunk;
-      seedText += ch;
       if (!started && ch.trim() !== '') { started = true; holder.bubble.textContent = ''; }
       shown += ch;
       if (started) holder.bubble.textContent = shown;
       toBottom();
-      if (shown.length >= 220 || (started && shown.trim().endsWith('؟'))) { finish(); return; }
+      if (shown.length >= 220 || (shown.match(/\n/g) || []).length >= 2) { finish(); return; }
       setTimeout(step, 12);
     }
     function finish(err) {
