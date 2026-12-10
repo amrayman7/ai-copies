@@ -1219,14 +1219,23 @@
   }
   function initPeds() {
     if (PEDS.length) return;
-    for (const c of PED_CAST) {
+    // nobody on the street wears the player's palette, and no two of them share one: the sheet has six
+    // characters, so the fifth and sixth get a hue shift on top of their own instead of a clone.
+    const meIdx = sprIdx(me.name);
+    const HUES = [0, 20, -20, 38, -38, 0, 20, -20];
+    PED_CAST.forEach((c, i) => {
       const el = actorEl({ id: 'ped-' + c.name, name: c.name, job: c.job }, false);
       el.classList.add('rped');
-      const p = { name: c.name, job: c.job, el: el, si: sprIdx(c.name), speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
+      let si = i % 6;
+      if (si === meIdx) si = (si + 2) % 6;
+      const wfig = el.querySelector('.wfig');
+      const h = HUES[i % HUES.length] + (i >= 6 ? 12 : 0);
+      if (wfig) wfig.style.filter = (h ? 'hue-rotate(' + h + 'deg) ' : '') + 'saturate(' + (0.9 + (i % 3) * 0.12).toFixed(2) + ')';
+      const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
       const spot = c.stand || PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
       p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
       PEDS.push(p);
-    }
+    });
   }
   // ---------- nameplates: yours, plus the two people nearest you ----------
   // nine plates at once covered half the phone screen and sat across cars and walls. A plate is for the

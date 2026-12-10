@@ -629,3 +629,6 @@ body.pplopen .rbag { display: none !important; }
 
 /* a nameplate belongs to the person you are dealing with, not to everyone on the street */
 .wlk.nopl .wnm{display:none}
+
+/* the player is the one figure with a light edge, so he never disappears into a crowd */
+.wlk.me .spr{filter:drop-shadow(0 2px 2px rgba(60,45,30,.30)) drop-shadow(0 0 1.5px rgba(255,255,255,.95))}
