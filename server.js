@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-28';
+const BUILD = '2026-12-13-29';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -186,7 +186,9 @@ function aiLine(body) {
   const avoid = String((body && body.avoid) || '').slice(0, 120);
   const nth = Math.max(0, Math.min(99, parseInt(body && body.n, 10) || 0));
   const ask = q ? ('اللاعب بيسأل: ' + q + '. رد من القائمة بس، ولو مش في القائمة قول معرفش.')
-    : ('قول جملة واحدة جديدة عن اللي حواليك.' + (avoid ? (' متقولش الجملة دي تاني: ' + avoid) : '') + (nth > 1 ? (' دي المرة رقم ' + nth + ' اللي بيتكلم معاك فيها، فقول حاجة مختلفة عن كل مرة.') : ''));
+    : ('قول جملة واحدة جديدة. المطلوب حاجة جديدة مش نفس المعنى بصيغة تانية: كل مرة اختار حاجة مختلفة من دي وحيدة بس: شغلك دلوقتي، يومك النهاردة، اللي جنبك أو اللي واقف قدامك، أو حاجة انت شايفها في المكان. متقولش نفس الفكرة اللي قلتها قبل كده ولو بكلام مختلف.' +
+       (avoid ? (' الجملة اللي قلتها قبل كده ومتقولهاش تاني ولا ترجع لنفس معناها: ' + avoid) : '') +
+       (nth > 1 ? (' دي المرة رقم ' + nth + ' اللي بيتكلم معاك فيها.') : ''));
   const call = GEMINI.chat({ apiKey: key, model: defaultModel(), system, messages: [{ role: 'user', content: ask }] });
   const ceiling = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), AI_TIMEOUT));
   const t0 = Date.now();

@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-28';
+  const BUILD = '2026-12-13-29';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -846,7 +846,9 @@
         targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label || 'افتح', label2: f.label2 || 'الرف', x: f.x + f.w / 2, y: f.y + f.h - 16 });
       }
       if (f.kind === 'chair') targets.push({ id: 'rmc' + targets.length, kind: 'sit', label: 'اقعد', x: f.x + f.w / 2, y: f.y + f.h - 8 });
-      if (f.say) targets.push({ id: 'rmt' + targets.length, kind: 'talk', label: 'بص', say: f.say, x: f.x + f.w / 2, y: f.y + f.h });
+      // «بص» on a piece of furniture is a look, not a conversation: it used to be a talk target whose id
+      // matched no element, so the press did nothing at all. A prompt that answers is a promise.
+      if (f.say) targets.push({ id: 'rmt' + targets.length, kind: 'look', label: 'بص', say: f.say, x: f.x + f.w / 2, y: f.y + f.h });
     }
     const npcs = [], els2 = [];
     for (const p of (r.people || [])) {
@@ -2306,7 +2308,11 @@
     }
     if (b) out.where = b.name + ' - ' + (rm ? rm.name : '');
     if (rm) {
+      // only what a player can actually open: a piece of furniture with no id and no box is a picture,
+      // and a picture that the model names is a promise the world does not keep. The model started
+      // naming shelves that answer «بص» and do nothing, which is the doorman's lie made specific.
       for (const f of (rm.furn || [])) {
+        if (!f.id || !f.box) continue;
         const lbl = f.label2 || FURN_AR[f.kind];
         if (!lbl) continue;
         out.here.push(lbl + (f.items && f.items.length ? ' (فيه: ' + f.items.join('، ') + ')' : ''));
