@@ -173,6 +173,50 @@ function drawScene(cv, sheet, sheet2) {
   for (let i = 0; i < 4; i++) R(kx + 18 + i * 18, ky + 48, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
   R(kx + 12, ky + 80, 76, 10, '#b9b2a5');
   R(kx + 104, ky + 60, 16, 30, '#5b5f5e'); R(kx + 100, ky + 88, 24, 6, '#5b5f5e');
+  // ---------- three more shops west along the same pavement ----------
+  // one shape, three faces: a street wall, a lit sign band, a window, and a door you knock on.
+  // the top edge of the block is the street wall, exactly like the shop and the kiosk above.
+  const shopfront = (x, y, w, h, o) => {
+    R(x - 8, y - 8, w + 16, h + 16, C.shade);
+    R(x, y, w, h, C.out); R(x + 6, y + 6, w - 12, h - 12, o.wall);
+    R(x + 6, y + 6, w - 12, 5, o.wallL || 'rgba(255,255,255,.20)');
+    for (let i = 0; i < 4; i++) R(x + 6, y + 22 + i * 40, w - 12, 2, 'rgba(60,40,20,.10)');
+    // sign band over the door, lit like the shop's and the kiosk's
+    R(x + 10, y - 40, w - 20, 32, C.out); R(x + 14, y - 36, w - 28, 24, o.sign);
+    R(x + 20, y - 31, w - 58, 5, o.lit); R(x + 20, y - 22, w - 86, 4, o.lit2 || o.lit);
+    LIVE.push({ k: 'screen', x: x + 14, y: y - 36, w: w - 28, h: 24 });
+    if (o.awn) { for (let i = 0; i < Math.floor((w - 24) / 16); i++) R(x + 12 + i * 16, y + 8, 16, 12, i % 2 ? o.awn : '#f2e7cf'); R(x + 12, y + 8, w - 24, 3, 'rgba(60,40,20,.22)'); }
+    // window with real glass in it
+    R(x + 14, y + 34, w - 28, 46, C.out2); R(x + 18, y + 38, w - 36, 38, 'rgba(200,224,228,.55)');
+    R(x + 18 + Math.round((w - 36) / 2) - 2, y + 38, 4, 38, C.out2);
+    R(x + 22, y + 40, 12, 9, 'rgba(255,255,255,.35)');
+    // the door: a recess cut into the street wall, a handle and a step on the pavement
+    const dw = 46, dx = x + Math.round((w - dw) / 2);
+    R(dx - 6, y - 2, dw + 12, 16, C.out); R(dx, y + 2, dw, 12, o.door || '#7c5a43');
+    R(dx + dw - 16, y + 4, 5, 8, C.metalL);
+    R(dx - 10, y + h - 10, dw + 20, 10, '#b9b2a5'); R(dx - 10, y + h - 10, dw + 20, 3, '#d3ccbe');
+    if (o.extra) o.extra(x, y, w, h);
+  };
+  // the bakery: a red awning and a tray of bread in the window
+  shopfront(-220, 1650, 170, 190, {
+    wall: '#e6d7bd', sign: '#7a4a33', lit: '#f2d9a6', awn: '#c0503f', door: '#7c5a43',
+    extra: (x, y) => { R(x + 14, y + 88, 46, 42, C.out2); R(x + 18, y + 92, 38, 34, '#dcb27e'); R(x + 18, y + 92, 38, 4, '#c99a63'); R(x + 24, y + 102, 10, 8, '#e8c48a'); R(x + 38, y + 102, 10, 8, '#e8c48a'); R(x + 24, y + 114, 10, 8, '#e8c48a'); R(x + 38, y + 114, 10, 8, '#e8c48a'); },
+  });
+  // the pharmacy: a green cross on the wall, no awning
+  shopfront(-480, 1650, 170, 190, {
+    wall: '#e9e9e2', sign: '#2f4a3a', lit: '#cfe8d0', door: '#6f8fa6',
+    extra: (x, y) => { R(x + 132, y + 88, 24, 24, C.out); R(x + 136, y + 92, 16, 16, '#5f9a63'); R(x + 141, y + 94, 6, 12, '#f2e7cf'); R(x + 137, y + 98, 14, 5, '#f2e7cf'); },
+  });
+  // the cafe: a green awning and two stools out on the pavement
+  shopfront(-740, 1650, 170, 190, {
+    wall: '#e8ddc6', sign: '#3d4548', lit: '#e0b64a', awn: '#8b9a6b', door: '#7c5a43',
+    extra: (x, y) => { R(x + 20, y + 92, 18, 4, '#8f9694'); R(x + 24, y + 96, 10, 30, '#5b5f5e'); R(x + 132, y + 92, 18, 4, '#8f9694'); R(x + 136, y + 96, 10, 30, '#5b5f5e'); },
+  });
+  if (window.ART_DOORS) {
+    window.ART_DOORS.push({ id: 'makhbaz', name: 'مخبز الحاج رجب', x: -135, y: 1660 });
+    window.ART_DOORS.push({ id: 'saydalia', name: 'صيدلية النور', x: -395, y: 1660 });
+    window.ART_DOORS.push({ id: 'qahwa', name: 'قهوة النور', x: -655, y: 1660 });
+  }
   // parking bays on the far kerb, two cars already in them
   R(748, 1556, 380, 8, '#e8e3d6');
   for (let i = 0; i < 4; i++) R(748 + i * 96, 1556, 6, 52, '#e8e3d6');
@@ -901,10 +945,17 @@ function buildRoomScene(spec) {
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const AX = (x) => Math.round((x - x0) / PX), AY = (y) => Math.round((y - y0) / PX);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; const X = AX(x), Y = AY(y); ctx.fillRect(X, Y, Math.max(1, AX(x + w) - X), Math.max(1, AY(y + h) - Y)); };
-  R(x0, y0, W, H, '#1d1915');
   // floor: the office palette, laid as real tiles with grout instead of a raw checkerboard
   const T = 48;
   const floorC = spec.floor || C.tile, floorD = spec.floor2 || C.tileD;
+  // the frame around a small room is that room's own floor in shadow, never a black void: at phone
+  // size a room this small cannot fill the frame without a 3x zoom, and a room in black reads as broken
+  const dimHex = (hex, f) => {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgb(' + Math.round(((n >> 16) & 255) * f) + ',' + Math.round(((n >> 8) & 255) * f) + ',' + Math.round((n & 255) * f) + ')';
+  };
+  R(x0, y0, W, H, dimHex(floorC, 0.34));
+  R(spec.x - 12, spec.y - 12, spec.w + 24, spec.h + 24, dimHex(floorC, 0.55));
   R(spec.x, spec.y, spec.w, spec.h, floorC);
   for (let xx = spec.x; xx < spec.x + spec.w; xx += T) for (let yy = spec.y; yy < spec.y + spec.h; yy += T) {
     if ((((xx - spec.x) / T) + ((yy - spec.y) / T)) % 2 !== 0) continue;
@@ -960,7 +1011,19 @@ function buildRoomScene(spec) {
     }
     else if (k === 'table') { R(f.x + 4, f.y + f.h - 8, 8, 8, C.out); R(f.x + f.w - 12, f.y + f.h - 8, 8, 8, C.out); box3(f.x, f.y, f.w, Math.max(14, f.h * 0.6), C.deskW, C.deskT, C.out); }
     else if (k === 'chair') { R(f.x, f.y, f.w, f.h, C.out); R(f.x + 2, f.y + 2, f.w - 4, f.h - 4, '#c9b48c'); R(f.x + 2, f.y + 2, f.w - 4, 6, '#8b9a6b'); }
-    else if (k === 'plant') { R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 26, C.pot); R(f.x + f.w / 2 - 10, f.y + f.h - 26, 20, 5, C.potD); ctx.fillStyle = C.plant; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2), AY(f.y + f.h - 34), 11, 0, 7); ctx.fill(); ctx.fillStyle = C.plantD; ctx.beginPath(); ctx.arc(AX(f.x + f.w / 2) - 5, AY(f.y + f.h - 30), 7, 0, 7); ctx.fill(); }
+    else if (k === 'plant') {
+      // a pot plant with the same edge and shading as everything else: no flat green disc
+      const cx = f.x + f.w / 2, by = f.y + f.h;
+      R(cx - 16, by - 5, 32, 7, 'rgba(60,40,20,.18)');
+      R(cx - 14, by - 34, 28, 9, C.out); R(cx - 12, by - 32, 24, 6, '#cf8a63');
+      R(cx - 12, by - 26, 24, 26, C.out); R(cx - 10, by - 24, 20, 22, C.pot);
+      R(cx - 10, by - 24, 20, 3, '#d59a76'); R(cx - 10, by - 6, 20, 4, C.potD);
+      R(cx - 17, by - 56, 34, 26, C.out2); R(cx - 14, by - 53, 28, 20, C.plantD);
+      R(cx - 14, by - 53, 15, 10, C.plant); R(cx - 9, by - 52, 8, 6, C.plantL);
+      R(cx - 2, by - 68, 6, 16, C.out2); R(cx - 1, by - 66, 4, 12, C.plant);
+      R(cx - 21, by - 62, 7, 12, C.out2); R(cx - 20, by - 60, 5, 9, C.plantD);
+      R(cx + 14, by - 62, 7, 12, C.out2); R(cx + 15, by - 60, 5, 9, C.plantD);
+    }
     else if (k === 'fridge') { box3(f.x, f.y, f.w, f.h, C.metalL, C.metal, C.out); R(f.x + f.w - 10, f.y + 14, 4, f.h * 0.35, C.metalD); R(f.x + 8, f.y + f.h * 0.45, f.w - 16, 3, C.metalD); }
     else if (k === 'crate') {
       // a crate, not a box: planks with seams, a corner bracket on each corner, and a stencil on the front

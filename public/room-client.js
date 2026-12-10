@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13e';
+  const BUILD = '2026-12-13f';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -32,6 +32,10 @@
     [3620, -220, 280, 220],
     // the closed buildings are solid: you stand at the door, not inside the wall
     [3300, 1620, 1080, 310], [96, 1650, 466, 300], [596, 1690, 100, 100],
+    // the three shops west along the same pavement: a wall you stand at, not a wall you walk through
+    [-220, 1650, 170, 190], [-480, 1650, 170, 190], [-740, 1650, 170, 190],
+    // the block east of the kiosk was drawn but never solid: you could walk into it
+    [760, 1656, 1000, 320],
   ];
   // built on first use: pixel.js publishes the art's wall list when it draws the plan, which happens
   // after this script loads. Cached only once it is actually there.
@@ -353,6 +357,10 @@
     'بطاقة صعود': 'M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM8 8v10',
     'لبان': 'M8 8h8v8H8zM9 12h.01M12 12h.01M15 12h.01',
     'قميص نضيف': 'M8 4l4 2 4-2 3 3-2 2v9H7v-9L5 7z',
+    'عيش': 'M4 14a4 4 0 0 1 4-4h8a4 4 0 0 1 0 8H8a4 4 0 0 1-4-4zM7 10V8M12 10V7M17 10V8',
+    'كحك': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 11h.01M14 10h.01M10 15h.01M15 14h.01',
+    'دوا': 'M7 13a4 4 0 0 1 0-6l0 0a4 4 0 0 1 6 0l4 4a4 4 0 0 1-6 6zM9 9l6 6',
+    'قهوة': 'M6 8h10v5a5 5 0 0 1-10 0zM16 9h2a2 2 0 0 1 0 4h-2M9 4v2M13 3v3',
   };
   function itemIcon(name) {
     const d = ICON_PATHS[name] || 'M4 8l8-4 8 4v10l-8 4-8-4z';
@@ -663,7 +671,70 @@
           ],
           people: [
             { name: 'عم سيد', job: 'صاحب الكشك', x: 96, y: 118, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
-            { name: 'سلمى', job: 'زبونة', x: 178, y: 152, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+            { name: 'سلمى', job: 'زبونة', x: 104, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+          ],
+        },
+      },
+    },
+    // three more shops on the same pavement, each one room you can stand in
+    'makhbaz': {
+      name: 'مخبز الحاج رجب', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'المخبز من جوه', w: 340, h: 250, floor: '#f0e2c6', floor2: '#e3d1ae',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 22, y: 24, w: 150, h: 78, id: 'bk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 196, y: 18, w: 122, h: 96, id: 'bk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف العيش والكحك', items: ['عيش', 'كحك', 'عيش'] },
+            { kind: 'crate', x: 246, y: 148, w: 60, h: 54, say: 'شكارة الدقيق اللي وصلت الصبح، لسه مقفولة.' },
+            { kind: 'chair', x: 128, y: 166, w: 36, h: 36 },
+            { kind: 'plant', x: 12, y: 150, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'الحاج رجب', job: 'صاحب المخبز', x: 96, y: 120, say: 'العيش لسه طالع من الفرن، سخن وساقع.' },
+            { name: 'أم سيد', job: 'زبونة', x: 250, y: 128, say: 'عايزة خمسة عيش وكحك للعيال، لو سمحت.' },
+          ],
+        },
+      },
+    },
+    'saydalia': {
+      name: 'صيدلية النور', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'الصيدلية من جوه', w: 320, h: 240, floor: '#e8ece6', floor2: '#d8ded6',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 20, y: 22, w: 146, h: 74, id: 'ph-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 186, y: 16, w: 118, h: 92, id: 'ph-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الدوا', items: ['دوا', 'دوا', 'شاي'] },
+            { kind: 'fridge', x: 196, y: 118, w: 62, h: 84, id: 'ph-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة الدوا', items: ['دوا', 'مياه'] },
+            { kind: 'chair', x: 118, y: 150, w: 34, h: 34 },
+            { kind: 'plant', x: 12, y: 146, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'د. ماجدة', job: 'صيدلانية', x: 88, y: 116, say: 'الدوا ده بعد الأكل، مرتين في اليوم.' },
+            { name: 'عم فتحي', job: 'زبون', x: 60, y: 204, say: 'عندك حاجة للبرد؟ بقالي يومين مش قادر.' },
+          ],
+        },
+      },
+    },
+    'qahwa': {
+      name: 'قهوة النور', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'القهوة من جوه', w: 360, h: 260, floor: '#e9dcc2', floor2: '#dccbaa',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 24, y: 24, w: 160, h: 78, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
+            { kind: 'shelf', x: 200, y: 18, w: 130, h: 92, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
+            { kind: 'table', x: 56, y: 156, w: 116, h: 54 },
+            { kind: 'chair', x: 62, y: 214, w: 36, h: 36 },
+            { kind: 'chair', x: 136, y: 214, w: 36, h: 36 },
+            { kind: 'fridge', x: 246, y: 150, w: 62, h: 84, id: 'cf-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'plant', x: 12, y: 208, w: 34, h: 40 },
+          ],
+          people: [
+            { name: 'يوسف', job: 'صاحب القهوة', x: 100, y: 118, say: 'قهوة تركي ولا قهوة سادة؟ الاتنين على حساب البيت أول مرة.' },
+            { name: 'كريم', job: 'قاعد', x: 196, y: 140, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
           ],
         },
       },
@@ -756,7 +827,9 @@
     if (meEl) { meEl.style.opacity = ''; applyPose(meEl, 'stand'); place(meEl, pos.x, pos.y); }
     const vw = view$()[0], vh = view$()[1];
     // cover the view with the room: a room never sits in the middle of a black frame
-    cam.k = Math.min(1.7, Math.max(0.95, Math.min(vw / (sc.w + 200), vh / (sc.h + 240))));
+    // a room must fill the frame: a small room centred in a black field reads as broken. The camera
+    // clamps to the room edge every frame, so filling one axis only means the room scrolls, never gaps.
+    cam.k = Math.min(1.5, Math.max(0.95, Math.max(vw / sc.w, vh / sc.h)));
     centerCam(pos.x, pos.y);
     fitRoomCam(sc);
     paintItems();
@@ -1628,7 +1701,8 @@
       let best = null, bd = 1e9;
       if (inCity()) mergeSeats();
       for (const f of (itemTargets.length ? activeScene().targets().concat(itemTargets) : activeScene().targets())) {
-        const d = Math.hypot(f.x - pos.x, f.y - pos.y);
+        // a door out of the room wins over whatever furniture happens to sit beside the doorway
+        const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : 0);
         if (d >= 95 || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
@@ -1842,7 +1916,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { build: BUILD, scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos };
+  window.__room = { build: BUILD, scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
