@@ -4,9 +4,9 @@
 (function () {
   // he starts on the pavement outside the office door: the street, the shop and the kiosk are the first
   // thing he sees, and the office is a place he walks into rather than the only place he can be
-  const SPAWN = { x: 300, y: 1600 };
+  const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-12y';
+  const BUILD = '2026-12-13c';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -623,6 +623,28 @@
         },
       },
     },
+    // the kiosk is a place you can walk into, not a label on a wall
+    'kiosk-sayed': {
+      name: 'كشك عم سيد', start: 'shop',
+      rooms: {
+        shop: {
+          name: 'الكشك من جوه', w: 460, h: 340, floor: '#e9e0cd', floor2: '#dcd0b6',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'counter', x: 40, y: 34, w: 300, h: 120, id: 'kk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 360, y: 26, w: 84, h: 130, id: 'kk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف السجاير والجرايد', items: ['جرنال', 'لبان', 'جرنال'] },
+            { kind: 'fridge', x: 366, y: 180, w: 74, h: 120, id: 'kk-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'crate', x: 60, y: 230, w: 70, h: 60, say: 'كراتين اللبان اللي وصلت النهاردة.' },
+            { kind: 'chair', x: 200, y: 210, w: 40, h: 40 },
+            { kind: 'plant', x: 20, y: 176, w: 40, h: 46 },
+          ],
+          people: [
+            { name: 'عم سيد', job: 'صاحب الكشك', x: 120, y: 176, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
+            { name: 'سلمى', job: 'زبونة', x: 290, y: 220, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+          ],
+        },
+      },
+    },
   };
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 
@@ -1067,7 +1089,7 @@
     // teaches itself instead of needing a tutorial
     for (const d of (window.ART_DOORS || [])) {
       if (!d || !d.name) continue;
-      put(d.name, Math.round(d.x) - 74, Math.round(d.y) - 62, 148);
+      put(d.name, Math.round(d.x) - 74, Math.round(d.y) - 44, 148);
     }
   }
 

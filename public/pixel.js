@@ -119,7 +119,16 @@ function drawScene(cv, sheet, sheet2) {
   // ---------- the street in front of the door: a crossing that lines up with the entrance ----------
   const X0 = 150, X1 = 320;
   R(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk); fillPat(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk, C.walkD, 8, 'grid');
-  for (let x = X0 + 4; x < X1 - 10; x += 34) R(x, 1336, 20, 194, 'rgba(248,244,232,.92)');
+  // road paint, not white bars: warm off-white, a lit top edge, a shadow under it and a scuff or two,
+  // so the crossing sits on the asphalt instead of floating over it
+  for (let x = X0 + 4; x < X1 - 10; x += 34) {
+    R(x, 1340, 20, 192, 'rgba(64,54,44,.13)');
+    R(x, 1336, 20, 192, '#e3dcc9');
+    R(x, 1336, 20, 3, '#f3eddf');
+    R(x, 1336, 3, 192, 'rgba(255,255,255,.18)');
+    R(x + 3, 1408, 14, 3, 'rgba(122,111,92,.16)');
+    R(x + 5, 1470, 11, 2, 'rgba(122,111,92,.12)');
+  }
   R(X0 - 8, 1326, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1326, X1 - X0 + 16, 4, '#b9bfc4');
   R(X0 - 8, 1530, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1536, X1 - X0 + 16, 4, '#b9bfc4');
   for (let i = 0; i < 6; i++) { R(X0 + 10 + i * 26, 1308, 14, 14, '#e0b64a'); R(X0 + 10 + i * 26, 1540, 14, 14, '#e0b64a'); }
@@ -782,8 +791,10 @@ function drawScene(cv, sheet, sheet2) {
   for (let y = RY0 + 26; y < RY1 - 20; y += 64) R(RX0 + RW / 2 - 5, y, 10, 32, C.line);
   R(RX0, RY0, RW, 8, '#9aa0a6'); R(RX0, RY1 - 8, RW, 8, '#9aa0a6');
   // a zebra at each end, and the corner where it meets the main road
-  for (let i = 0; i < 5; i++) R(RX0 + 14 + i * 32, RY0 + 14, 18, 52, 'rgba(248,244,232,.9)');
-  for (let i = 0; i < 5; i++) R(RX0 + 14 + i * 32, RY1 - 74, 18, 52, 'rgba(248,244,232,.9)');
+  for (let i = 0; i < 5; i++) {
+    R(RX0 + 14 + i * 32, RY0 + 16, 18, 52, 'rgba(64,54,44,.13)'); R(RX0 + 14 + i * 32, RY0 + 14, 18, 52, '#e3dcc9'); R(RX0 + 14 + i * 32, RY0 + 14, 18, 2, '#f3eddf');
+    R(RX0 + 14 + i * 32, RY1 - 72, 18, 52, 'rgba(64,54,44,.13)'); R(RX0 + 14 + i * 32, RY1 - 74, 18, 52, '#e3dcc9'); R(RX0 + 14 + i * 32, RY1 - 74, 18, 2, '#f3eddf');
+  }
   // two cars parked along it, and a bin on each kerb
   spr(red[0], red[1], red[2], red[3], RX0 + 30, RY0 + 150);
   spr(taxi[0], taxi[1], taxi[2], taxi[3], RX0 + 30, RY0 + 430);
