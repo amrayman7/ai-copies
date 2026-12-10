@@ -330,6 +330,8 @@
     if (spr) spr.style.backgroundPosition = sprPos(+(el.dataset.ch || 0), dir, 0);
   }
   let me = null, els = new Map(), joined = false, lastPost = 0, pos = null;
+  // the stuck watchdog below reads this every frame it is pressed into a wall; undeclared, that read threw
+  let stuckSince = 0;
   let lastSentX = null, lastSentY = null, lastSentT = 0;
   // where we are goes out on a wall clock, so a tab that throttles frames still reports steadily
   function sendPos() {
