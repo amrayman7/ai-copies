@@ -445,6 +445,55 @@ setInterval(() => {
   }
 }, 2000);
 
+// ---------- the twelve staff, handed to the character layer ----------
+// Slice 2's one call site. The staff keep their own routes, timetable and poses; the layer only borrows
+// them: it reads where a body is on every tick and never writes to one that is mid-glide, so the two
+// systems never write the same transform.
+const STAFF_VOICE = {
+  'أمن': ['الطريق من هنا.', 'لو محتاج حاجة قولي.'],
+  'موظفة': ['أنا في الشغل دلوقتي.', 'خير؟', 'محتاج حاجة؟'],
+  'موظف': ['أنا ورا الشغل، خير؟', 'قول.'],
+  'مغسلة': ['الغسيل جاهز بكرة.', 'استلم إيصالك.'],
+  'شرطة': ['كل حاجة تمام.', 'محتاج حاجة؟'],
+  'تمريض': ['الدور على الثانية.', 'استنى شوية.'],
+  'طبيب': ['الكشف بعد شوية.', 'خير؟'],
+  'أستاذة': ['الحصة لسه شغالة.', 'أيوه؟'],
+  'طالب': ['أنا في المحاضرة.', 'سلام.'],
+  'طالبة': ['رايحة الكلاس.', 'أهلاً.'],
+  'نظافة': ['معلش، أكن هنا.', 'خد بالك من البلل.'],
+};
+const staffXY = (el) => { const m = /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform || ''); return m ? { x: +m[1] + 48, y: +m[2] + 96 } : null; };
+// the office page has no walking player yet, and says so instead of handing the layer the city's player
+window.__office = {
+  // the office page stays in the DOM behind the room overlay, so "the office is the surface" needs both:
+  // the page is there and the room is not covering it
+  mounted: () => !!document.querySelector('.office-page') && !document.querySelector('.rfull'),
+  player: () => null,
+};
+(function staffToNpc() {
+  // npc.js loads after this file, so nothing here may look at NPC until it is actually there
+  const ready = () => !!(window.NPC && window.NPC.spawn && window.NPC.tick);
+  let spawned = false, running = false, last = 0;
+  const spawnAll = () => {
+    if (spawned || !ready() || !staffEls.length) return;
+    spawned = true;
+    for (const el of staffEls) {
+      const s = el._staff; if (!s) continue;
+      const p = staffXY(el); if (!p) continue;
+      NPC.spawn({ id: s.id, name: s.name, job: s.tag, el: el, x: p.x, y: p.y, r: 20, kind: 'staff', scene: 'office', lines: STAFF_VOICE[s.tag] || null });
+    }
+  };
+  const loop = (now) => {
+    if (!window.__office.mounted() || !ready()) { running = false; return; }
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+    last = now;
+    try { NPC.tick(dt); } catch (e) {}
+    requestAnimationFrame(loop);
+  };
+  const start = () => { if (running || !window.__office.mounted() || !ready()) return; running = true; last = 0; requestAnimationFrame(loop); };
+  setInterval(() => { if (window.__office.mounted()) { spawnAll(); start(); } }, 1000);
+})();
+
 // ---------- office page ----------
 function officeView() {
   const owner = me.role === 'owner';

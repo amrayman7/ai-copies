@@ -1,4 +1,67 @@
-/* npc.css - the character layer's own stylesheet.
- * Owner: the character layer. Routine states, reaction beats and anything the layer draws on a
- * character live here. Nothing in this file may be needed by a building. */
-.rin[data-npc-state], .wlk[data-npc-state] { /* routine state, e.g. working, waiting, heading home */ }
+/* npc.css — the styling half of "bodies that notice you".
+   npc.js adds no class and builds no element: it marks the character the city already made with
+   data-npc-mood, data-npc-flinch and --npc-patience, and everything here hangs off those marks.
+   A host that would rather draw its own mood passes NPC.use({ mood }) and none of this runs.
+
+   The shakes animate `translate` and `scale`, not `transform`: every character on the street is placed
+   with an inline transform, and an animation on transform would throw that placement away for the
+   length of the animation and put the person back where the stylesheet thinks he stands. */
+
+/* ---- patience: a thin bar under the feet, drawn only once it starts running out ---- */
+.wlk[data-npc-patience]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 46px;
+  height: 4px;
+  border-radius: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #c4552f calc(var(--npc-patience, 1) * 100%), rgba(40, 30, 20, .2) 0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+  opacity: 0;
+  transition: opacity .28s ease;
+  pointer-events: none;
+}
+.wlk[data-npc-mood="waiting"]::after,
+.wlk[data-npc-mood="cross"]::after { opacity: 1; }
+
+/* ---- waiting: the body has noticed you are in the way, and is being polite about it ---- */
+.wlk[data-npc-mood="waiting"] { animation: npc-wait 2.6s ease-in-out infinite; }
+.wlk[data-npc-mood="waiting"] .nmx { color: #8a6a3d; }
+@keyframes npc-wait {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -1.5px; }
+}
+
+/* ---- cross: the patience is gone, and it shows before it is said ---- */
+.wlk[data-npc-mood="cross"] { animation: npc-cross 1.6s ease-in-out infinite; }
+.wlk[data-npc-mood="cross"] .nmx { color: #a8451f; }
+.wlk[data-npc-mood="cross"] .wnm { border-color: #d9a98d; background: rgba(255, 244, 236, .96); }
+@keyframes npc-cross {
+  0%, 62%, 100% { translate: 0 0; }
+  8% { translate: -2px 0; }
+  18% { translate: 2px 0; }
+  28% { translate: -1.5px 0; }
+  38% { translate: 1.5px 0; }
+  48% { translate: 0 0; }
+}
+
+/* ---- flinch: someone walked into him. Short, and it overrides whichever mood was playing ---- */
+.wlk[data-npc-flinch="1"] { animation: npc-flinch .34s cubic-bezier(.25, 1.4, .5, 1); }
+@keyframes npc-flinch {
+  0% { translate: 0 0; scale: 1; }
+  30% { translate: 0 -3px; scale: 1.04; }
+  60% { translate: 0 1px; scale: .985; }
+  100% { translate: 0 0; scale: 1; }
+}
+
+/* a body that has given way has left the spot it was standing on: keep its nameplate readable */
+.wlk[data-npc-mood="cross"] .rbub { border-color: #d9a98d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wlk[data-npc-mood="waiting"],
+  .wlk[data-npc-mood="cross"],
+  .wlk[data-npc-flinch="1"] { animation: none; }
+  .wlk[data-npc-mood="cross"] .nmx { text-decoration: underline dotted #a8451f; }
+}

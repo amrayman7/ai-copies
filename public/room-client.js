@@ -804,7 +804,9 @@
     // like the people indoors, from wherever they are standing this frame
     walls: () => wallsAll(),
     targets: () => FURN.concat(PEDS.filter((q) => !q.follow || q.name).map((q) => ({ id: 'ped-' + q.name, kind: 'talk', label: 'اتكلم', say: STREET_SAY[q.name] || 'أهلاً يا باشا.', x: q.x, y: q.y }))),
-    npcs: [],
+    // a person on the pavement is solid: hits() reads this list, and the list is the NPC layer's own
+    // bodies. A getter, not an array: a snapshot taken at boot would stay empty for ever.
+    get npcs() { return window.NPC ? NPC.bodies() : []; },
   };
   const STACK = [cityScene];
   const activeScene = () => STACK[STACK.length - 1];
@@ -1255,6 +1257,9 @@
       if (p.sit) applyPose(el, 'sit', { x: p.x, y: p.y });
       els2.push(el);
       npcs.push({ el: el, x: p.x, y: p.y, r: 24 });
+      // the person standing in this room is a body the NPC layer owns: he turns to face you, flinches when
+      // you walk into him, and runs out of patience when you stand in front of his counter
+      if (window.NPC) NPC.spawn({ id: el.dataset.rid, name: p.name, job: p.job, el: el, x: p.x, y: p.y, r: 24, kind: 'person', scene: bid + '/' + rid, say: p.say });
       targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', say: p.say, x: p.x, y: p.y + 40 });
     }
     let entry = { x: r.w / 2, y: r.h - 60 };
@@ -2008,22 +2013,17 @@
     if (!inCity()) return;
     initPeds();
     const nowP = performance.now();
+    // every walker is handed to the NPC layer once: the walking stays here, but the body, the turning and
+    // the patience are that layer's, and its list is the one the player collides with
+    for (const p of PEDS) {
+      if (window.NPC && !p.npc) p.npc = NPC.spawn({ id: 'ped-' + p.name, name: p.name, job: p.job, el: p.el, r: 20, kind: 'street', scene: 'city' });
+    }
     for (const p of PEDS) {
       // someone you walk up to stops and faces you. A person who keeps walking out from under the talk
       // prompt is a person you cannot talk to: هانم walked a pavement with a nameplate and never answered.
-      if (pos && p.name) {
-        const pd = Math.hypot(p.x - pos.x, p.y - pos.y);
-        if (pd < 96) {
-          p.pause = Math.max(p.pause, 0.45);
-          const sp0 = p.el.querySelector('.spr');
-          if (sp0 && pd > 2) {
-            const dx0 = pos.x - p.x, dy0 = pos.y - p.y;
-            const dir0 = Math.abs(dx0) > Math.abs(dy0) ? (dx0 < 0 ? 'left' : 'right') : (dy0 < 0 ? 'up' : 'down');
-            sp0.style.backgroundPosition = sprPos(p.si, dir0, 0);
-          }
-          continue;
-        }
-      }
+      // The turning and the noticing are the NPC layer's now; the walker holds still while it says so.
+      const st = (window.NPC && p.npc) ? NPC.state(p.npc) : null;
+      if (st && st.notice) { p.pause = Math.max(p.pause, 0.45); continue; }
       if (p.pause > 0) { p.pause -= dt; if (p.pause <= 0) pedLeg(p); continue; }
       const tgt = p.path[0];
       if (!tgt) {
@@ -2036,7 +2036,13 @@
       const nx = p.x + (dx / d) * stepD, ny = p.y + (dy / d) * stepD;
       let blocked = false;
       for (const q of PEDS) if (q !== p && Math.abs(q.x - nx) < 22 && Math.abs(q.y - ny) < 22) { blocked = true; break; }
-      if (!blocked) for (const [, el2] of els) { if (el2 === p.el || el2.hidden) continue; }
+      // other people are in the way. This loop used to walk the room's elements and do nothing with them,
+      // so a walker went straight through the player; the NPC layer's bodies are the one list of where
+      // everyone actually stands, and a walker's own body is the one entry it must not be stopped by
+      if (!blocked && window.NPC) for (const b of NPC.bodies()) {
+        if (Math.abs(b.x - p.x) < 1 && Math.abs(b.y - p.y) < 1) continue;
+        if (Math.abs(b.x - nx) < 22 && Math.abs(b.y - ny) < 22) { blocked = true; break; }
+      }
       if (blocked || !pedFree(nx, ny)) {
         p.stuck += dt;
         if (p.stuck > 2.5) { p.stuck = 0; pedLeg(p); } else p.pause = 0.35;
@@ -2156,8 +2162,6 @@
     addEventListener('visibilitychange', sendPos);
     setInterval(() => fetch('/api/room/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}), 5000);
     requestAnimationFrame(loop);
-    setInterval(greetTick, 1300);
-    setInterval(routineTick, 2200);
   }
 
   // ---------- input: joystick only, pinch zoom ----------
@@ -3129,6 +3133,8 @@
     const el = e.target.closest?.('.wlk.amb[data-staff]');
     if (!el) return;
     if (offerQuest(el.dataset.staff)) return;
+    // a press on a person is answered by the layer that owns him; only one it was never handed falls back
+    if (window.NPC && NPC.interact(el.dataset.staff, 'click')) return;
     const meEl = els.get('me');
     if (meEl) faceToward(el, readXY(meEl));
     bubble(el, nextLine(el.dataset.staff), 6000);
@@ -3288,6 +3294,49 @@
     here: () => PEDS.map((q) => ({ id: 'ped-' + q.name, name: q.name, x: q.x, y: q.y })),
     // what the city already says when you talk to someone, as the floor the layer can improve on
     say: (id, line) => { const el = document.querySelector('[data-rid="' + id + '"]'); if (el && line) bubble(el, line, 5000); return !!el; },
+    // what the layer may do to a person: a bubble, a turn, a place, a pose
+    bubble: (el, text, ms) => bubble(el, text, ms),
+    faceToward: (el, p) => faceToward(el, p),
+    readXY: (el) => readXY(el),
+    place: (el, x, y) => place(el, x, y),
+    pose: (el, kind, d) => applyPose(el, kind, d),
+    // what it may know: the facts the model already gets, the walls, the player, the scene
+    facts: (sp) => aiFacts(sp),
+    walls: () => wallsAll(),
+    // the office page has no walking player yet: the host says so instead of handing over the city's
+    player: () => (window.__office && window.__office.mounted() ? window.__office.player() : pos),
+    scene: () => (window.__office && window.__office.mounted() ? { kind: 'office', bid: 'office', rid: 'floor' } : activeScene()),
+    // would answering talk here swallow an errand the player is carrying to this person?
+    handInPending: (id) => {
+      if (!inCity() || String(id).indexOf(SQ.giver) < 0) return false;
+      const st = sqStage();
+      return !!(st && (INV[st.need] || 0) > 0);
+    },
+    // who the player is, and what the city can vouch for about a person's errands: the acquaintance
+    // ledger reads these and nothing else, so a host that cannot answer simply leaves the input out
+    playerName: () => (me && me.name) || '',
+    // a count, because the ledger climbs by one each time: the quest layer answers for the errands it
+    // generates and the city answers for the hand-written chain, and a person neither knows gets zero
+    questDone: (id) => {
+      let n = 0;
+      if (window.Quests && typeof Quests.questDone === 'function') { try { if (Quests.questDone(id)) n = 1; } catch (e) {} }
+      const own = String(id).indexOf(SQ.giver) >= 0 ? SQ.steps.filter((st) => QS[st.id] === 'done').length : 0;
+      return Math.max(n, own);
+    },
+    hasErrand: (id) => {
+      if (window.Quests && typeof Quests.hasErrand === 'function') { try { if (Quests.hasErrand(id)) return true; } catch (e) {} }
+      return !!(String(id).indexOf(SQ.giver) >= 0 && sqStage());
+    },
+    // the model seam: this slice answers from script, and the next one turns this on and the same say()
+    // goes out through it, with the facts and the line to avoid
+    modelCall: null,
+    // patience and mood across a reload, in the tab storage the room already keeps
+    // a new tab is a new session, and the ledger is meant to outlive it: someone he met an hour ago in
+    // another tab still knows his name when he comes back
+    persist: {
+      get: () => localStorage.getItem('room-npc'),
+      set: (v) => localStorage.setItem('room-npc', v),
+    },
   });
   if (window.Quests) window.Quests.use({
     // the hand-written chain that exists today. `state` is the quest layer's own slot and it registers
