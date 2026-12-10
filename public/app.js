@@ -704,6 +704,7 @@ async function settingsView() {
 // ---------- routing ----------
 async function refresh() { try { copies = (await api('/copies')).copies; syncWorld(); if (panel) panel.paintHead(); } catch (e) { if (e.status === 401) { me = null; render(); } } }
 async function render() {
+  { const b = document.getElementById('boot'); if (b) b.remove(); }
   clearInterval(poll);
   try {
     if (!me) { try { me = await api('/me'); } catch { me = null; } }
