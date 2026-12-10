@@ -393,9 +393,7 @@ async function handler(req, res) {
       url.searchParams.delete('__p');
     }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    let f = path.join(PUB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[\/\\])+/, ''));
-    // a folder with an index.html in it is a page, not a 404: /chat/ is the chat
-    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+    const f = path.join(PUB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[\/\\])+/, ''));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'x-content-type-options': 'nosniff' });
     fs.createReadStream(f).pipe(res);
