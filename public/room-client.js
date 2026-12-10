@@ -1468,20 +1468,44 @@
     // same corner read as a smear, and the chip is the one that has to win
     const hud = [];
     const qc = document.querySelector('.rq'); if (qc && !qc.hidden) hud.push(qc.getBoundingClientRect());
-    if (actBtn && !actBtn.hidden) hud.push(actBtn.getBoundingClientRect());
+    // every button in that corner, not just the action button: the plate was going under the chat bubble,
+    // which sits right below the action button, and a name you cannot read is the same bug either way
+    for (const sel of ['.ract', '.rmsgbtn', '.rpplbtn', '.rfull']) {
+      const hb = document.querySelector(sel);
+      if (!hb || hb.hidden) continue;
+      const hr = hb.getBoundingClientRect();
+      if (hr.width < 2) continue;
+      hud.push(hr);
+    }
     for (const n of near) {
       const nm = n.el.querySelector('.wnm');
       if (!nm) continue;
       if (n.el.classList.contains('nopl')) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
       const r = nm.getBoundingClientRect();
-      if (r.width < 2 || !hud.length) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
-      const hit = hud.find((h) => !(r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom));
-      if (!hit) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
-      // a name is not deleted because a quest is running: it moves out of the chip's way, and if there
-      // is nowhere to go it stays on the body and fades instead of disappearing
-      const up = r.bottom - hit.top + 6;
-      if (r.top - up > 64) { nm.style.transform = 'translate(-50%, ' + Math.round(-6 - up) + 'px)'; nm.style.opacity = ''; }
-      else { nm.style.transform = ''; nm.style.opacity = '0.4'; }
+      if (r.width < 2) { nm.style.transform = ''; nm.style.opacity = ''; continue; }
+      // a name half outside the glass is a name you cannot read: the person you are about to talk to stood
+      // at the right kerb and her plate was cut by the edge of the screen while the button sat on it
+      const vw = window.innerWidth;
+      let dx = 0;
+      if (r.left < 6) dx = 6 - r.left;
+      else if (r.right > vw - 6) dx = (vw - 6) - r.right;
+      const tr = (y) => 'translate(calc(-50% + ' + Math.round(dx) + 'px), ' + Math.round(y) + 'px)';
+      // two buttons stacked in the same corner need the plate lifted over both, so keep lifting until
+      // nothing is on it rather than stepping over the first thing it meets
+      let dy2 = 0;
+      let cur = r;
+      for (let g = 0; g < 4 && hud.length; g++) {
+        const hit = hud.find((h) => !(cur.right <= h.left || cur.left >= h.right || cur.bottom <= h.top || cur.top >= h.bottom));
+        if (!hit) break;
+        const up = cur.bottom - hit.top + 6;
+        dy2 -= up;
+        cur = { left: cur.left, right: cur.right, top: cur.top - up, bottom: cur.bottom - up };
+      }
+      // a name is not deleted because a quest is running: it moves out of the way, and if there is
+      // nowhere to go it stays on the body and fades instead of disappearing
+      if (!dy2) { nm.style.transform = dx ? tr(0) : ''; nm.style.opacity = ''; continue; }
+      if (cur.top > 64) { nm.style.transform = tr(dy2 - 6); nm.style.opacity = ''; }
+      else { nm.style.transform = tr(0); nm.style.opacity = '0.4'; }
     }
     dodgeBubbles();
   }
@@ -2506,7 +2530,7 @@
     else if (!document.querySelector('.rjoin')) joinModal();
   }
   // small read-only hook so the room can be inspected while testing
-  window.__room = { build: BUILD, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
