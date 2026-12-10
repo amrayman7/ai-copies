@@ -89,7 +89,8 @@ const doors = await J('(window.ART_DOORS||[]).map(d=>d.id)');
 for (const bid of doors.slice(0, 12)) { try { await goTo(bid); await sleep(300); } catch (e) { console.log('  skipped', bid, e.message.slice(0, 60)); } }
 await leave(); await sleep(300);
 await goTo('shop-noor'); await sleep(600);
-if (mode === 'print' || mode === 'drink' || mode === 'sit') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
+if (mode === 'wrong') console.log('force:', await ev('window.Quests.force("deliver")'));
+if (mode === 'print' || mode === 'drink' || mode === 'sit' || mode === 'eat') console.log('force:', await ev('window.Quests.force(' + JSON.stringify(mode) + ')'));
 console.log('atlas:', JSON.stringify(Object.keys(await J('window.Quests.debug().atlas'))));
 
 // ---- ask for work ----
@@ -170,6 +171,14 @@ for (let guard = 0; guard < 14; guard++) {
     await ev('window.__room.act()'); await sleep(700);
     if (stage.k === 'sit') { await sleep(2400); console.log('    stand want:', await want()); await ev('window.__room.act()'); await sleep(600); }
     if (stage.k === 'print') await sleep(1200);
+    console.log('    after act:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 170));
+  } else if (stage.k === 'eat') {
+    // eat it the way a player does: open the bag and press the thing
+    await ev('(function(){const b=document.querySelector(".rbag"); if(b) b.click();})()'); await sleep(400);
+    const ate = await ev('(function(){const rows=[...document.querySelectorAll(".rcnt .rirow")]; const r=rows.find(x=>x.textContent.indexOf(' + JSON.stringify(stage.item) + ')>=0); if(!r) return "no-row"; const b=r.querySelector(".ritem"); if(!b) return "no-item"; b.click(); return "eaten";})()');
+    await sleep(600);
+    await ev('(function(){const x=document.querySelector(".rcnt .rcntx"); if(x) x.click();})()'); await sleep(300);
+    console.log('    ate:', ate, 'bag:', JSON.stringify(await J('window.Quests.debug().bag')));
     console.log('    after act:', JSON.stringify(await J('window.Quests.detail()')).slice(0, 170));
   } else if (stage.k === 'talk') {
     const t = await J('(window.__room.tgt()||[]).find(x=>x.kind==="talk"&&x.id===' + JSON.stringify(stage.person) + ')||null');

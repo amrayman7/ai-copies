@@ -469,7 +469,8 @@
     },
     eat: {
       uses: true,
-      text: (st) => 'كل ' + (st.item || 'حاجة'),
+      // a bottle is drunk, a biscuit is eaten: the card should say the thing a person would say
+      text: (st) => (DRINK[st.item] ? 'اشرب ' : 'كل ') + (st.item || 'حاجة'),
       hint: (st) => 'افتح الشنطة واضغط على ' + (st.item || 'الأكل') + '.',
       on: (st, q, ev) => {
         if (ev.k !== 'lose' || !ev.item) return null;
@@ -479,6 +480,7 @@
     },
   };
   const FOOD = { 'بسكوتة': 1, 'كحك': 1, 'عيش': 1, 'شاي': 1, 'قهوة': 1, 'عصير': 1, 'مياه': 1 };
+  const DRINK = { 'شاي': 1, 'قهوة': 1, 'عصير': 1, 'مياه': 1 };
 
   // ---------- the generator ----------
   // What a person wants comes from what he does, and what can be fetched comes from the atlas. A chain is
@@ -511,6 +513,12 @@
     const st = [];
     // an act, then what follows from it: a printed paper is carried back and handed over, a chair and a
     // glass of water are finished by themselves
+    if (spec.shape === 'eat') {
+      if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
+      st.push({ k: 'take', item: spec.item, container: spec.src.id, label: spec.src.label, scene: spec.src.key, sceneName: sceneName(spec.src.key) });
+      st.push({ k: 'eat', item: spec.item, scene: spec.src.key });
+      return st;
+    }
     if (spec.shape === 'print' || spec.shape === 'wash' || spec.shape === 'drink' || spec.shape === 'sit' || spec.shape === 'ride' || spec.shape === 'drive') {
       if (spec.src.key !== fromKey) st.push({ k: 'enter', bid: bidOf(spec.src.key), scene: spec.src.key, place: sceneName(spec.src.key) });
       st.push({ k: spec.shape, scene: spec.src.key, spot: spec.src.id, label: spec.src.label, item: spec.item || '' });
@@ -563,6 +571,14 @@
     // drink a glass of water, sit down for a minute. Nothing here is invented: if the atlas has not stood
     // in front of the printer or the cooler, the chain is not offered.
     const asker = { key: here, id: giverId, name: giverName, job: giverJob };
+    // (4) take something to eat and eat it. The last stage is the food leaving his hand, which is the only
+    // thing that proves eating rather than carrying.
+    for (const item of Object.keys(FOOD)) {
+      for (const src of sourcesFor(item)) {
+        if (src.key === here) continue;
+        cands.push({ shape: 'eat', item, src, dest: asker, weight: 2.2 });
+      }
+    }
     for (const s of spotsFor('print', here)) cands.push({ shape: 'print', item: 'ورقة', src: s, dest: asker, weight: 3.2 });
     for (const s of spotsFor('board', here)) cands.push({ shape: 'ride', item: '', src: s, dest: asker, weight: 1.2 });
     for (const s of spotsFor('car', here)) cands.push({ shape: 'drive', item: '', src: s, dest: asker, weight: 1.2 });
@@ -590,11 +606,14 @@
     const c = pick.c;
     c.reward = rewardFor(c.dest.key);
     const stages = buildStages(c, here);
-    const title = c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
+    const title = c.shape === 'eat' ? ((DRINK[c.item] ? 'شربة ' : 'أكل ') + c.item + ' لـ' + giverName)
+      : c.shape === 'print' ? ('ورقة مطبوعة لـ' + giverName)
       : c.shape === 'drink' ? 'شربة مياه لـ' + giverName
         : c.shape === 'sit' ? 'اقعد شوية لـ' + giverName
           : (c.item + ' لـ' + c.dest.name);
-    const why = c.shape === 'print'
+    const why = c.shape === 'eat'
+      ? (giverName + ' بيقولك خد ' + c.item + ' من ' + c.src.label + ' في ' + sceneName(c.src.key) + ' وكله، انت شكلك جعان.')
+      : c.shape === 'print'
       ? (giverName + ' محتاج ورقة مطبوعة. الطابعة في ' + sceneName(c.src.key) + '، اطبعها وهاتها.')
       : c.shape === 'drink'
         ? (giverName + ' شايفك تعبان: روح اشرب مياه من ' + sceneName(c.src.key) + ' وارجع كلمني.')
