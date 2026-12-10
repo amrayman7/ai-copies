@@ -979,10 +979,13 @@ function drawScene(cv, sheet, sheet2) {
   // the pitch the object layer draws sits at 2860,-250 to 3500,90. Nothing may be drawn inside it, or the
   // park reads as a football pitch painted under the trees instead of a clearing you can play on. The
   // benches, the fountain and every tree moved to the edges of it; the middle is grass and lines
-  bench(2900, -282); bench(3100, -282); bench(2900, 150); bench(3050, 150);
+  bench(2960, -296); bench(3120, -296); bench(2900, 176); bench(3050, 176);
   R(3560, 140, 26, 40, '#9aa3a2'); R(3564, 144, 18, 26, '#b9c2c0'); R(3558, 178, 30, 8, '#6f7574');
   R(2760, 60, 34, 52, C.out); R(2766, 66, 22, 40, '#8b9a6b'); R(2760, 56, 34, 10, C.out);
-  for (const [tx2, ty2] of [[2760, -260], [3540, -260], [4020, -240], [4100, -60], [2760, -60], [3900, 40], [2790, 140], [3230, 150], [3360, 160], [3540, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
+  // the four trees that flank the goal and the far touchline stand a tree's width clear of the white
+  // lines, not a hand's width: at the old spacing the canopy hung over the touchline and the rectangle
+  // read as a pitch the park was growing through
+  for (const [tx2, ty2] of [[2700, -260], [3600, -260], [4020, -240], [4100, -60], [2700, -60], [3900, 40], [2700, 140], [3230, 176], [3360, 186], [3600, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
   R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
   // the university sign on the path

@@ -196,7 +196,10 @@
     const items = (opts.items || rect.items || []).slice();
     const el = document.createElement('div');
     el.className = 'propbox';
-    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:' + Math.max(2, Math.round(rect.y + rect.h)) + ';';
+    // the open box is above every body in the room, not level with the floor: a customer standing at the
+    // fridge used to sit on top of its own contents, so every tap landed on him and the fridge read as
+    // broken. The panel is only ever open while the player is pressing it, so nothing is hidden by it
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:9000;';
     const W = Math.max(6, Math.round(rect.w)), H = Math.max(6, Math.round(rect.h));
     const DW = Math.round(W * 0.62);
     el.style.transform = 'translate3d(' + Math.round(rect.x - DW) + 'px,' + Math.round(rect.y) + 'px,0)';
@@ -754,7 +757,10 @@
     opts = opts || {};
     const el = document.createElement('div');
     el.className = 'kitchen';
-    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:' + Math.max(2, Math.round(rect.y + rect.h)) + ';';
+    // the open box is above every body in the room, not level with the floor: a customer standing at the
+    // fridge used to sit on top of its own contents, so every tap landed on him and the fridge read as
+    // broken. The panel is only ever open while the player is pressing it, so nothing is hidden by it
+    el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:auto;z-index:9000;';
     el.style.transform = 'translate3d(' + Math.round(rect.x) + 'px,' + Math.round(rect.y) + 'px,0)';
     const AW = Math.round(rect.w / ART), AH = Math.round(rect.h / ART);
     const cv = document.createElement('canvas');
