@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-25';
+const BUILD = '2026-12-13-26';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1
@@ -149,7 +149,7 @@ async function api(req, res, url) {
 // Free tier only, and it must never be able to bill: a hard global gap, a daily ceiling, a per-visitor
 // ceiling, a 1.2s ceiling on the call, and a breaker that leaves the room on scripted lines the moment
 // the model misbehaves. Every refusal is a plain "no line", so the caller falls back instantly.
-const AI_GAP = 8000, AI_DAY_MAX = 400, AI_VISITOR_MAX = 6, AI_TIMEOUT = 2500, AI_REST = 600000;
+const AI_GAP = 2500, AI_DAY_MAX = 400, AI_VISITOR_MAX = 24, AI_TIMEOUT = 2500, AI_REST = 600000;
 const AI_LINES = { last: 0, day: '', calls: 0, fails: 0, downUntil: 0, cache: new Map(), seen: new Map() };
 function aiLine(body) {
   const off = String(process.env.AI_LINES || '').toLowerCase();
