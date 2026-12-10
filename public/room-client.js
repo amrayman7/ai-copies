@@ -1228,6 +1228,25 @@
       PEDS.push(p);
     }
   }
+  // ---------- nameplates: yours, plus the two people nearest you ----------
+  // nine plates at once covered half the phone screen and sat across cars and walls. A plate is for the
+  // person you are dealing with, so it appears when he is close and disappears when he walks away.
+  let lastPlate = 0;
+  function tickPlates(nowP) {
+    if (nowP - lastPlate < 200) return;
+    lastPlate = nowP;
+    const near = [];
+    for (const el of document.querySelectorAll('.wlk.amb')) {
+      if (el.hidden || el.style.display === 'none') continue;
+      if (el.classList.contains('me')) { el.classList.remove('nopl'); continue; }
+      const p = readXY(el);
+      if (!p) continue;
+      near.push({ el: el, d: Math.hypot(p.x - pos.x, p.y - pos.y) });
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < near.length; i++) near[i].el.classList.toggle('nopl', !(i < 2 && near[i].d < 150));
+  }
+
   function tickPeds(dt) {
     if (!inCity()) return;
     initPeds();
@@ -1822,6 +1841,7 @@
       }
     }
     tickPeds(dt);
+    tickPlates(nowMs);
     CARS.forEach((c, i) => { if (i !== carI) placeCar(i, c.x, c.y); });
     if (carI >= 0) placeCar(carI, pos.x, pos.y);
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);

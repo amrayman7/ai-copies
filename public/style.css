@@ -626,3 +626,6 @@ body.pplopen .rbag { display: none !important; }
 .ridrop{border:1.5px solid #d9cdb6;background:#fffdf7;color:#6b5c4a;border-radius:12px;padding:0 10px;
   font:700 11px system-ui,Tahoma,sans-serif;white-space:nowrap}
 .ridrop:active{background:#f1e9da}
+
+/* a nameplate belongs to the person you are dealing with, not to everyone on the street */
+.wlk.nopl .wnm{display:none}
