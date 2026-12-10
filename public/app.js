@@ -178,7 +178,7 @@ function buildMap() {
   worldEl.append(makePlan());
   for (const [t, x, y] of LABELS) worldEl.append(h('span', { class: 'rlabel', style: `left:${x}px;top:${y}px` }, t));
 
-  deskLayer = h('div', { class: 'layer' }); actorLayer = h('div', { class: 'layer' }); worldEl.append(deskLayer, actorLayer);
+  deskLayer = h('div', { class: 'layer desks' }); actorLayer = h('div', { class: 'layer actors' }); worldEl.append(deskLayer, actorLayer);
   initStaff();
   const hint = h('div', { class: 'maphint' }, matchMedia('(pointer:coarse)').matches ? 'اسحب للتنقل، وافتح إصبعين للتكبير' : 'اسحب للتنقل، وعجلة الفأرة للتكبير');
   setTimeout(() => { hint.classList.add('gone'); document.querySelector('.map .tip')?.classList.add('gone'); }, 7000);

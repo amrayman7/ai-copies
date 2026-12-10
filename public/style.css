@@ -610,6 +610,12 @@ body.pplopen .rbag { display: none !important; }
 
 /* inside a building: the city is hidden and the room sits in its own dark space */
 .map.inroom{background:#211c17}
+/* indoors only the room you are in draws: the city plan, its labels, its desks and every actor
+   that does not belong to this room are hidden, including ones created after you walked in */
+.world.inroom > .plan:not(.rnow),
+.world.inroom > .rlabel:not(.rnow),
+.world.inroom > .layer.desks{visibility:hidden}
+.world.inroom > .layer.actors > .wlk:not(.rin):not(.me){display:none}
 
 /* things lying in the world, and putting one down from the bag */
 .rwi{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;display:grid;place-items:center;color:#3f3324;

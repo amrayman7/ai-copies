@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13f';
+  const BUILD = '2026-12-13g';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -671,7 +671,7 @@
           ],
           people: [
             { name: 'عم سيد', job: 'صاحب الكشك', x: 96, y: 118, say: 'اتفضل يا باشا، الجرايد لسه واصلة واللبان عندي.' },
-            { name: 'سلمى', job: 'زبونة', x: 104, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
+            { name: 'سلمى', job: 'زبونة', x: 250, y: 196, say: 'عندك مياه ساقعة؟ الحر النهاردة صعب.' },
           ],
         },
       },
@@ -734,7 +734,7 @@
           ],
           people: [
             { name: 'يوسف', job: 'صاحب القهوة', x: 100, y: 118, say: 'قهوة تركي ولا قهوة سادة؟ الاتنين على حساب البيت أول مرة.' },
-            { name: 'كريم', job: 'قاعد', x: 196, y: 140, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
+            { name: 'كريم', job: 'قاعد', x: 250, y: 122, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
           ],
         },
       },
@@ -746,8 +746,9 @@
     const b = BUILDINGS[bid], r = b.rooms[rid];
     if (!r) return null;
     const built = window.buildRoomScene({ x: 0, y: 0, w: r.w, h: r.h, floor: r.floor, floor2: r.floor2, furn: r.furn, doors: r.doors });
+    // only the room's own walls stop you. Furniture used to carry an invisible box too, and in a room
+    // this small those boxes plus the 16px player radius left one diagonal lane of walkable floor.
     const walls = built.walls.slice();
-    for (const f of (r.furn || [])) if (SOLID[f.kind]) walls.push([f.x + 3, f.y + f.h * 0.22, f.w - 6, f.h * 0.78]);
     const targets = [];
     for (const f of (r.furn || [])) {
       if (f.box) {
@@ -760,6 +761,7 @@
     const npcs = [], els2 = [];
     for (const p of (r.people || [])) {
       const el = actorEl({ id: 'rmp-' + bid + rid + p.x, name: p.name, job: p.job }, false);
+      el.classList.add('rin');
       place(el, p.x, p.y);
       els2.push(el);
       npcs.push({ el: el, x: p.x, y: p.y, r: 24 });
@@ -803,7 +805,7 @@
     sc.saved = { x: pos.x, y: pos.y, k: cam.k };
     STACK.push(sc);
     const world = document.querySelector('.world');
-    if (world) { world.append(sc.canvas); world.append(sc.sign); }
+    if (world) { sc.canvas.classList.add('rnow'); sc.sign.classList.add('rnow'); world.classList.add('inroom'); world.append(sc.canvas); world.append(sc.sign); }
     const city = document.querySelector('.plan:not(.rplan)');
     if (city) city.style.visibility = 'hidden';
     hideCityBits(true);
@@ -829,7 +831,10 @@
     // cover the view with the room: a room never sits in the middle of a black frame
     // a room must fill the frame: a small room centred in a black field reads as broken. The camera
     // clamps to the room edge every frame, so filling one axis only means the room scrolls, never gaps.
-    cam.k = Math.min(1.5, Math.max(0.95, Math.max(vw / sc.w, vh / sc.h)));
+    // indoors the camera covers the viewport and crops: a room scaled to fit becomes a stamp on black.
+    // the 2x ceiling is there because a 300x220 kiosk would need 2.8x to cover an 844x390 frame, and at
+    // that zoom you lose the counter and the door: past 2x the room's own floor fills the sides in shadow.
+    cam.k = Math.min(2, Math.max(vw / sc.w, vh / sc.h));
     centerCam(pos.x, pos.y);
     fitRoomCam(sc);
     paintItems();
@@ -845,6 +850,8 @@
     if (prev.kind === 'city') {
       const city = document.querySelector('.plan:not(.rplan)');
       if (city) city.style.visibility = '';
+      const w3 = document.querySelector('.world');
+      if (w3) w3.classList.remove('inroom');
       hideCityBits(false);
       const mapEl3 = document.querySelector('.map');
       if (mapEl3) mapEl3.classList.remove('inroom');
