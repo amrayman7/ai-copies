@@ -535,7 +535,7 @@
     lane: 0, s: 0, sched: null, riding: false, els: [],
     off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, wasDwell: null, hornFor: null, horns: 0,
   };
-  // ---- the five stations ---------------------------------------------------------------------------
+  // ---- the six stations ----------------------------------------------------------------------------
   // A station is a point on one leg of the ring plus the platform that stands against the deck's inner
   // side there. Everything else - where the platform is, how far along either lane it sits, where a player
   // boards - is derived from those two, so a station cannot be drawn on one leg and reached from another.
@@ -550,6 +550,11 @@
     // Everything ring-shaped is derived from the corridor, so a bigger map moves the stations with the
     // track and they stay on their own buildings' lines.
     { id: 'st-start', name: 'محطة البداية', leg: 'west', at: 207 },
+    // The gardens stand on the north leg, half way along the ring's longest run - البداية to المستشفى was
+    // 11,268 units and 62.6 seconds, the longest a player could stand on a platform and wait. Half of it
+    // either side of this station is 31.3 seconds. `at` is the gardens' own line, like the others: the
+    // north band is the garden district, so its edge comes out to meet this platform.
+    { id: 'st-gardens', name: 'محطة الحدائق', leg: 'north', at: -2285 },
     { id: 'st-hosp', name: 'محطة المستشفى', leg: 'north', at: 3354 },
     { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400 },
     { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200 },
