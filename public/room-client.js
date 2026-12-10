@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-36';
+  const BUILD = '2026-12-13-38';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1641,7 +1641,10 @@
     bindMap(); buildControls(); drawCupboard(); buildEdge(); paintItems(); citySigns();
     // a reload must not lose the errand he is in the middle of: the chip comes back with the page
     try { drawQuestChip(); } catch (e) {}
-    setTimeout(() => { try { cam.k = Math.max(1.5, fitK() * 1.15); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
+    // the street is the thing that has to be impressive, not the person: at 1.5 the frame held three
+    // people and one wall, which is a room, not a street. Half of that shows a whole building with its
+    // roof, the pavement, the road and everyone walking on it.
+    setTimeout(() => { try { cam.k = Math.max(0.78, fitK() * 0.6); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
     setInterval(rtConnect, 4000);

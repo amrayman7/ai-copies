@@ -269,31 +269,25 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 116, B - 126, 14, 4, '#6d6450');
   window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10 }];
   // a kiosk beside the tower, open and lit
+  // the kiosk stands on its near edge the same way the block does: a roof behind, a face in front
   const kx = 596, ky = 1690;
-  R(kx - 8, ky - 8, 132, 116, C.shade);
-  R(kx, ky, 100, 100, C.out); R(kx + 6, ky + 6, 88, 88, '#e8e3d6');
-  R(kx + 6, ky + 6, 88, 26, '#3d4548'); R(kx + 12, ky + 12, 76, 14, '#e0b64a');
-  R(kx + 12, ky + 40, 76, 34, '#7f8b8e'); R(kx + 16, ky + 44, 68, 26, 'rgba(200,224,228,.5)');
-  // the kiosk is closed too: a hatch, a sign and a door you knock on
-  R(kx + 28, ky - 2, 44, 12, C.out); R(kx + 32, ky + 2, 36, 8, '#7c5a43');
-  R(kx + 4, ky - 34, 92, 24, C.out); R(kx + 8, ky - 30, 84, 16, '#3d4548'); R(kx + 14, ky - 27, 72, 5, '#e0b64a');
+  const kB = ky - 14, kT = kB - 96;
+  R(kx, kB, 100, 114, '#a8a69c');                                  // roof
+  for (let i = 0; i < 4; i++) R(kx + 4, kB + 10 + i * 26, 92, 2, 'rgba(90,88,80,.20)');
+  R(kx - 4, kT - 6, 108, 10, '#8f8d84');
+  R(kx - 2, kT, 104, kB - kT, '#e8e3d6');
+  R(kx - 2, kT, 104, 4, '#f4f0e6');
+  R(kx - 2, kB - 10, 104, 10, '#b9b2a5'); R(kx - 2, kB - 10, 104, 2, '#d2cbbd');
+  R(kx - 2, kB, 104, 3, 'rgba(24,28,44,.32)');
+  R(kx + 6, kT + 12, 88, 26, '#3d4548'); R(kx + 12, kT + 16, 76, 16, '#e0b64a');   // the lit sign band
+  R(kx + 6, kT + 44, 88, 40, '#7f8b8e'); R(kx + 10, kT + 48, 80, 32, 'rgba(200,224,228,.55)');
+  R(kx + 10, kT + 48, 80, 3, 'rgba(255,255,255,.40)');
+  for (let i = 0; i < 4; i++) R(kx + 16 + i * 18, kT + 56, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
+  R(kx + 4, kT + 84, 92, 8, '#b9b2a5'); R(kx + 4, kT + 92, 92, 3, 'rgba(24,28,44,.24)');  // the counter
+  R(kx + 30, kT + 74, 40, 12, C.out); R(kx + 34, kT + 77, 32, 7, '#7c5a43');               // the hatch
+  R(kx + 74, kT + 90, 8, 8, '#5b5f5e');                                                     // a bracket
   if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 12 });
-  for (let i = 0; i < 4; i++) R(kx + 18 + i * 18, ky + 48, 12, 18, ['#c0503f', '#e0b64a', '#8b9a6b', '#6f8fa6'][i]);
-  R(kx + 12, ky + 80, 76, 10, '#b9b2a5');
-  R(kx + 104, ky + 60, 16, 30, '#5b5f5e'); R(kx + 100, ky + 88, 24, 6, '#5b5f5e');
-  // what makes a wall a shop front and not a rectangle: a plinth at its foot, a shutter half down over
-  // one bay, an air conditioner, a downpipe, a satellite dish, and the shadow the block drops on the
-  // pavement in front of it.
-  R(tx - 12, ty + 300, 490, 14, 'rgba(28,22,14,.30)');
-  R(tx + 8, ty + 290, 450, 12, '#9aa19c'); R(tx + 8, ty + 290, 450, 3, '#c6ccc7');
-  R(tx + 8, ty + 290, 450, 2, 'rgba(255,255,255,.20)');
-  R(tx + 130, ty + 250, 100, 44, '#596065');
-  for (let i = 0; i < 7; i++) R(tx + 133, ty + 254 + i * 6, 94, 3, 'rgba(255,255,255,.11)');
-  R(tx + 130, ty + 250, 100, 3, '#7d858a');
-  R(tx + 352, ty + 206, 46, 28, '#b9c2c0'); R(tx + 355, ty + 209, 40, 22, '#8f9a99');
-  for (let i = 0; i < 3; i++) R(tx + 360, ty + 213 + i * 6, 30, 2, 'rgba(50,50,50,.40)');
-  R(tx + 442, ty - 2, 10, 296, '#8d8674'); R(tx + 442, ty + 140, 14, 8, '#767060');
-  R(tx + 40, ty - 68, 36, 28, '#9aa3a2'); R(tx + 52, ty - 60, 24, 9, '#6f7a79');
+  R(kx + 96, kT + 40, 10, 60, '#5b5f5e'); R(kx + 96, kT + 40, 10, 5, '#8f9694');
   // ---------- three more shops west along the same pavement ----------
   // one shape, three faces: a street wall, a lit sign band, a window, and a door you knock on.
   // the top edge of the block is the street wall, exactly like the shop and the kiosk above.

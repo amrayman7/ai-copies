@@ -9,6 +9,7 @@ ROOM_STORE=memory nohup node server.js > /tmp/srv.log 2>&1 &
 sleep 2
 PW=$(grep -o 'owner-[A-Za-z0-9]*' /tmp/srv.log | head -1)
 sed -i "s/__PW__/$PW/" "$CHECK"
+[ -n "$PRE" ] && sed -i "s/__PW__/$PW/" "$PRE"
 nohup google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
   --remote-debugging-port=9222 --user-data-dir=/tmp/cprof-run about:blank > /tmp/chrome.log 2>&1 &
 sleep 5
