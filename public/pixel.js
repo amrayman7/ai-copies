@@ -415,6 +415,423 @@ function drawScene(cv, sheet, sheet2) {
     // the margin the ring sits in reads as margin: grass verge between the outermost street and the
     // hedge, which is where RG stops, so a player standing out there can see the field end
     R(RG.x0, RG.y0, RG.x1 - RG.x0, 6, 'rgba(60,80,50,.10)');
+
+    // ---------- the market quarter: the west end of الحي الشعبي ----------
+    // The popular band's west end, and the frontage the new محطة السوق will face. Six plots: the market
+    // hall (open, walkable, no walls), two workshops, three shops, a back-row warehouse and four
+    // walk-ups. Everything here is static and drawn once on this canvas; nothing goes into LIVE.
+    //
+    // Every footprint is laid off the ground this file actually draws, not off the street-to-street
+    // numbers in the plan. Each street carries a 44-wide pavement OUTSIDE its asphalt, so a block is 44
+    // narrower than its kerbs suggest: the plan's market hall would have stood 29 into the -1000
+    // street's pavement and the third shop 25 into the asphalt at 100..300. The blocks below are the
+    // real ones, each face 4 clear of the paving, with the 40-wide apron the plan asks for in front of
+    // every frontage so a shop stands on stone and not on grass.
+    {
+      var MKT_H = [], MKT_V = [];      // this quarter's solid faces, merged into AW further down
+      const seedIn = seed;             // this quarter draws its own noise; the old town's must not shift
+      // a paved apron: the same warm stone as the pavement, kerbed on its outer edge
+      const apron = (x, y, w, h) => {
+        R(x, y, w, h, C.walkD);
+        R(x + 4, y + 4, w - 8, h - 8, C.walk);
+        const X0 = ax(x + 4), Y0 = ay(y + 4), X1 = ax(x + w - 4), Y1 = ay(y + h - 4);
+        ctx.fillStyle = 'rgba(120,100,70,.15)';
+        for (let j = Y0; j < Y1; j += 4) {
+          ctx.fillRect(X0, j, X1 - X0, 1);
+          for (let i = X0 + ((j & 1) ? 7 : 0); i < X1; i += 14) ctx.fillRect(i, j, 1, 4);
+        }
+        speck(x + 4, y + 4, w - 8, h - 8, Math.round(w * h / 5200), 'rgba(150,120,84,.10)');
+      };
+      const crate = (x, y, w, h, c) => {
+        R(x, y, w, h, C.out);
+        R(x + 2, y + 2, w - 4, h - 4, c || '#b98f63');
+        R(x + 2, y + 2, w - 4, 3, 'rgba(255,255,255,.22)');
+        R(x + 2, y + h - 5, w - 4, 3, 'rgba(60,40,20,.20)');
+        R(x + w / 2 - 1, y + 3, 2, h - 6, 'rgba(60,40,20,.14)');
+      };
+      const sack = (x, y, s) => {
+        R(x - s / 2, y - s * 0.5, s, s * 0.9, C.out);
+        R(x - s / 2 + 2, y - s * 0.5 + 2, s - 4, s * 0.9 - 4, '#cbb894');
+        R(x - s / 2 + 3, y - s * 0.5 + 3, s - 6, 3, 'rgba(255,255,255,.28)');
+        R(x - 3, y - s * 0.5 + 1, 6, 3, '#9a8a68');
+      };
+      // ---- A: the market hall ----
+      // Open shed: six bays of posts, a tin roof band along the back, twelve stalls with a 90 aisle
+      // between the rows, a sign band on the street with three ways in. No wall is pushed for it, so
+      // the whole floor is walkable, which is the point of a covered market.
+      const MX = -1974, MW = 790, MY = 2624, MH = 372, MF = MY + MH;
+      apron(MX - 40, MY - 40, MW + 80, MH + 40);           // the apron ring, west, north and east of it
+      apron(MX, MY, MW, MH);                                // and the floor itself
+      // the tin roof along the back edge, on a dark frame, with the shadow it drops on the floor
+      R(MX - 8, MY - 10, MW + 16, 10, '#6f6759');
+      R(MX - 8, MY - 10, MW + 16, 4, '#8b8377');
+      R(MX, MY, MW, 58, '#9d9b92');
+      for (let x = MX + 5; x < MX + MW - 5; x += 7) {
+        R(x, MY + 2, 3, 54, 'rgba(255,255,255,.22)');
+        R(x + 3, MY + 2, 2, 54, 'rgba(88,86,78,.24)');
+      }
+      R(MX, MY + 52, MW, 6, '#6f6759');                     // the eave: a dark rail under the tin
+      R(MX, MY + 52, MW, 2, 'rgba(255,255,255,.18)');
+      R(MX, MY + 58, MW, 5, 'rgba(40,34,26,.26)');
+      R(MX, MY + 63, MW, 6, 'rgba(40,34,26,.12)');
+      // posts on the bay lines, both long sides. A bay line lands on the centre of each way in, so the
+      // front post is skipped there: a post in the middle of a doorway splits it in two.
+      const bay = MW / 6;
+      const GAPS = [[-1902, -1782], [-1639, -1519], [-1376, -1256]];
+      const post = (x, y) => {
+        R(x - 15, y - 9, 30, 26, 'rgba(60,40,20,.15)');        // the shade it drops on the stone
+        R(x - 12, y - 12, 24, 24, '#3a2a1e');
+        R(x - 9, y - 9, 18, 18, '#8a6444');
+        R(x - 9, y - 9, 18, 6, '#a97e58');
+        R(x - 9, y + 5, 18, 4, '#6b4a33');
+      };
+      for (let i = 0; i <= 6; i++) {
+        const px2 = Math.round(MX + i * bay);
+        const px3 = Math.min(MX + MW - 12, Math.max(MX + 12, px2));
+        post(px3, MY + 34);
+        if (!GAPS.some(([ga, gb]) => px2 > ga - 18 && px2 < gb + 18)) post(px3, MF - 26);
+      }
+      // twelve stalls: a trestle table, a cloth, produce, a crate or a sack beside it, and an awning
+      // over the first four
+      const AWN = ['#a35f4d', C.green, C.red];
+      const PROD = [C.red, C.green, C.yellow, C.amber, '#c9a15e', '#8b5f4a'];
+      const stall = (x, y, i) => {
+        const c = PROD[i % 6], c2 = PROD[(i + 2) % 6];
+        R(x, y + 6, 70, 44, C.out);                          // the trestle
+        R(x + 3, y + 9, 64, 38, C.wood);
+        R(x + 3, y + 9, 64, 4, C.woodL);
+        R(x + 3, y + 43, 64, 4, 'rgba(60,40,20,.18)');
+        for (let k = 0; k < 3; k++) {                        // three trays of produce
+          R(x + 6 + k * 21, y + 14, 18, 15, 'rgba(60,40,20,.16)');
+          R(x + 7 + k * 21, y + 15, 16, 13, (k + i) % 2 ? c : c2);
+          R(x + 7 + k * 21, y + 15, 16, 3, 'rgba(255,255,255,.26)');
+        }
+        R(x + 6, y + 31, 58, 4, '#8a7a5e');
+        R(x + 6, y + 35, 58, 8, '#b9a37c');
+        R(x + 6, y + 35, 58, 2, 'rgba(255,255,255,.18)');
+        if (i < 4) {                                          // an awning over the first four
+          const a = AWN[i % 3];
+          R(x - 10, y - 8, 90, 20, 'rgba(60,40,20,.18)');      // the shade it throws on the stone
+          R(x - 8, y - 17, 86, 18, a);
+          for (let k = 0; k < 3; k++) R(x + 2 + k * 28, y - 15, 12, 14, '#f2e7cf');
+          R(x - 8, y - 17, 86, 3, 'rgba(255,255,255,.26)');
+          R(x - 8, y - 1, 86, 3, 'rgba(60,40,20,.34)');
+          R(x - 7, y - 1, 4, 8, '#6b4a33'); R(x + 77, y - 1, 4, 8, '#6b4a33');
+        }
+        if (i % 3 === 1) crate(x + 76, y + 22, 20, 26, '#a97e58');
+        else if (i % 3 === 2) sack(x + 86, y + 34, 22);
+      };
+      const gapStall = (MW - 60 - 6 * 70) / 7;
+      for (const ry of [2740, 2890]) for (let i = 0; i < 6; i++) stall(Math.round(MX + 30 + gapStall + i * (70 + gapStall)), ry, ry === 2740 ? i : i + 6);
+      // a bench at the back of the hall and one by the east way in, both sittable
+      const bench2 = (x, y) => {
+        SEATS.push([x, y + 4]);
+        R(x - 36, y, 72, 22, C.out);
+        R(x - 32, y + 4, 64, 14, '#b98f63');
+        R(x - 32, y + 4, 64, 4, '#cfa87b');
+        R(x - 28, y + 18, 8, 6, C.out); R(x + 20, y + 18, 8, 6, C.out);
+        R(x - 36, y - 8, 72, 10, C.out); R(x - 32, y - 4, 64, 6, '#a87f55');
+      };
+      bench2(MX + 120, MY + 92); bench2(MX + MW - 130, MY + 92);
+      speck(MX + 20, MY + 70, MW - 40, MH - 90, 220, 'rgba(150,120,84,.10)');
+      speck(MX + 20, MY + 70, MW - 40, MH - 90, 90, 'rgba(255,255,255,.10)');
+      // sacks and crates stacked along the back, under the tin
+      for (let i = 0; i < 5; i++) sack(MX + 300 + i * 34, MY + 100, 22);
+      crate(MX + 470, MY + 84, 30, 26, '#b98f63'); crate(MX + 470, MY + 62, 24, 22, '#a97e58');
+      // the sign band on the street: 40 tall, in three pieces, with a way in between them
+      const SG = [MX, -1902, -1782, -1639, -1519, -1376, -1256, MX + MW];
+      for (let i = 0; i < SG.length; i += 2) {
+        const a = SG[i], b = SG[i + 1], w = b - a;
+        if (w < 8) continue;
+        R(a, MF - 44, w, 44, C.out);
+        R(a + 3, MF - 41, w - 6, 38, '#3d4548');
+        R(a + 8, MF - 37, w - 16, 2, 'rgba(224,182,74,.45)');          // the painted baseline
+        let lx = a + 10;
+        for (let k = 0; lx < a + w - 16; k++) {
+          const lw = 5 + ((k * 7) % 9);
+          R(lx, MF - 34, lw, 13, '#e0b64a');
+          if (k % 3 === 1) R(lx, MF - 24, lw + 3, 3, '#e0b64a');
+          lx += lw + 5;
+        }
+        R(a + 8, MF - 18, w - 16, 2, 'rgba(224,182,74,.35)');
+        R(a, MF - 4, w, 4, 'rgba(24,28,44,.30)');
+      }
+      for (const [ga, gb] of GAPS) {
+        R(ga - 6, MF - 48, gb - ga + 12, 6, C.capL);         // the lintel over the way in
+        R(ga - 6, MF - 48, gb - ga + 12, 2, 'rgba(255,255,255,.24)');
+        R(ga, MF - 8, gb - ga, 8, '#b9ac92');                // and the threshold on the stone
+        R(ga, MF - 8, gb - ga, 2, 'rgba(255,255,255,.22)');
+      }
+      // a closed building on the north side of the avenue: the wall face stands up the screen from the
+      // ground line the player walks on and the roof runs back behind it, the rule the old town's shop
+      // row uses, so a player walking north sees a building and not a band of nothing
+      const shopBay = (x, w, G, H, o) => {
+        const T = G - H, D = o.d || 180;
+        const RF = o.roof || '#b3b1a7';
+        R(x, T - D, w, D, RF);                                         // a flat concrete roof
+        for (let i = 0; i < Math.max(2, Math.round(D / 24)); i++) {
+          const sx2 = x + 6 + ((i * 53) % Math.max(1, w - 46)), sy2 = T - D + 10 + i * 20;
+          R(sx2, sy2, 24 + (i % 3) * 12, 7, 'rgba(120,118,108,.10)');   // weathering, not a pattern
+        }
+        R(x, T - D, w, 7, '#c6c4b8'); R(x, T - D, w, 3, '#d8d6ca');     // the parapet round it
+        R(x, T - 8, w, 8, 'rgba(60,58,52,.22)');
+        R(x, T - D, 7, D, '#bdbbb0'); R(x + w - 7, T - D, 7, D, '#a5a39a');
+        R(x, T - 12, w, 12, 'rgba(30,26,20,.20)');                      // the eave shadow on the wall
+        const ky = T - D + 24;
+        R(x + 12, ky, 34, 26, '#8f8d84'); R(x + 15, ky + 3, 28, 20, '#b6bdbb');
+        R(x + 15, ky + 3, 28, 4, 'rgba(255,255,255,.20)'); R(x + 20, ky + 26, 18, 4, '#7d8288');
+        R(x + 56, ky + 6, 22, 18, '#a6a49a'); R(x + 56, ky + 6, 22, 3, '#c2c0b4');
+        if (o.line) {
+          R(x + 14, ky + 44, w - 28, 2, '#8d8674');
+          for (let k = 0; k < 5; k++) R(x + 22 + k * 22, ky + 40, 12, 16, k % 2 ? '#f2e7cf' : '#b9c2c0');
+        }
+        R(x - 5, T - D - 7, w + 10, 12, '#8f8d84'); R(x - 5, T - D - 7, w + 10, 4, '#aaa89f');
+        R(x - 5, T - 9, w + 10, 12, '#8f8d84'); R(x - 5, T - 9, w + 10, 4, '#aaa89f');
+        R(x - 4, T, w + 8, H, o.wall);
+        R(x - 4, T, w + 8, 4, 'rgba(255,255,255,.20)');
+        R(x - 4, T, 5, H, 'rgba(120,124,120,.14)'); R(x + w - 1, T, 5, H, 'rgba(120,124,120,.14)');
+        R(x - 4, G - 16, w + 8, 16, o.plinth || '#b9b2a5');
+        R(x - 4, G - 16, w + 8, 3, 'rgba(255,255,255,.18)');
+        R(x - 4, G, w + 8, 4, 'rgba(24,28,44,.30)');
+        R(x + 6, T + 11, w - 12, 26, C.out);                           // the sign over the front
+        R(x + 9, T + 14, w - 18, 20, o.sign);
+        R(x + 14, T + 18, w - 40, 5, o.lit);
+        R(x + 14, T + 26, w - 58, 4, o.lit2 || o.lit);
+        const wy = T + 44, wh = G - 18 - wy;
+        const dw = 46, dx = x + w - dw - 8;
+        if (o.shut) {                                                  // a roller shutter, pulled down
+          const sw = Math.round((w - 24) * 0.56);
+          R(x + 6, wy - 2, sw + 8, wh + 4, C.out);
+          R(x + 9, wy + 1, sw + 2, wh - 2, o.shutter || '#98907f');
+          for (let sy = wy + 3; sy < wy + wh - 5; sy += 7) {
+            R(x + 10, sy, sw, 3, 'rgba(34,30,24,.62)');
+            R(x + 10, sy + 3, sw, 2, 'rgba(255,252,240,.34)');
+          }
+          R(x + 10, wy + 3, 3, wh - 8, 'rgba(34,30,24,.30)');
+          R(x + 10 + sw - 3, wy + 3, 3, wh - 8, 'rgba(34,30,24,.30)');
+          R(x + 10, wy + wh - 10, sw, 10, '#6f6759');
+          R(x + 10, wy + wh - 10, sw, 2, 'rgba(255,252,240,.20)');
+          R(x + Math.round(sw / 2) + 2, wy + wh - 6, 6, 4, '#4a453a');
+        } else {                                                       // a shop window with a sill
+          const sw = Math.round((w - 24) * 0.58);
+          R(x + 6, wy - 2, sw + 8, wh + 4, C.out2);
+          R(x + 9, wy + 1, sw + 2, wh - 2, '#3a474c');
+          R(x + 11, wy + 3, sw - 2, Math.round(wh * 0.34), 'rgba(198,222,228,.42)');
+          R(x + 11, wy + 3, sw - 2, 3, 'rgba(255,255,255,.34)');
+          R(x + 9 + Math.round(sw / 2), wy + 1, 3, wh - 2, C.out2);
+          R(x + 4, wy + wh + 1, sw + 12, 5, '#cec2a8');
+          if (o.awn) {
+            for (let i = 0; i < Math.floor((sw + 6) / 14); i++) R(x + 5 + i * 14, wy - 18, 14, 16, i % 2 ? o.awn : '#f2e7cf');
+            R(x + 5, wy - 18, sw + 6, 3, 'rgba(255,255,255,.22)');
+            R(x + 5, wy - 4, sw + 6, 3, 'rgba(60,40,20,.30)');
+          }
+          if (o.shelf) for (let i = 0; i < 3; i++) R(x + 12 + i * Math.round(sw / 3), wy + wh - 18, Math.round(sw / 3) - 4, 12, o.shelf);
+        }
+        R(dx - 5, wy - 2, dw + 10, wh + 6, C.out);                      // the door at the ground line
+        R(dx, wy + 1, dw, wh + 2, o.door || '#7c5a43');
+        R(dx, wy + 1, dw, 4, 'rgba(255,255,255,.16)');
+        R(dx + dw - 16, wy + Math.round(wh * 0.5), 5, 11, C.metalL);
+        R(dx - 8, G - 3, dw + 16, 7, '#cec2a8'); R(dx - 8, G + 4, dw + 16, 3, 'rgba(24,28,44,.26)');
+        R(x + w - 4, T + 6, 8, H - 22, '#8d8674');                      // a downpipe at the joint
+        if (o.roofExtra) o.roofExtra(x, T - D, w, D);
+      };
+      // a closed building on the SOUTH side of the avenue. Its front line is on the pavement and the
+      // face is drawn below it, inside the footprint, so nothing is painted over the road: the lit roof
+      // edge sits on the street, the shopfront is the first thing under it, the roof runs away south
+      const shopBack = (x, w, G, H, o) => {
+        const D = o.d || 100, T = G + H;
+        R(x - 5, G, w + 10, 11, '#8f8d84'); R(x - 5, G, w + 10, 4, '#aaa89f');
+        R(x - 4, G + 11, w + 8, H - 11, o.wall);
+        R(x - 4, G + 11, w + 8, 3, 'rgba(255,255,255,.18)');
+        R(x - 4, G + 11, 5, H - 11, 'rgba(120,124,120,.14)'); R(x + w - 1, G + 11, 5, H - 11, 'rgba(120,124,120,.14)');
+        R(x - 4, T - 12, w + 8, 12, o.plinth || '#b9b2a5');
+        R(x - 4, T - 12, w + 8, 3, 'rgba(255,255,255,.16)');
+        R(x - 4, G - 5, w + 8, 5, 'rgba(24,28,44,.26)');
+        R(x + 6, G + 18, w - 12, 24, C.out);                            // the sign under the roof edge
+        R(x + 9, G + 21, w - 18, 18, o.sign);
+        R(x + 14, G + 25, w - 40, 4, o.lit);
+        R(x + 14, G + 32, w - 56, 3, o.lit2 || o.lit);
+        const dw = 42, dx = x + w - dw - 8, wy = G + 48, wh = o.win || 58;
+        const wxx = o.stair ? x + 42 : x + 5;
+        const sw = Math.round((x + w - 8 - wxx) * 0.62);
+        R(wxx, wy - 2, sw + 8, wh + 4, C.out2);                         // the shop window at the front
+        R(wxx + 3, wy + 1, sw + 2, wh - 2, '#3a474c');
+        R(wxx + 5, wy + 3, sw - 2, Math.round(wh * 0.36), 'rgba(198,222,228,.42)');
+        R(wxx + 5, wy + 3, sw - 2, 3, 'rgba(255,255,255,.32)');
+        R(wxx + 3 + Math.round(sw / 2), wy + 1, 3, wh - 2, C.out2);
+        R(wxx - 2, wy + wh + 1, sw + 12, 5, '#cec2a8');
+        if (o.awn) {
+          for (let i = 0; i < Math.floor((sw + 6) / 14); i++) R(x + 4 + i * 14, wy - 15, 14, 11, i % 2 ? o.awn : '#f2e7cf');
+          R(x + 4, wy - 15, sw + 6, 3, 'rgba(60,40,20,.24)');
+        }
+        R(dx - 4, wy - 2, dw + 8, wh + 6, C.out);                       // the shop door
+        R(dx, wy + 1, dw, wh + 2, o.door || '#7c5a43');
+        R(dx, wy + 1, dw, 4, 'rgba(255,255,255,.16)');
+        R(dx + dw - 15, wy + Math.round(wh * 0.5), 5, 10, C.metalL);
+        R(dx - 7, G + 4, dw + 14, 6, '#cec2a8'); R(dx - 7, G + 10, dw + 14, 3, 'rgba(24,28,44,.24)');
+        if (o.stair) {                                                  // the stair door beside it
+          const sx = x + 8;
+          R(sx - 3, wy + 2, 34, wh + 4, C.out);
+          R(sx, wy + 5, 28, wh + 1, '#6b5a48');
+          R(sx, wy + 5, 28, 3, 'rgba(255,255,255,.14)');
+          R(sx + 3, wy + 9, 22, 9, 'rgba(198,222,228,.30)');
+          R(sx + 21, wy + Math.round(wh * 0.55), 4, 9, C.metalL);
+          for (let i = 0; i < 3; i++) R(sx + 4 + i * 8, wy + 24, 6, 2, 'rgba(240,232,210,.30)');
+        }
+        if (o.rows) {                                                   // the floors above
+          for (let r = 0; r < o.rows; r++) {
+            const ry2 = G + 108 + r * 34;
+            for (let i = 0; i < o.cols; i++) {
+              const wx2 = x + 10 + i * Math.round((w - 20) / o.cols);
+              const ww2 = Math.round((w - 20) / o.cols) - 12;
+              R(wx2 - 2, ry2 - 2, ww2 + 4, 30, C.out);
+              R(wx2, ry2, ww2, 26, C.glass);
+              R(wx2, ry2, ww2, 3, 'rgba(255,255,255,.42)');
+              R(wx2 + Math.round(ww2 / 2) - 1, ry2, 3, 26, C.out);
+              R(wx2 - 4, ry2 + 28, ww2 + 8, 3, '#c6b89c');
+            }
+          }
+        }
+        R(x - 6, T, w + 12, D, o.roof || '#b3b1a7');                    // the flat roof, running south
+        for (let i = 0; i < Math.max(2, Math.round(D / 22)); i++) {
+          const sx2 = x + 4 + ((i * 47) % Math.max(1, w - 40)), sy2 = T + 8 + i * 16;
+          R(sx2, sy2, 22 + (i % 3) * 10, 6, 'rgba(120,118,108,.10)');
+        }
+        R(x - 6, T, w + 12, 6, '#c6c4b8'); R(x - 6, T, w + 12, 3, '#d8d6ca');
+        R(x - 6, T + D - 8, w + 12, 8, '#9d9b92'); R(x - 6, T + D - 8, w + 12, 3, 'rgba(60,58,52,.26)');
+        R(x - 6, T, 6, D, '#bdbbb0'); R(x + w, T, 6, D, '#a5a39a');
+        if (o.roofExtra) o.roofExtra(x, T, w, D);
+      };
+      // ---- B: two workshops, closed, on the north side of the avenue ----
+      apron(-856, 2956, 242, 40);                       // the apron along their front
+      const BWALL = ['#cfd3cf', '#d8d2c4'], BSIGN = ['#3d4548', '#5a3f2a'], BLIT = ['#e0b64a', '#f2d9a6'];
+      [[-852, 118], [-734, 116]].forEach(([bx, bw2], i) => {
+        shopBay(bx, bw2, 2956, 176, {
+          wall: BWALL[i], sign: BSIGN[i], lit: BLIT[i], shut: true, door: '#6f6759',
+          shutter: i ? '#a09a86' : '#98907f', roof: i ? '#a8a69c' : '#b0aea4',
+          roofExtra: i ? (x, ry, w) => { R(x + Math.round(w * 0.3), ry + 34, 30, 24, '#9aa3a2'); R(x + Math.round(w * 0.3) + 3, ry + 37, 24, 18, '#b6bdbb'); }
+                     : (x, ry, w) => { R(x + 14, ry + 60, 26, 18, '#8f8d84'); R(x + 18, ry + 63, 18, 12, '#a6a49a'); },
+        });
+      });
+      MKT_H.push([2956, -852, -618], [2626, -852, -618]);
+      MKT_V.push([-852, 2626, 2956], [-618, 2626, 2956]);
+      R(-736, 2626, 4, 330, 'rgba(30,24,16,.45)');      // the party wall between the two workshops
+      // their backs face the boulevard: bins, a crate stack and a service door, so the ring road sees a
+      // working back wall and not four hundred units of nothing
+      R(-856, 2584, 242, 42, '#b7b2a6');
+      R(-856, 2584, 242, 4, '#9a958a');
+      crate(-830, 2596, 26, 24, '#a97e58'); crate(-800, 2600, 22, 20, '#b98f63');
+      R(-640, 2590, 22, 34, '#5f9a63'); R(-636, 2594, 14, 26, '#6f8796');
+      for (let i = 0; i < 4; i++) R(-740, 2592 + i * 8, 16, 5, 'rgba(40,40,36,.16)');
+      // ---- C: three shops, closed, with windows and awnings ----
+      apron(-386, 2956, 442, 40);
+      const CWALL = ['#e2d6c2', '#e6ddc8', '#d8d2c4'], CSIGN = ['#7a4a33', '#2f4a3a', '#3d4548'];
+      const CLIT = ['#f2d9a6', '#cfe8d0', '#e0b64a'], CAWN = ['#a35f4d', null, '#8b9a6b'];
+      [[-382, 142], [-240, 140], [-100, 152]].forEach(([bx, bw2], i) => {
+        shopBay(bx, bw2, 2956, 176, {
+          wall: CWALL[i], sign: CSIGN[i], lit: CLIT[i], awn: CAWN[i], door: i === 1 ? '#6f8fa6' : '#7c5a43',
+          roof: i === 1 ? '#a8a69c' : '#b0aea4', shelf: i === 0 ? '#dcb27e' : null,
+          roofExtra: i === 2 ? (x, ry, w) => { R(x + 26, ry + 52, 22, 16, '#8f8d84'); R(x + 96, ry + 30, 10, 30, '#9aa3a2'); R(x + 90, ry + 26, 30, 5, '#b6bdbb'); } : null,
+        });
+      });
+      MKT_H.push([2956, -382, 52], [2626, -382, 52]);
+      MKT_V.push([-382, 2626, 2956], [52, 2626, 2956]);
+      R(-242, 2626, 4, 330, 'rgba(30,24,16,.45)'); R(-102, 2626, 4, 330, 'rgba(30,24,16,.45)');
+      R(-386, 2584, 442, 42, '#b7b2a6'); R(-386, 2584, 442, 4, '#9a958a');
+      crate(-370, 2598, 24, 22, '#b98f63'); R(-200, 2592, 26, 40, '#8f9694'); R(-196, 2596, 18, 26, '#b9c2c0');
+      // ---- D: the back-row shed, closed, with its yard ----
+      // Its block is bounded by the -1000 street, not by the alley five hundred east of it, so the
+      // service side is that street: the roller door is on the avenue frontage and the yard gate on the
+      // east, which is the way a cart would come in
+      apron(-2014, 3404, 870, 40);                      // the south row's forecourt, D and E together
+      apron(-856, 3404, 912, 40);                       // and the stretch of it in front of the walk-ups
+      apron(-2014, 3444, 40, 256);                      // and the strip down D's west side
+      apron(-1184, 3444, 40, 216);                      // and the strip down its east side, so the shed stands on stone
+      const DX = -1974, DW2 = 790, DG = 3444, DT = 3540;
+      R(DX - 6, DG, DW2 + 12, 11, '#8f8d84'); R(DX - 6, DG, DW2 + 12, 4, '#aaa89f');
+      R(DX - 4, DG + 11, DW2 + 8, DT - DG - 11, '#cfd3cf');
+      R(DX - 4, DG + 11, DW2 + 8, 3, 'rgba(255,255,255,.18)');
+      for (let i = 0; i < 12; i++) R(DX + 20 + i * 64, DG + 14, 3, DT - DG - 26, 'rgba(120,124,120,.10)');
+      R(DX - 4, DT - 12, DW2 + 8, 12, '#b9b2a5'); R(DX - 4, DT - 12, DW2 + 8, 3, 'rgba(255,255,255,.16)');
+      R(DX - 4, DG - 5, DW2 + 8, 5, 'rgba(24,28,44,.26)');
+      // the roller door, 150 wide, with the corrugation that reads at this zoom
+      const RDA = -1620, RDB = -1470;
+      R(RDA - 10, DG + 12, RDB - RDA + 20, 74, C.out);
+      R(RDA - 5, DG + 17, RDB - RDA + 10, 64, '#8d8674');
+      for (let sy = DG + 20; sy < DG + 76; sy += 7) {
+        R(RDA - 3, sy, RDB - RDA + 6, 3, 'rgba(34,30,24,.66)');
+        R(RDA - 3, sy + 3, RDB - RDA + 6, 2, 'rgba(255,252,240,.38)');
+      }
+      R(RDA - 10, DG + 12, RDB - RDA + 20, 6, 'rgba(24,22,16,.44)');
+      R(RDA - 5, DG + 76, RDB - RDA + 10, 6, '#6f6759');
+      R(RDA - 12, DG + 82, RDB - RDA + 24, 6, '#cec2a8'); R(RDA - 12, DG + 88, RDB - RDA + 24, 3, 'rgba(24,28,44,.24)');
+      // a sign board over the door, a personnel door, a lamp over it
+      R(-1440, DG + 14, 190, 26, C.out); R(-1436, DG + 17, 182, 20, '#3d4548');
+      R(-1430, DG + 21, 120, 5, '#e0b64a'); R(-1430, DG + 29, 90, 4, '#c9a15e');
+      R(-1280, DG + 44, 46, 44, C.out); R(-1276, DG + 47, 38, 38, '#6b5a48');
+      R(-1276, DG + 47, 38, 3, 'rgba(255,255,255,.14)'); R(-1258, DG + 64, 4, 10, C.metalL);
+      R(-1290, DG + 36, 20, 6, '#8f9694'); R(-1286, DG + 38, 12, 4, '#ffe9b0');
+      // the roof: tin, two skylights, a vent, running away south
+      R(DX - 6, DT, DW2 + 12, 120, '#9d9b92');
+      for (let x = DX + 4; x < DX + DW2 - 4; x += 9) {
+        R(x, DT + 4, 4, 112, 'rgba(255,255,255,.16)');
+        R(x + 4, DT + 4, 2, 112, 'rgba(88,86,78,.18)');
+      }
+      R(DX - 6, DT, DW2 + 12, 5, 'rgba(40,34,26,.22)');
+      for (const lx of [DX + 150, DX + 300, DX + 450]) { R(lx, DT + 22, 96, 44, 'rgba(180,214,226,.30)'); R(lx, DT + 22, 96, 4, 'rgba(255,255,255,.26)'); }
+      R(DX + 620, DT + 30, 40, 30, '#8f8d84'); R(DX + 624, DT + 34, 32, 22, '#a6a49a');
+      R(DX - 6, DT + 112, DW2 + 12, 8, '#8f8d84'); R(DX - 6, DT + 112, DW2 + 12, 3, '#aaa89f');
+      // the yard south of it: paving, crates, a hand cart, a gate on the east
+      R(DX, 3660, DW2, 40, '#b6b0a1');
+      speck(DX, 3660, DW2, 40, 260, 'rgba(90,86,76,.20)');
+      R(DX, 3660, DW2, 5, C.walkD); R(DX, 3695, DW2, 5, C.walkD);
+      for (let i = 0; i < 4; i++) { crate(DX + 40 + i * 34, 3670, 26, 22, i % 2 ? '#b98f63' : '#a97e58'); }
+      for (let i = 0; i < 3; i++) { crate(DX + 150, 3666 + i * 0, 24, 20, '#b98f63'); }
+      crate(DX + 190, 3668, 28, 24, '#a97e58');
+      R(DX + 260, 3672, 60, 20, C.out); R(DX + 264, 3675, 52, 14, '#b98f63');     // a hand cart
+      R(DX + 258, 3690, 14, 6, C.out); R(DX + 314, 3690, 14, 6, C.out);
+      R(DX + DW2 - 60, 3664, 44, 32, 'rgba(40,40,36,.16)');                        // the gate's oil stain
+      for (const gy of [3662, 3692]) { R(DX + DW2 - 22, gy, 10, 12, '#8d8674'); }
+      MKT_H.push([DG, DX, DX + DW2], [3660, DX, DX + DW2]);
+      MKT_V.push([DX, DG, 3660], [DX + DW2, DG, 3660]);
+      // ---- E: four walk-ups, closed, three floors, roof tanks and washing behind ----
+      const EWALL = ['#e2d6c2', '#d8d2c4', '#e6ddc8', '#cfd3cf'];
+      const ESIGN = ['#7a4a33', '#3d4548', '#2f4a3a', '#5a3f2a'];
+      const ELIT = ['#f2d9a6', '#e0b64a', '#cfe8d0', '#f2d9a6'];
+      const EDOOR = ['#7c5a43', '#6f8fa6', '#7c5a43', '#6b5a48'];
+      [[-852, 234], [-618, 212], [-406, 228], [-178, 230]].forEach(([bx, bw2], i) => {
+        shopBack(bx, bw2, 3444, 192, {
+          wall: EWALL[i], sign: ESIGN[i], lit: ELIT[i], door: EDOOR[i], win: 54, rows: 2, cols: 2,
+          stair: true, stairX: bx + 6, roof: '#a8a69c', d: 78,
+          roofExtra: (x, ry, w) => {
+            R(x + 12, ry + 18, 30, 26, '#9aa3a2'); R(x + 15, ry + 21, 24, 20, '#b6bdbb');
+            R(x + 15, ry + 21, 24, 4, 'rgba(255,255,255,.18)');
+            R(x + 62, ry + 26, 2, 44, '#8d8674');                     // the washing line
+            for (let k = 0; k < 4; k++) R(x + 46 + k * 8, ry + 28, 7, 12, k % 2 ? '#f2e7cf' : '#b9c2c0');
+          },
+        });
+      });
+      MKT_H.push([3444, -852, 52], [3636, -852, 52]);
+      MKT_V.push([-852, 3444, 3636], [52, 3444, 3636]);
+      for (const gx of [-620, -408, -180]) R(gx, 3444, 4, 192, 'rgba(30,24,16,.45)');
+      // the street furniture the quarter needs to read as lived in: two lamps on the avenue's north
+      // pavement, a bin, and a board on the pavement by the market's middle way in
+      const qLamp = (x, y) => {
+        R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
+        R(x - 4, y - 88, 8, 90, '#4a4f4e');
+        R(x - 16, y - 104, 32, 16, '#3b3f3e');
+        R(x - 12, y - 100, 24, 8, '#f2e6bd');
+        R(x - 3, y - 6, 6, 8, '#2c2f2e');
+      };
+      qLamp(-1710, 3012); qLamp(-760, 3012); qLamp(-260, 3012);   // the first sits on a sign piece, not in a way in
+      // both bins stand on pavement, not in a street: the first on the workshops' front walk, the
+      // second on the corner walk at the quarter's north-west turn
+      R(-890, 2962, 26, 30, '#8b9a6b'); R(-886, 2966, 18, 20, '#a3b183');
+      R(-2006, 2590, 24, 30, '#8b9a6b'); R(-2002, 2594, 16, 20, '#a3b183');
+      R(-1700, 3420, 40, 8, '#8d8674'); R(-1704, 3428, 8, 14, '#8d8674'); R(-1664, 3428, 8, 14, '#8d8674');
+      R(-1696, 3416, 32, 8, '#efe6cf'); R(-1692, 3418, 24, 3, '#a35f4d');
+      seed = seedIn;                   // hand the sequence back exactly where the quarter found it
+    }
   }
   const SY = 142;
   // ---------- paving that holds when the camera is out ----------
@@ -1552,6 +1969,7 @@ function drawScene(cv, sheet, sheet2) {
     glass: [[893, 16, 544]],
     frame: [[0, 0, 1090, 32], [1210, 0, 1210, 32], [2420, 0, 36, 1100], [-36, 0, 36, 1100], [-36, 1100, 186, 36], [300, 1100, 2120, 36]],
   };
+  AW.h.push(...MKT_H); AW.v.push(...MKT_V);
   const UNI = {
     // the university's two long walls are cut by one gate each, on the line the player already walks
     // north on: the south gate at x 3160-3320 opens the façade he was standing in front of, and the
