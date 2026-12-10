@@ -319,6 +319,9 @@
     return 'كورة';
   }
   function ballState(id) { const b = BALLS.get(id); return b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy } : null; }
+  // the ball on the pitch is the one thing in the park a press has to reach, so the button layer asks
+  // where it is standing this frame instead of remembering a spot it has already rolled off
+  function pitchBall() { for (const b of BALLS.values()) return { id: b.id, x: b.x, y: b.y, moving: Math.abs(b.vx) + Math.abs(b.vy) > 4 }; return null; }
   function nearestBall(x, y) {
     let best = null, bd = 1e9;
     for (const b of BALLS.values()) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
@@ -999,7 +1002,7 @@
     // the shelf redraws from the room's own list, so an item taken off it disappears from the drawing
     setItems: function (items) { if (OPEN) { OPEN.items = (items || []).slice(); drawContainer(); } },
     snapshot: snapshot, restore: restore,
-    kitchen: kitchen, fixture: fixture, fixtureUse: fixtureUse, fixtureEl: fixtureEl, sfxAt: sfxAt, stepSound: stepSound, ambience: ambience, crowd: crowd, kitchenSet: kitchenSet, ball: ball, kick: kick, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
+    kitchen: kitchen, fixture: fixture, fixtureUse: fixtureUse, fixtureEl: fixtureEl, sfxAt: sfxAt, stepSound: stepSound, ambience: ambience, crowd: crowd, kitchenSet: kitchenSet, ball: ball, kick: kick, pitchBall: pitchBall, takeBall: takeBall, ballState: ballState, nearestBall: nearestBall, pitch: pitch, chaser: chaser, sfx: sfx,
 
     // ---- the frozen seam, answered ----
     use: function () { return true; },          // the city's handover is accepted and not needed

@@ -823,7 +823,10 @@
       // were computed at press time from a formula, so the wash errand could not name one, could not see
       // that one was already running, and could not check that the player stood at a machine at all. The
       // art publishes them (ART_WASH), so the button and the picture can never disagree.
-      .concat((window.ART_WASH || []).map((w) => ({ id: w.id, kind: 'wash', name: w.name, hw: w.w / 2, x: w.x + w.w / 2, y: w.y + w.h / 2 }))),
+      .concat((window.ART_WASH || []).map((w) => ({ id: w.id, kind: 'wash', name: w.name, hw: w.w / 2, x: w.x + w.w / 2, y: w.y + w.h / 2 })))
+      // the ball on the pitch is a thing in the world a player can press. The object layer owns where it
+      // has rolled to, so the target is read fresh each frame instead of from a spot fixed at boot.
+      .concat((() => { const pb = (window.Props && Props.pitchBall) ? Props.pitchBall() : null; return pb ? [{ id: pb.id, kind: 'kick', label: 'ارفس الكورة', name: 'الكورة', x: pb.x, y: pb.y }] : []; })()),
     // a person on the pavement is solid: hits() reads this list, and the list is the NPC layer's own
     // bodies. A getter, not an array: a snapshot taken at boot would stay empty for ever.
     get npcs() { return window.NPC ? NPC.bodies() : []; },
@@ -2749,6 +2752,19 @@
         if (spot) { pos.x = spot.x; pos.y = spot.y; const eV = els.get('me'); if (eV) { eV.style.opacity = ''; place(eV, pos.x, pos.y); } centerCam(pos.x, pos.y); }
         return;
       }
+      // the ball: a boot, not a dialogue. It leaves along the line from him to the ball, so it goes where
+      // he was facing when he pressed, and it rolls itself to a stop. Pressing again kicks it again.
+      if (f.kind === 'kick') {
+        const eK = els.get('me');
+        let kx = f.x - pos.x, ky = f.y - pos.y;
+        const km = Math.hypot(kx, ky);
+        // standing on top of it: there is no line to kick along, so it goes the way he is facing
+        if (km < 2) { kx = (POSE.dir === 'left' ? -1 : 1); ky = 0; }
+        if (window.Props && Props.kick) Props.kick(f.id, kx, ky, 300);
+        bubble(eK, 'شوط!', 1200);
+        rtPub('act', { id: me.id, kind: 'kick', x: f.x, y: f.y });
+        return;
+      }
       if (f.kind === 'stand') { POSE.sit = null; applyPose(els.get('me'), 'stand'); rtPub('act', { id: me.id, kind: 'stand' }); return; }
       if (f.kind === 'sit') {
         if (seatTaken(f)) { bubble(els.get('me'), 'الكرسي ده مشغول.', 3000); return; }
@@ -3130,6 +3146,7 @@
           : f.kind === 'take' ? 110
           : (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70)
           : f.kind === 'toilet' ? (inRoomNow ? 140 : 70)
+          : f.kind === 'kick' ? 78
           : 95;
         if (d >= lim || d >= bd) continue;
         // one talk target per frame: the person the picker is holding. Two talk entries in the list is
