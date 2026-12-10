@@ -136,7 +136,13 @@ const stateOf = (c) => (thinking.has(c.id) ? 'working' : c.status);
 const view$ = () => [mapEl.clientWidth, mapEl.clientHeight];
 const FIT = { x: -40, y: -48, w: 2500, h: 1200 };
 const fitK = () => { const [w, h] = view$(); return Math.min(w / FIT.w, h / FIT.h); };
-function applyCam() { worldEl.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.k})`; }
+function applyCam() {
+  worldEl.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.k})`;
+  // the plates and the talk bubbles are sized in screen type: at the zoomed-out street camera they have to
+  // come down a size or they cover the people they name
+  const far = cam.k < 1.05;
+  if (far !== document.body.classList.contains('zoomout')) document.body.classList.toggle('zoomout', far);
+}
 function clampCam() {
   const [w, h] = view$(), k = cam.k, sw = EXT.w * k, sh = EXT.h * k, m = 50;
   cam.x = sw + 2 * m <= w ? (w - sw) / 2 - EXT.x * k : clampN(cam.x, w - (EXT.x + EXT.w) * k - m, -EXT.x * k + m);
@@ -159,11 +165,16 @@ function zoomAt(f, sx, sy) {
   const lo = fitK() * 0.7, nk = clampN(cam.k * f, lo, 1.7), r = nk / cam.k;
   cam.x = sx - (sx - cam.x) * r; cam.y = sy - (sy - cam.y) * r; cam.k = nk; clampCam(); applyCam();
 }
+// the street zoom, in one place: at 1.5 the frame held three people and one wall, which is a room, not a
+// street. Half of that shows a whole building with its roof, the pavement, the road and everyone on it.
+// (a function declaration, not a const: initCam can run before a const would be initialised)
+function streetK() { return Math.max(0.78, fitK() * 0.6); }
 const goFit = () => { const [w, h] = view$(); if (w < 700) return tweenCam(camFor(1050, 560, .42, w / 2, h / 2)); const k = fitK(); tweenCam({ k, x: (w - FIT.w * k) / 2 - FIT.x * k, y: (h - FIT.h * k) / 2 - FIT.y * k }); };
 const goOwner = () => { const [w, h] = view$(); tweenCam(camFor(1075, 300, w < 700 ? .9 : Math.max(.95, fitK()), w / 2, h / 2)); };
 function initCam() {
   const [w, h] = view$();
-  if (w < 700) { const c = camFor(780, 330, .9, w / 2, h / 2); setCam(c.k, c.x, c.y); } else { const k = Math.max(fitK(), .8), c = camFor(900, 400, k, w / 2, h / 2); setCam(k, c.x, c.y); }
+  const k = streetK();
+  if (w < 700) { const c = camFor(780, 330, k, w / 2, h / 2); setCam(c.k, c.x, c.y); } else { const c = camFor(900, 400, k, w / 2, h / 2); setCam(k, c.x, c.y); }
 }
 function stopFollow() { follow = null; }
 function camFollow(x, y) {

@@ -75,7 +75,42 @@ function drawScene(cv, sheet, sheet2) {
   R(EXT.x, EXT.y, EXT.w, EXT.h, C.grass);
   ctx.fillStyle = C.grassD; for (let i = 0; i < 1500; i++) { ctx.fillRect((rnd() * cv.width) | 0, (rnd() * cv.height) | 0, 2, 1); }
   const SY = 142;
-  R(-72, -72, 2244, 1260 + SY, C.walk); fillPat(-72, -72, 2244, 1260 + SY, C.walk, C.walkD, 8, 'grid');
+  // ---------- paving that holds when the camera is out ----------
+  // At 0.78 the pavement is the largest surface in the frame, and a flat grid of identical squares
+  // reads as graph paper. So: stones laid in running bond, every stone its own tone, the joint a groove
+  // (a dark line with a lit lip under it), and the wear spread across the whole pavement instead of two
+  // thin strips by the kerb where nobody looks.
+  const pave = (x, y, w, h, seed0) => {
+    let s0 = seed0 >>> 0;
+    const r2 = () => (s0 = (s0 * 1103515245 + 12345) >>> 0) / 4294967296;
+    R(x, y, w, h, C.walk);
+    const SW = 62, SH = 26;                                     // one stone, laid along the street
+    for (let row = 0, yy = y; yy < y + h; yy += SH, row++) {
+      const off = (row % 2) * (SW >> 1);                        // running bond: half a stone every other row
+      for (let xx = x - off; xx < x + w; xx += SW) {
+        const x0 = Math.max(x, xx), x1 = Math.min(x + w, xx + SW);
+        if (x1 <= x0) continue;
+        const n = tileNoise(row * 37 + 5, Math.round(xx / SW));
+        if (n < 0.34) R(x0, yy, x1 - x0, SH, 'rgba(122,98,64,' + (0.05 + (0.34 - n) * 0.30).toFixed(3) + ')');
+        else if (n > 0.66) R(x0, yy, x1 - x0, SH, 'rgba(255,250,238,' + (0.05 + (n - 0.66) * 0.34).toFixed(3) + ')');
+        if (r2() > 0.86) R(x0 + 8, yy + 5, 10, 3, 'rgba(104,86,58,.22)');       // a chipped stone
+      }
+      R(x, yy, w, 3, 'rgba(96,78,52,.32)');                     // the joint: a groove with a lit lip
+      R(x, yy + 3, w, 2, 'rgba(255,252,244,.26)');
+      for (let xx = x - off; xx < x + w; xx += SW) if (xx > x) R(xx, yy, 2, SH, 'rgba(96,78,52,.24)');
+    }
+    for (let i = 0; i < Math.round(w * h / 9000); i++) {        // grit and small chips
+      const px2 = x + Math.floor(r2() * w), py2 = y + Math.floor(r2() * h);
+      R(px2, py2, 4, 2, r2() > 0.5 ? 'rgba(104,86,58,.30)' : 'rgba(255,252,244,.34)');
+    }
+    for (let i = 0; i < Math.round(w * h / 42000); i++) {       // stains that have been there a while
+      const px2 = x + Math.floor(r2() * (w - 80)), py2 = y + Math.floor(r2() * (h - 40));
+      R(px2, py2, 44 + Math.floor(r2() * 60), 18 + Math.floor(r2() * 16), 'rgba(96,88,70,.11)');
+      R(px2 + 8, py2 + 4, 26 + Math.floor(r2() * 40), 10, 'rgba(96,88,70,.07)');
+    }
+  };
+  // the pavement has to reach past the shop row, or the three shops west of it stand on grass
+  pave(-1180, -72, 3352, 1260 + SY, 11);
   R(-72, -72, 2244, 6, C.walkD); R(-72, 1182 + SY, 2244, 6, C.walkD);
   R(EXT.x, 1188 + SY, EXT.w, 6, '#9aa0a6'); R(EXT.x, 1194 + SY, EXT.w, 216, C.road); R(EXT.x, 1404 + SY, EXT.w, 6, '#9aa0a6');
   // ---------- the street he spawns on ----------
@@ -116,7 +151,6 @@ function drawScene(cv, sheet, sheet2) {
   kerb(EXT.x, 1188 + SY, EXT.w, true);
   kerb(EXT.x, 1404 + SY, EXT.w, false);
   paveWear(-72, 1110, 2244, 76, 11);
-  paveWear(EXT.x, 1410 + SY, EXT.w, 60, 29);
   // the asphalt itself: grain, the two worn bands the wheels make, a patch repair and a drain
   let gs = 3; const g2 = () => (gs = (gs * 1103515245 + 12345) >>> 0) / 4294967296;
   for (let i = 0; i < 1400; i++) {
@@ -134,8 +168,10 @@ function drawScene(cv, sheet, sheet2) {
   for (const [sx2, sy2, sw2] of [[-280, 300, 240], [1660, 1214, 220], [-64, 60, 2244]]) R(sx2 + 20, sy2 + sw2 ? sy2 + 14 : sy2, sw2, 10, 'rgba(50,38,22,.08)');
 
   for (let x = EXT.x + 10; x < EXT.x + EXT.w; x += 150) R(x, 1300 + SY, 84, 6, C.line);
-  for (let i = 0; i < 8; i++) R(560 + i * 24, 1200 + SY, 12, 198, 'rgba(240,235,215,.85)');
-  R(EXT.x, 1410 + SY, EXT.w, 66, C.walk); fillPat(EXT.x, 1410 + SY, EXT.w, 66, C.walk, C.walkD, 8, 'grid');
+  // the pavement on the near side runs to the buildings. The green that showed between the pavement and
+  // the shops was the ground base, not a garden, and a strip of grass down a street reads as a park that
+  // is not there: the only green on this street is the trees, and they stand in a cut-out in the paving.
+  pave(-1100, 1558, 3320, 400, 71);
   for (let i = 0; i < 6; i++) R(1180 + i * 190, 1200 + SY, 6, 90, C.line);
   const taxi = [244, 234, 24, 22], taxiS = [292, 234, 24, 22], red = [245, 266, 22, 22];
   [[taxi, 1210], [red, 1400], [taxiS, 1590], [red, 1780], [taxi, 1970]].forEach(([s, x]) => spr(s[0], s[1], s[2], s[3], x, 1192 + SY));
@@ -150,8 +186,8 @@ function drawScene(cv, sheet, sheet2) {
   for (let i = 0; i < 12; i++) { const wx = ux + 40 + i * 78 + (i > 5 ? 120 : 0); if (wx > ux + 380 && wx < ux + 610) continue; winRect(ctx, ax, ay, wx, uy + 72, 46, 66); winRect(ctx, ax, ay, wx, uy + 170, 46, 56); }
   R(ux + 440, uy + 150, 120, 110, C.out); R(ux + 446, uy + 156, 108, 98, '#7c5a43'); R(ux + 494, uy + 160, 6, 100, C.out);
   for (let i = 0; i < 4; i++) { R(ux + 410 + i * 56, uy + 36, 14, 130, '#f1e8d3'); R(ux + 410 + i * 56, uy + 36, 14, 6, C.out); }
+  // the trees stay where they were, at the kerb where he liked them; the green they stood on is gone
   [-110, 60, 1700, 1860].forEach((x, i) => spr(257, 128, 14, 32, x + 40 + (i % 2) * 20, 1498));
-  for (const [x, y] of [[-200, -150], [-120, 250], [-200, 700], [2230, -150], [2290, 400], [2200, 900], [200, -130], [900, -150], [1500, -140], [1900, -150], [2150, 1010], [-150, 1050]]) { spr(257, 129, 14, 30, x, y); spr(257, 160, 14, 15, x, y + 180); }
   R(BUILD.w - 10, 24, 40, BUILD.h + 8, C.shade); R(6, BUILD.h + 6, BUILD.w, 30, C.shade);
 
   // ---------- the block outside: plaza, tower, kiosk, parking, bus stop ----------
@@ -175,21 +211,38 @@ function drawScene(cv, sheet, sheet2) {
 
   // ---------- the street in front of the door: a crossing that lines up with the entrance ----------
   const X0 = 150, X1 = 320;
-  R(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk); fillPat(X0 - 6, 1110, X1 - X0 + 12, 216, C.walk, C.walkD, 8, 'grid');
-  // road paint, not white bars: warm off-white, a lit top edge, a shadow under it and a scuff or two,
-  // so the crossing sits on the asphalt instead of floating over it
-  // a crossing is paint on the road, not a fence: lower contrast, and it fades at both ends where the
-  // road carries it, so the eye reads a surface instead of a row of pale posts
-  for (let x = X0 + 6; x < X1 - 12; x += 38) {
-    R(x, 1344, 24, 180, 'rgba(58,50,40,.10)');
-    for (let b = 0; b < 4; b++) {
-      const a = [0.30, 0.52, 0.52, 0.30][b];
-      R(x, 1340 + b * 45, 24, 45, 'rgba(226,219,201,' + a + ')');
+  pave(X0 - 6, 1110, X1 - X0 + 12, 216, 33);
+  // A crossing is paint on asphalt, not a row of posts. Two things made it read as railings at the new
+  // zoom: the bars were bright, evenly spaced, hard-edged rectangles running the full width of the road,
+  // and they touched the kerb at both ends, so they looked like a fence between two rails. Now each bar
+  // tapers toward the far kerb, the paint fades out at both ends, the tyre lanes wear through it, and
+  // nothing touches the kerb.
+  const paintCrossing = (x0, x1, y0, y1) => {
+    const g = ctx.createLinearGradient(0, ay(y0), 0, ay(y1));
+    g.addColorStop(0, 'rgba(232,226,208,0.02)');
+    g.addColorStop(0.16, 'rgba(232,226,208,0.20)');
+    g.addColorStop(0.50, 'rgba(232,226,208,0.27)');
+    g.addColorStop(0.84, 'rgba(232,226,208,0.14)');
+    g.addColorStop(1, 'rgba(232,226,208,0.02)');
+    const bars = Math.max(1, Math.floor((x1 - x0) / 34));
+    for (let b = 0; b < bars; b++) {
+      const bx = x0 + b * 34;
+      for (let s = 0; s < 14; s++) {
+        const t = s / 13;
+        const inset = Math.round(2 + (1 - t) * 3);
+        const yy = y0 + Math.round(t * (y1 - y0 - 12));
+        ctx.fillStyle = g;
+        const X = ax(bx + inset), Y = ay(yy);
+        ctx.fillRect(X, Y, Math.max(1, ax(bx + 24 - inset) - X), Math.max(1, ay(yy + 12) - Y));
+      }
+      for (let k = 0; k < 3; k++) {                            // the tyres wear through the paint
+        const yy = y0 + 14 + ((b * 41 + k * 59) % Math.max(1, y1 - y0 - 40));
+        R(bx + 5, yy, 16, 5, 'rgba(69,77,87,.26)');
+      }
     }
-    R(x, 1338, 24, 2, 'rgba(240,235,222,.35)');
-    R(x + 4, 1402, 16, 3, 'rgba(122,111,92,.12)');
-    R(x + 6, 1466, 12, 2, 'rgba(122,111,92,.09)');
-  }
+  };
+  paintCrossing(X0 + 4, X1 - 8, 1354, 1500);
+  paintCrossing(560, 760, 1354, 1500);
   R(X0 - 8, 1326, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1326, X1 - X0 + 16, 4, '#b9bfc4');
   R(X0 - 8, 1530, X1 - X0 + 16, 10, '#9aa0a6'); R(X0 - 8, 1536, X1 - X0 + 16, 4, '#b9bfc4');
   for (let i = 0; i < 6; i++) { R(X0 + 10 + i * 26, 1308, 14, 14, '#e0b64a'); R(X0 + 10 + i * 26, 1540, 14, 14, '#e0b64a'); }
@@ -289,43 +342,73 @@ function drawScene(cv, sheet, sheet2) {
   if (window.ART_DOORS) window.ART_DOORS.push({ id: 'kiosk-sayed', name: 'كشك عم سيد', x: kx + 50, y: ky + 12 });
   R(kx + 96, kT + 40, 10, 60, '#5b5f5e'); R(kx + 96, kT + 40, 10, 5, '#8f9694');
   // ---------- three more shops west along the same pavement ----------
-  // one shape, three faces: a street wall, a lit sign band, a window, and a door you knock on.
-  // the top edge of the block is the street wall, exactly like the shop and the kiosk above.
-  const shopfront = (x, y, w, h, o) => {
-    R(x - 8, y - 8, w + 16, h + 16, C.shade);
-    R(x, y, w, h, C.out); R(x + 6, y + 6, w - 12, h - 12, o.wall);
-    R(x + 6, y + 6, w - 12, 5, o.wallL || 'rgba(255,255,255,.20)');
-    for (let i = 0; i < 4; i++) R(x + 6, y + 22 + i * 40, w - 12, 2, 'rgba(60,40,20,.10)');
-    // sign band over the door, lit like the shop's and the kiosk's
-    R(x + 10, y - 40, w - 20, 32, C.out); R(x + 14, y - 36, w - 28, 24, o.sign);
-    R(x + 20, y - 31, w - 58, 5, o.lit); R(x + 20, y - 22, w - 86, 4, o.lit2 || o.lit);
-    LIVE.push({ k: 'screen', x: x + 14, y: y - 36, w: w - 28, h: 24 });
-    if (o.awn) { for (let i = 0; i < Math.floor((w - 24) / 16); i++) R(x + 12 + i * 16, y + 8, 16, 12, i % 2 ? o.awn : '#f2e7cf'); R(x + 12, y + 8, w - 24, 3, 'rgba(60,40,20,.22)'); }
-    // window with real glass in it
-    R(x + 14, y + 34, w - 28, 46, C.out2); R(x + 18, y + 38, w - 36, 38, 'rgba(200,224,228,.55)');
-    R(x + 18 + Math.round((w - 36) / 2) - 2, y + 38, 4, 38, C.out2);
-    R(x + 22, y + 40, 12, 9, 'rgba(255,255,255,.35)');
-    // the door: a recess cut into the street wall, a handle and a step on the pavement
-    const dw = 46, dx = x + Math.round((w - dw) / 2);
-    R(dx - 6, y - 2, dw + 12, 16, C.out); R(dx, y + 2, dw, 12, o.door || '#7c5a43');
-    R(dx + dw - 16, y + 4, 5, 8, C.metalL);
-    R(dx - 10, y + h - 10, dw + 20, 10, '#b9b2a5'); R(dx - 10, y + h - 10, dw + 20, 3, '#d3ccbe');
-    if (o.extra) o.extra(x, y, w, h);
+  // The same rule as the block opposite and the kiosk, because every building on this street had the
+  // same fault: the footprint is a ROOF and the elevation stands UP the screen from the near edge, so
+  // the sign, the window, the door and the step are one face at one ground line where the player walks.
+  const shopfront = (x, G0, w, h, o) => {
+    const G = G0 - 30;                      // the ground line, on the same building line as the block opposite
+    const T2 = G - h;                       // the top of the wall
+    const D = 200;                          // how far the roof runs behind the wall
+    R(x - 6, G, w + 12, D, o.roof || '#b9b7ad');
+    for (let i = 0; i < 5; i++) R(x - 2, G + 14 + i * 40, w + 4, 2, 'rgba(90,88,80,.18)');
+    for (let i = 0; i < 4; i++) R(x + 6 + i * Math.round(w / 4), G + 6, 2, D - 36, 'rgba(90,88,80,.13)');
+    R(x - 6, G + D - 26, w + 12, 26, '#a8a69c'); R(x - 6, G + D - 26, w + 12, 5, '#c6c4b8');
+    if (o.roofExtra) o.roofExtra(x, G, w, D);
+    R(x - 6, T2 - 8, w + 12, 12, '#8f8d84');
+    R(x - 4, T2, w + 8, h, o.wall);
+    R(x - 4, T2, w + 8, 4, 'rgba(255,255,255,.22)');
+    R(x - 4, G - 14, w + 8, 14, o.plinth || '#b9b2a5');
+    R(x - 4, G - 14, w + 8, 3, 'rgba(255,255,255,.18)');
+    R(x - 4, G, w + 8, 4, 'rgba(24,28,44,.34)');
+    R(x + 6, T2 + 12, w - 12, 30, C.out); R(x + 10, T2 + 16, w - 20, 22, o.sign);
+    R(x + 16, T2 + 20, w - 54, 5, o.lit); R(x + 16, T2 + 28, w - 76, 4, o.lit2 || o.lit);
+    LIVE.push({ k: 'screen', x: x + 10, y: T2 + 16, w: w - 20, h: 22 });
+    const ww = Math.round(w * 0.46);
+    R(x + 10, T2 + 54, ww, 56, C.out2); R(x + 14, T2 + 58, ww - 8, 48, 'rgba(200,224,228,.55)');
+    R(x + 14 + Math.round((ww - 8) / 2) - 2, T2 + 58, 4, 48, C.out2);
+    R(x + 18, T2 + 60, 12, 10, 'rgba(255,255,255,.35)');
+    R(x + 6, T2 + 50, ww + 8, 5, '#cec2a8');
+    if (o.awn) {
+      for (let i = 0; i < Math.floor((ww + 4) / 16); i++) R(x + 8 + i * 16, T2 + 44, 16, 12, i % 2 ? o.awn : '#f2e7cf');
+      R(x + 8, T2 + 44, ww + 4, 3, 'rgba(60,40,20,.22)');
+    }
+    const dw = 54, dx = x + w - dw - 12;
+    R(dx - 6, G - 104, dw + 12, 104, C.out); R(dx, G - 98, dw, 98, o.door || '#7c5a43');
+    R(dx, G - 98, dw, 5, 'rgba(255,255,255,.18)');
+    R(dx + dw - 20, G - 60, 5, 12, C.metalL);
+    R(dx - 10, G, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 8, dw + 20, 3, 'rgba(24,28,44,.30)');
+    R(dx + 4, G - 6, dw - 8, 6, '#8b6b4f');
+    if (o.extra) o.extra(x, G, w, h, T2, ww, dx, dw);
   };
-  // the bakery: a red awning and a tray of bread in the window
+  // the bakery: a red awning, a tray of bread in the window, a vent on the roof
   shopfront(-220, 1650, 170, 190, {
-    wall: '#e6d7bd', sign: '#7a4a33', lit: '#f2d9a6', awn: '#c0503f', door: '#7c5a43',
-    extra: (x, y) => { R(x + 14, y + 88, 46, 42, C.out2); R(x + 18, y + 92, 38, 34, '#dcb27e'); R(x + 18, y + 92, 38, 4, '#c99a63'); R(x + 24, y + 102, 10, 8, '#e8c48a'); R(x + 38, y + 102, 10, 8, '#e8c48a'); R(x + 24, y + 114, 10, 8, '#e8c48a'); R(x + 38, y + 114, 10, 8, '#e8c48a'); },
+    wall: '#e6d7bd', sign: '#7a4a33', lit: '#f2d9a6', awn: '#c0503f', door: '#7c5a43', plinth: '#c9b79b',
+    roofExtra: (x, G) => { R(x + 116, G + 40, 34, 30, '#9aa3a2'); R(x + 120, G + 44, 26, 22, '#b6bdbb'); R(x + 120, G + 44, 26, 3, 'rgba(255,255,255,.20)'); },
+    extra: (x, G, w, h, T2, ww) => {
+      R(x + 14, T2 + 66, ww - 12, 38, C.out2); R(x + 18, T2 + 70, ww - 20, 30, '#dcb27e');
+      for (let i = 0; i < 3; i++) R(x + 22 + i * 15, T2 + 76, 11, 8, '#e8c48a');
+      for (let i = 0; i < 2; i++) R(x + 30 + i * 15, T2 + 88, 11, 8, '#c99a63');
+    },
   });
-  // the pharmacy: a green cross on the wall, no awning
+  // the pharmacy: a green cross on the wall beside the door, a dish on the roof
   shopfront(-480, 1650, 170, 190, {
-    wall: '#e9e9e2', sign: '#2f4a3a', lit: '#cfe8d0', door: '#6f8fa6',
-    extra: (x, y) => { R(x + 132, y + 88, 24, 24, C.out); R(x + 136, y + 92, 16, 16, '#5f9a63'); R(x + 141, y + 94, 6, 12, '#f2e7cf'); R(x + 137, y + 98, 14, 5, '#f2e7cf'); },
+    wall: '#e9e9e2', sign: '#2f4a3a', lit: '#cfe8d0', door: '#6f8fa6', plinth: '#c3c7c2',
+    roofExtra: (x, G) => { R(x + 28, G + 56, 26, 18, '#8f8d84'); R(x + 120, G + 30, 12, 34, '#9aa3a2'); R(x + 108, G + 26, 36, 6, '#b6bdbb'); },
+    extra: (x, G, w, h, T2) => {
+      R(x + w - 68, T2 + 56, 26, 26, C.out); R(x + w - 63, T2 + 61, 16, 16, '#5f9a63');
+      R(x + w - 58, T2 + 64, 6, 10, '#f2e7cf'); R(x + w - 61, T2 + 67, 12, 4, '#f2e7cf');
+    },
   });
   // the cafe: a green awning and two stools out on the pavement
   shopfront(-740, 1650, 170, 190, {
-    wall: '#e8ddc6', sign: '#3d4548', lit: '#e0b64a', awn: '#8b9a6b', door: '#7c5a43',
-    extra: (x, y) => { R(x + 20, y + 92, 18, 4, '#8f9694'); R(x + 24, y + 96, 10, 30, '#5b5f5e'); R(x + 132, y + 92, 18, 4, '#8f9694'); R(x + 136, y + 96, 10, 30, '#5b5f5e'); },
+    wall: '#e8ddc6', sign: '#3d4548', lit: '#e0b64a', awn: '#8b9a6b', door: '#7c5a43', plinth: '#cbb99b',
+    roofExtra: (x, G) => { R(x + 40, G + 46, 52, 40, '#9aa3a2'); R(x + 44, G + 50, 44, 32, '#b6bdbb'); R(x + 44, G + 50, 44, 4, 'rgba(255,255,255,.18)'); },
+    extra: (x, G, w) => {
+      for (const sx3 of [x + 18, x + w - 46]) {
+        R(sx3, G + 12, 20, 5, '#8f9694'); R(sx3 + 5, G + 17, 10, 26, '#5b5f5e');
+        R(sx3 + 2, G + 43, 16, 4, 'rgba(30,36,54,.18)');
+      }
+    },
   });
   if (window.ART_DOORS) {
     window.ART_DOORS.push({ id: 'makhbaz', name: 'مخبز الحاج رجب', x: -135, y: 1660 });

@@ -648,3 +648,8 @@ body.pplopen .rbag { display: none !important; }
 
 /* the person talking does not also carry a plate: the bubble is his name */
 .wlk.speaking .wnm { display: none; }
+
+/* at the zoomed-out street camera a plate that reads well up close covers the person it names */
+body.zoomout .wlk.amb .wnm{font-size:11px;line-height:16px;padding:0 6px;margin-bottom:0}
+body.zoomout .wlk.amb .wnm .tag{font-size:9px;line-height:12px;padding:0 3px}
+body.zoomout .wlk.amb .wnm .nmx{max-width:96px;overflow:hidden;text-overflow:ellipsis}

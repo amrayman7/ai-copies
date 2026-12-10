@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-38';
+  const BUILD = '2026-12-13-39';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1428,10 +1428,14 @@
     near.sort((a, b) => a.d - b.d);
     // hysteresis: a plate that appears at 150px and disappears at 151 flickers while he walks along the
     // counter, and a box that flickers reads as a bug. It comes in at 150 and only leaves past 178.
+    // at the zoomed-out camera four plates covered the four people they named, so both the reach and the
+    // number come down with the zoom: two at most, and only the people you are actually dealing with
+    const zoomT = Math.max(0.58, cam.k / 1.5);
+    const lim0 = Math.round(150 * zoomT), lim1 = Math.round(178 * zoomT);
     for (let i = 0; i < near.length; i++) {
       const el2 = near[i].el;
       const shownNow = !el2.classList.contains('nopl');
-      const lim = shownNow ? 178 : 150;
+      const lim = shownNow ? lim1 : lim0;
       el2.classList.toggle('nopl', !(i < 2 && near[i].d < lim));
     }
     // a person mostly off the top of the glass is a man cut in half, and the camera here is tight enough
@@ -1644,7 +1648,7 @@
     // the street is the thing that has to be impressive, not the person: at 1.5 the frame held three
     // people and one wall, which is a room, not a street. Half of that shows a whole building with its
     // roof, the pavement, the road and everyone walking on it.
-    setTimeout(() => { try { cam.k = Math.max(0.78, fitK() * 0.6); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
+    setTimeout(() => { try { cam.k = streetK(); centerCam(pos.x, pos.y); } catch (e) {} }, 400);
     rtConnect();
     setInterval(() => rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref++) }), 25000);
     setInterval(rtConnect, 4000);
