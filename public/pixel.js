@@ -841,6 +841,7 @@ function drawScene(cv, sheet, sheet2) {
     // south row is -1996..-1514, and the two alleys and the three side streets cut it into six blocks.
     {
       var RQ_H = [], RQ_V = [], RQ_F = [];   // RQ_F is collision only: a wall the art does not draw
+      var RQ_D = [];   // the plots' gates, held here until the door list exists later in this function
       const seedIn2 = seed;               // the district's own noise must not shift the rest of the map
       const S0 = -1996, S1 = -1514;       // the south row's ground, avenue pavement to boulevard pavement
       const WALL = '#ded3bb', IRON = '#3f4a4d', TERRA = '#a9705a', SLATE = '#8f8d84';
@@ -1003,6 +1004,9 @@ function drawScene(cv, sheet, sheet2) {
         RQ_V.push([x, S0, S1], [x + 12, S0, S1], [x + w - 12, S0, S1], [x + w, S0, S1],
                   [vx, T, T + 300], [vx + vw, T, T + 300]);
         villa(vx, vw, T, o);
+        // the gate is the plot's one door: the button takes the player straight inside the house, so a
+        // villa is entered from the avenue and not through a forecourt he has to walk round twice
+        RQ_D.push({ id: 'villa-gate-' + x, name: 'فيلا الحي الراقي', x: gx + 42, y: S0 + 11, r: 120 });
         // the back garden behind the roof
         const bg = T + 300;
         R(x + 12, bg, w - 24, S1 - bg, '#8fbd74');
@@ -1526,6 +1530,7 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 108, B - 132, 30, 16, '#cfc6ad'); R(tx + 111, B - 129, 24, 10, '#b9ae92');
   R(tx + 116, B - 126, 14, 4, '#6d6450');
   window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10, r: 130 }];
+  for (const d of RQ_D) window.ART_DOORS.push(d);        // the villa district's gates, published here
   // a kiosk beside the tower, open and lit
   // the kiosk stands on its near edge the same way the block does: a roof behind, a face in front
   const kx = 596, ky = 1690;
