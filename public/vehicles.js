@@ -223,6 +223,8 @@
       LAYER = el;
       for (const v of VEH.values()) if (v.el && v.el.parentNode !== LAYER) LAYER.append(v.el);
       for (const t of TR.els) if (t && t.parentNode !== LAYER) LAYER.append(t);
+      if (TRACK_EL && TRACK_EL.parentNode !== LAYER) LAYER.append(TRACK_EL);
+      if (PATHS_EL && PATHS_EL.parentNode !== LAYER) LAYER.append(PATHS_EL);
     }
     return LAYER || document.body;
   }
@@ -465,21 +467,22 @@
   }
 
   // ---- the metro: a double track that rings the city ---------------------------------------------
-  // Two tracks side by side, each with its own centreline and its own direction of travel. The map's old
-  // viaduct was one straight band up the east side (x 2456..2512); this is a closed loop instead: the
-  // east leg along the viaduct, a curve at each end of it, the north leg, the west leg and the south leg,
-  // drawn here at the map's own 6px grid so the deck lands on the same pixels as the street under it.
+  // Two tracks side by side, each with its own centreline and its own direction of travel, closed into a
+  // loop that goes right round the outside of the city and crosses nothing: no road, no building, no shop
+  // front. It runs in the margin the map grew for it, drawn here at the map's own 6px grid so the deck
+  // lands on the same pixels as the street under it.
+  //
+  // The numbers are the city's, not the drawing's. The outermost building is at x -1409..4380,
+  // y -912..1976; the street's asphalt ends at x -1500 and 4460 and the map's walkable edge, published as
+  // ART_WALK, is x -1698..4668, y -1198..2268. The deck is 56 wide per lane, so it reaches 56 either side
+  // of the centreline on a straight and 66 through a curve; the outer edge lands 40 inside the walkable
+  // edge on all four sides, so a player walks the whole ring outside it and every pillar is within reach.
   //
   // The lanes are not one drawing used twice. Each is the loop offset by half a deck, so the inner lane
-  // runs on a tighter curve than the outer one (radius 122 against 178) and its east leg is at a
-  // different x. A train is placed from its own lane's arc length, so it cannot drift off its deck.
-  //
-  // The route was laid against the city's wall list: the east leg has 235px clear between the city wall
-  // and the buildings to its east, the north leg runs through empty ground, the south leg passes over the
-  // plaza's benches, and the west leg has exactly the 112px between the map's edge and the western
-  // building line. 144 does not fit there - see the note in README-vehicles.md.
+  // runs on a tighter curve than the outer one and its legs sit at a different offset. A train is placed
+  // from its own lane's arc length, so it cannot drift off its deck.
   const TRAIN_ON = true;
-  const RING = { x0: -1466, x1: 2516, y0: -900, y1: 1490, r: 245 };   // down the middle of the two decks
+  const RING = { x0: -1610, x1: 4580, y0: -1110, y1: 2180, r: 245 };   // down the middle of the two decks
   const DECK = 56;                                                    // one deck, and one lane, wide
   const LANES = [
     { id: 'down', d: -DECK / 2, dir: 1, path: null },     // inner lane, beside the platforms
@@ -491,21 +494,61 @@
     lane: 0, s: 0, sched: null, riding: false, els: [],
     off: 0, freezeT: null, freezeStart: 0, holdUntil: 0, wasDwell: null, hornFor: null, horns: 0,
   };
-  // The two stations Amr asked for, a start and an end, go into the same list the city already reads, so the
-  // picker, the quests and the train name the same five places. They stand on the east leg, which is the only
-  // stretch the platforms are on, in the two windows the three old stations leave free.
-  const NEW_STATIONS = [
-    { id: 'st-start', name: 'محطة البداية', y: -100 },
-    { id: 'st-end', name: 'محطة النهاية', y: 750 },
+  // ---- the five stations ---------------------------------------------------------------------------
+  // A station is a point on one leg of the ring plus the platform that stands against the deck's inner
+  // side there. Everything else - where the platform is, how far along either lane it sits, where a player
+  // boards - is derived from those two, so a station cannot be drawn on one leg and reached from another.
+  // `path` is the strip that leads from the platform into the city, to the thing the station is named
+  // after; it is the only part of a station that lies outside the ring's own drawing.
+  // the deck reaches DECK either side of the centreline: one lane's deck is DECK wide and the two lanes'
+  // decks sit side by side, so the pair spans twice DECK/2. The platform stands PLAT_GAP clear of that.
+  const PLAT_D = 56, PLAT_L = 184, PLAT_GAP = 8;
+  const STATIONS = [
+    { id: 'st-start', name: 'محطة البداية', leg: 'west', at: 207,
+      path: { x: -1490, y: 167, w: 81, h: 80, dir: 'x' } },   // east to the office wall at x -1409
+    { id: 'st-hosp', name: 'محطة المستشفى', leg: 'north', at: 3354,
+      path: { x: 3314, y: -990, w: 80, h: 78, dir: 'y' } },   // south to the hospital wall at y -912
+    { id: 'st-uni', name: 'محطة الجامعة', leg: 'east', at: 400,
+      path: { x: 4197, y: 360, w: 263, h: 80, dir: 'x' } },   // west, the forecourt to the university wall
+    { id: 'st-street', name: 'محطة الشارع', leg: 'east', at: 1200,
+      path: { x: 4456, y: 1292, w: 64, h: 38, dir: 'y' } },   // south onto the street's north kerb at y 1330
+    { id: 'st-end', name: 'محطة النهاية', leg: 'south', at: 20,
+      path: { x: -20, y: 1650, w: 80, h: 410, dir: 'y' } },   // north up the alley to the shop fronts at y 1650
   ];
+  // the platform a station stands on: a rect against the inner side of the deck, its long side along the leg
+  function platformOf(st) {
+    const d = PLAT_D, g = PLAT_GAP, h = PLAT_L / 2, edge = DECK + g;   // DECK: the deck's own half-width
+    if (st.leg === 'west') return { x: RING.x0 + edge, y: st.at - h, w: d, h: PLAT_L };
+    if (st.leg === 'east') return { x: RING.x1 - edge - d, y: st.at - h, w: d, h: PLAT_L };
+    if (st.leg === 'north') return { x: st.at - h, y: RING.y0 + edge, w: PLAT_L, h: d };
+    return { x: st.at - h, y: RING.y1 - edge - d, w: PLAT_L, h: d };
+  }
+  function stationCentre(st) {
+    const p = platformOf(st);
+    return { x: Math.round(p.x + p.w / 2), y: Math.round(p.y + p.h / 2) };
+  }
+  // the same five places the picker, the quests and the train name, published where the rest of the city
+  // reads them. Each carries its own x and y now: a station is no longer always on the east leg.
   function stations() {
     if (!window.ART_STATIONS) window.ART_STATIONS = [];
-    for (const st of NEW_STATIONS) {
-      if (!window.ART_STATIONS.some((s) => s.id === st.id)) window.ART_STATIONS.push({ id: st.id, name: st.name, y: st.y });
+    for (const st of STATIONS) {
+      const c = stationCentre(st);
+      const cur = window.ART_STATIONS.find((s) => s && s.id === st.id);
+      if (!cur) window.ART_STATIONS.push({ id: st.id, name: st.name, x: c.x, y: c.y, leg: st.leg, at: st.at });
+      else { cur.name = st.name; cur.x = c.x; cur.y = c.y; cur.leg = st.leg; cur.at = st.at; }
     }
     return window.ART_STATIONS;
   }
-  const trainStops = () => stations().slice().sort((a, b) => a.y - b.y);
+  // how far along a lane a station's platform stands, in that lane's own arc length
+  function sOf(lane, st) {
+    const p = lanePath(lane);
+    const g = p.segs[{ north: 0, east: 2, south: 4, west: 6 }[st.leg]];
+    if (st.leg === 'north') return g.s0 + (st.at - (p.x0 + p.r));
+    if (st.leg === 'east') return g.s0 + (st.at - (p.y0 + p.r));
+    if (st.leg === 'south') return g.s0 + ((p.x1 - p.r) - st.at);
+    return g.s0 + ((p.y1 - p.r) - st.at);
+  }
+  const trainStops = () => STATIONS.slice().sort((a, b) => sOf(LANES[0], a) - sOf(LANES[0], b));
 
   // The schedule is a pure function of a clock, so that the countdown and the train can never disagree. The
   // clock is this one, not performance.now(): while the player is getting on or off the train is held still,
@@ -570,18 +613,13 @@
     return at(lane, lane.dir > 0 ? s : p.len - s);
   }
 
-  // every station stands on the east leg, which is the third piece of the lane
-  function sAtY(lane, y) {
-    const p = lanePath(lane);
-    return p.segs[2].s0 + (y - (p.y0 + p.r));
-  }
-
   // ---- the deck the two lanes run on ---------------------------------------------------------------
   // One canvas for the whole loop, drawn at the map's own art resolution and blown up by the browser, so
   // the deck, its parapets and its sleepers land on the same pixel grid as the street under it. Drawn
   // once and never touched again: nothing on it moves.
   let TRACK_CV = null, TRACK_EL = null;
-  const TRACK_OX = -1500, TRACK_OY = -980, TRACK_K = 6, TRACK_W = 5958, TRACK_H = 2976;
+  // the ring plus its platforms, and nothing else: 1670..4640 by 1170..2240, on the 6px grid
+  const TRACK_OX = -1670, TRACK_OY = -1170, TRACK_K = 6, TRACK_W = 6312, TRACK_H = 3408;
 
   function trackCanvas() {
     if (TRACK_CV) return TRACK_CV;
@@ -629,20 +667,26 @@
         g.setLineDash([]);
       }
     }
-    // a platform for each of the two stations the map does not draw one for, built the way the map builds
-    // the three it has: a paved island against the inner deck, a dark sign standing on it, a cream plate
-    for (const st of NEW_STATIONS) {
-      const px = Math.round(X(2364)), py = Math.round(Y(st.y - 92));
-      const pw = Math.round(88 / TRACK_K), ph = Math.round(184 / TRACK_K);
+    // a platform at every station, built the way the map built the three it had: a paved island against the
+    // inner deck, a dark sign standing on it, a cream plate. Each is turned to its own leg, so a station on
+    // the north leg has its long side east-west and its sign across the depth at one end.
+    for (const st of STATIONS) {
+      const pl = platformOf(st);
+      const px = Math.round(X(pl.x)), py = Math.round(Y(pl.y));
+      const pw = Math.max(2, Math.round(pl.w / TRACK_K)), ph = Math.max(2, Math.round(pl.h / TRACK_K));
       g.fillStyle = '#4a3226'; g.fillRect(px - 1, py - 1, pw + 2, ph + 2);
       g.fillStyle = '#e6d6b2'; g.fillRect(px, py, pw, ph);
       g.fillStyle = '#c7b189';
       g.fillRect(px, py, pw, 1); g.fillRect(px, py + ph - 1, pw, 1);
       g.fillRect(px, py, 1, ph); g.fillRect(px + pw - 1, py, 1, ph);
-      g.fillStyle = '#4a3226'; g.fillRect(px + 2, py + 5, Math.round(64 / TRACK_K), Math.round(26 / TRACK_K));
-      g.fillStyle = '#3d3935'; g.fillRect(px + 3, py + 6, Math.round(56 / TRACK_K), Math.round(18 / TRACK_K));
-      g.fillStyle = '#f2e7cf'; g.fillRect(px + 4, py + 7, Math.round(48 / TRACK_K), Math.round(4 / TRACK_K));
-      g.fillStyle = '#e0b64a'; g.fillRect(px + 4, py + 9, Math.round(30 / TRACK_K), Math.round(3 / TRACK_K));
+      const sw = Math.round(64 / TRACK_K), sh = Math.round(26 / TRACK_K);
+      const across = pl.w > pl.h;                       // the long side runs east-west
+      const sx = across ? px + 3 : px + Math.round((pw - sw) / 2);
+      const sy = across ? py + Math.round((ph - sh) / 2) : py + 3;
+      g.fillStyle = '#4a3226'; g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = '#3d3935'; g.fillRect(sx + 1, sy + 1, sw - 2, sh - 2);
+      g.fillStyle = '#f2e7cf'; g.fillRect(sx + 2, sy + 2, Math.round(48 / TRACK_K), Math.round(4 / TRACK_K));
+      g.fillStyle = '#e0b64a'; g.fillRect(sx + 2, sy + 4, Math.round(30 / TRACK_K), Math.round(3 / TRACK_K));
     }
     // the seam down the middle, so two tracks read as two and not one wide road
     const mid = strokeOf({ d: 0 });
@@ -663,6 +707,55 @@
     return cv;
   }
 
+  // ---- the way in from a platform ----------------------------------------------------------------
+  // A platform that leads nowhere is a station he cannot use. Each one gets a paved strip from the deck
+  // out to the thing it is named after: the office door, the hospital wall, the university forecourt, the
+  // street, and the alley up to the shop fronts. Drawn on the map's own 6px grid, once, like the deck.
+  let PATHS_EL = null;
+  // dir is the way the strip runs: 'x' east-west, 'y' north-south. The kerbs go down the two sides of
+  // that run and the two ends stay open, so a strip 63 long still reads as a way through and not a slab.
+  // At this size the canvas is ten art pixels across, so the paving is a plain tone with one faint joint
+  // every few stones: anything busier reads as a rug.
+  function pathCanvas(w, h, dir) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w / TRACK_K)); cv.height = Math.max(1, Math.round(h / TRACK_K));
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const pw = cv.width, ph = cv.height;
+    g.fillStyle = '#e6d6b2'; g.fillRect(0, 0, pw, ph);
+    const row = dir !== 'y';                            // the run is east-west, so the kerbs are top and bottom
+    g.fillStyle = 'rgba(96,78,52,.16)';                 // a joint every four stones, along the way
+    if (row) { for (let i = 3; i < pw; i += 4) g.fillRect(i, 0, 1, ph); }
+    else { for (let i = 3; i < ph; i += 4) g.fillRect(0, i, pw, 1); }
+    g.fillStyle = '#c7b189';                            // the kerb, one stone proud of the paving
+    if (row) { g.fillRect(0, 0, pw, 1); g.fillRect(0, ph - 1, pw, 1); }
+    else { g.fillRect(0, 0, 1, ph); g.fillRect(pw - 1, 0, 1, ph); }
+    g.fillStyle = 'rgba(74,50,38,.5)';                  // and its edge, so the strip has a side
+    if (row) { g.fillRect(0, 0, pw, 1); g.fillRect(0, ph - 1, pw, 1); }
+    else { g.fillRect(0, 0, 1, ph); g.fillRect(pw - 1, 0, 1, ph); }
+    return cv;
+  }
+  function pathsEl() {
+    if (PATHS_EL && PATHS_EL.isConnected) return PATHS_EL;
+    const box = document.createElement('div');
+    box.className = 'rvpaths';
+    box.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:1';
+    for (const st of STATIONS) {
+      const r = st.path;
+      if (!r || !r.w || !r.h) continue;
+      const d = document.createElement('div');
+      d.className = 'rvpath';
+      const cv = pathCanvas(r.w, r.h, r.dir);
+      cv.style.cssText = 'display:block;width:' + r.w + 'px;height:' + r.h + 'px;image-rendering:pixelated';
+      d.append(cv);
+      d.style.cssText = 'position:absolute;left:0;top:0;transform:translate3d(' + r.x + 'px,' + r.y + 'px,0)';
+      box.append(d);
+    }
+    stage().append(box);
+    PATHS_EL = box;
+    return box;
+  }
+
   function trackEl() {
     if (TRACK_EL && TRACK_EL.isConnected) return TRACK_EL;
     const d = document.createElement('div');
@@ -674,13 +767,14 @@
     d.style.zIndex = '1';
     stage().append(d);
     TRACK_EL = d;
+    pathsEl();
     return d;
   }
 
   function trainSchedule(lane) {
     if (lane.sched) return lane.sched;
     const p = lanePath(lane);
-    const stops = trainStops().map((st) => ({ st, s: sAtY(lane, st.y) }));
+    const stops = trainStops().map((st) => ({ st, s: sOf(lane, st) }));
     if (lane.dir < 0) stops.reverse();
     const segs = [];
     let t = 0;
@@ -715,11 +809,11 @@
   }
 
   // how long until a train stands at this platform, in seconds
-  function secondsUntil(now, y) {
+  function secondsUntil(now, st) {
     const ln = LANES[TR.lane];
     const sc = trainSchedule(ln);
-    const k = now % sc.total;
-    const want = sAtY(ln, y);
+    const k = ((now % sc.total) + sc.total) % sc.total;
+    const want = sOf(ln, st);
     let best = 1e9;
     for (const g of sc.segs) {
       if (!g.dwell) continue;
@@ -834,7 +928,7 @@
   function toNextStop(st) {
     if (!st.next) return 1e9;
     const len = lanePath(st.lane).len;
-    return (((sAtY(st.lane, st.next.y) - st.s) * st.lane.dir) % len + len) % len;
+    return (((sOf(st.lane, st.next) - st.s) * st.lane.dir) % len + len) % len;
   }
 
   function placeTrain(now) {
@@ -877,11 +971,13 @@
       return null;
     }
     if (!st.dwell || !st.station) return null;
-    // the platforms are on the east leg only: if the train is somewhere else on the ring it is not here
-    if (Math.abs(st.x - lanePath(st.lane).x1) > 40) return null;
-    const dy = Math.abs(y - (st.y + 54));
-    if (dy < 130 && x > 2300 && x < 2560) return { id: 'train', action: 'board', label: 'اركب', kind: 'vehicle', station: st.station, d: Math.round(dy) };
-    return null;
+    // the train is standing at a station, so the platform there is where he gets on. It is a rectangle
+    // against the deck on whichever leg that station stands on, and he has to be on it.
+    const pl = platformOf(st.station);
+    const pad = 26;
+    if (x < pl.x - pad || x > pl.x + pl.w + pad || y < pl.y - pad || y > pl.y + pl.h + pad) return null;
+    const d = Math.hypot(x - (pl.x + pl.w / 2), y - (pl.y + pl.h / 2));
+    return { id: 'train', action: 'board', label: 'اركب', kind: 'vehicle', station: st.station, d: Math.round(d) };
   }
 
   function trainAct() {
@@ -890,7 +986,8 @@
       TR.riding = false;
       // he steps off onto the platform beside the door, and everything he was is put back: drawn again,
       // standing on his own feet, free to act. Nothing of his state was touched while he rode.
-      const spot = { x: 2418, y: Math.round((st.station ? st.station.y : st.y) + 40) };
+      const pl = platformOf(st.station || STATIONS[2]);
+      const spot = { x: Math.round(pl.x + pl.w / 2), y: Math.round(pl.y + pl.h / 2) };
       showPlayer(true);
       if (CITY && CITY.sfxAt) CITY.sfxAt('step', spot.x, spot.y, { volume: 0.18 });
       say('نزلت في ' + (st.station ? st.station.name : 'المحطة') + '.', 3400);
@@ -924,15 +1021,17 @@
     if (!p || p.x == null || DRIVE) return;
     let here = null, nd = 1e9;
     for (const s of trainStops()) {
-      const d = Math.abs(p.y - s.y);
-      if (d < 96 && p.x > 2300 && p.x < 2560 && d < nd) { nd = d; here = s; }
+      const pl = platformOf(s);
+      if (p.x < pl.x - 40 || p.x > pl.x + pl.w + 40 || p.y < pl.y - 40 || p.y > pl.y + pl.h + 40) continue;
+      const d = Math.hypot(p.x - (pl.x + pl.w / 2), p.y - (pl.y + pl.h / 2));
+      if (d < nd) { nd = d; here = s; }
     }
     if (!here) return;
     const st = trainState(now);
-    if (st.dwell && st.station && Math.abs(st.station.y - here.y) < 5) return;   // it is standing here: nothing to say
+    if (st.dwell && st.station && st.station.id === here.id) return;   // it is standing here: nothing to say
     if (now - HINT < 11000) return;
     HINT = now;
-    const wait = secondsUntil(now, here.y);
+    const wait = secondsUntil(now, here);
     say(wait <= 5 ? 'القطر قرّب، استنى.' : ('القطر جاي بعد ' + Math.round(wait) + ' ثانية.'), 2600);
   }
 
@@ -997,12 +1096,15 @@
       lane: st.lane.id, dir: st.lane.dir, s: Math.round(st.s), ring: Math.round(p.len),
       x: Math.round(st.x), y: Math.round(st.y), angle: +st.ang.toFixed(3),
       at: st.station ? st.station.name : null, atId: st.station ? st.station.id : null,
-      stopS: st.station ? Math.round(sAtY(st.lane, st.station.y)) : null,
+      stopS: st.station ? Math.round(sOf(st.lane, st.station)) : null,
       dwell: st.dwell, held: TR.freezeT != null, next: st.next ? st.next.name : null,
       horns: TR.horns || 0, lastHorn: TR.lastHorn || null, lit: !!TR.riding,
       riding: TR.riding,
       // what the platform sign counts down to, per station, so a test can hold it against the real arrival
-      stations: trainStops().map((s) => ({ id: s.id, name: s.name, y: s.y, until: Math.round(secondsUntil(clockNow(), s.y)) })),
+      stations: trainStops().map((s) => {
+        const c = stationCentre(s);
+        return { id: s.id, name: s.name, leg: s.leg, at: s.at, x: c.x, y: c.y, platform: platformOf(s), path: s.path, s: Math.round(sOf(st.lane, s)), until: Math.round(secondsUntil(clockNow(), s)) };
+      }),
     };
   }
 
@@ -1010,6 +1112,10 @@
     CITY = h || {};
     LAYER = null;               // ask for it fresh: the handover can arrive before app.js has built it
     stage();
+    // the five stations go out to the rest of the city here: the picker and the quests read ART_STATIONS,
+    // and pixel.js used to publish it. Nobody called stations(), so it stayed empty and the stations were
+    // drawn on the ring but missing from the picker and the quests.
+    stations();
     return true;
   }
 
@@ -1036,6 +1142,21 @@
       const p = lanePath(ln);
       const q = at(ln, s == null ? 0 : s);
       return { id: ln.id, dir: ln.dir, len: p.len, x: +q.x.toFixed(2), y: +q.y.toFixed(2), ang: +q.ang.toFixed(5), deck: DECK, width: TR.w };
+    },
+    // every station's platform and path in the world, and where the ring's deck actually reaches, so a
+    // test can hold the drawing against the walk bound and the city without reading the code
+    stations: function () {
+      return STATIONS.map((s) => {
+        const c = stationCentre(s);
+        return { id: s.id, name: s.name, leg: s.leg, at: s.at, x: c.x, y: c.y, platform: platformOf(s), path: s.path, s: Math.round(sOf(LANES[0], s)) };
+      });
+    },
+    ring: function () {
+      const p = lanePath(LANES[0]);
+      return { x0: RING.x0, x1: RING.x1, y0: RING.y0, y1: RING.y1, r: RING.r, deck: DECK,
+        outer: { x0: RING.x0 - DECK / 2 - 20, x1: RING.x1 + DECK / 2 + 20, y0: RING.y0 - DECK / 2 - 20, y1: RING.y1 + DECK / 2 + 20 },
+        inner: { x0: RING.x0 + DECK / 2 + 20, x1: RING.x1 - DECK / 2 - 20, y0: RING.y0 + DECK / 2 + 20, y1: RING.y1 - DECK / 2 - 20 },
+        len: { down: Math.round(lanePath(LANES[0]).len), up: Math.round(lanePath(LANES[1]).len) } };
     },
     // the palette and the grid, so anything drawing beside a vehicle matches it
     ART: ART,

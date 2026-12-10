@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-79';
+  const BUILD = '2026-12-13-80';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -56,7 +56,11 @@
     ];
     return WALLS;
   }
-  const B = { x0: -1484, y0: -968, x1: 4400, y1: 1598 };
+  // The walk bounds are the plan's own, published when pixel.js draws: the map grew a margin for the
+  // railway, and a boundary drawn in one file and clamped in another drift apart. The literal is the old
+  // city, kept for the frames before the plan exists.
+  const B0 = { x0: -1484, y0: -968, x1: 4400, y1: 1598 };
+  const bounds = () => window.ART_WALK || B0;
   // Inside a room the walls that stop you are that room's own. Collision used to consult the street
   // plan's wall list even indoors, so a room was blocked wherever an office wall happened to sit at the
   // same coordinates: the university corridor was sealed at x374 by a wall three buildings away.
@@ -110,7 +114,7 @@
   function freeNear(px, py, maxR) {
     if (!hits(px, py)) return { x: px, y: py };
     const sc0 = activeScene();
-    const bx = sc0.kind === 'city' ? B : roomInner(sc0);
+    const bx = sc0.kind === 'city' ? bounds() : roomInner(sc0);
     for (let r = 5; r <= (maxR || 160); r += 5) {
       for (let a = 0; a < 20; a++) {
         const t = (a / 20) * Math.PI * 2;
@@ -162,7 +166,7 @@
   let trail = [], lastEscapeAt = 0;
   function pocketExit() {
     const sc = activeScene();
-    const bx = sc.kind === 'city' ? B : roomInner(sc);
+    const bx = sc.kind === 'city' ? bounds() : roomInner(sc);
     const S = 4;
     const free = (x, y) => x >= bx.x0 && x <= bx.x1 && y >= bx.y0 && y <= bx.y1 && !hits(x, y);
     // his own feet are not on the grid: the last press eased him to a spot 15 units from a wall, and a
@@ -226,7 +230,7 @@
     }
     const p = resolve(pos.x, pos.y);
     const sc0 = activeScene();
-    const bx = sc0.kind === 'city' ? B : roomInner(sc0);
+    const bx = sc0.kind === 'city' ? bounds() : roomInner(sc0);
     pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
     // clamping can leave him standing in the wall band; a wall is not somewhere a person stands
     if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 150); if (f) { pos.x = f.x; pos.y = f.y; } }
@@ -822,7 +826,10 @@
       // the three platforms are places in the world, not a branch inside the button: anything outside the
       // city that wants to send someone to a station, or check that he stood on one, needs them in this
       // list with an id that does not move. The id is the station's own: st-uni, st-street, st-hosp
-      .concat((window.ART_STATIONS || []).map((st) => ({ id: st.id, kind: 'station', label: 'المحطة', name: st.name, sy: st.y, x: 2408, y: st.y + 60 })))
+      // the station's own position, not the old east-leg platform: the five stations now stand on four
+      // different legs of the ring, and a target pinned at x 2408 would send him into the city. 2408 is
+      // only the fallback for a station that publishes no x.
+      .concat((window.ART_STATIONS || []).map((st) => ({ id: st.id, kind: 'station', label: 'المحطة', name: st.name, sy: st.y, x: st.x != null ? st.x : 2408, y: (st.y != null ? st.y : 0) + 60 })))
       // the laundry's three machines are places in the world too, not a branch inside the button. They
       // were computed at press time from a formula, so the wash errand could not name one, could not see
       // that one was already running, and could not check that the player stood at a machine at all. The
@@ -3628,7 +3635,7 @@
     layer: () => (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : (document.querySelector('.layer.actors') || document.body),
     hits: (x, y) => hits(x, y),
     inCity: () => inCity(),
-    bounds: () => B,
+    bounds: () => bounds(),
     playerEl: () => els.get('me') || null,
     bubble: (text, ms) => { const e = els.get('me'); if (e) bubble(e, text, ms); },
     sfxAt: (name, x, y, o) => { if (window.Props && Props.sfxAt) Props.sfxAt(name, x, y, o); },

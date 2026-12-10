@@ -2,7 +2,13 @@
 // 1 art pixel = PX world px, the same grid as the 16x16 Kenney characters. CC0 art: see ASSETS.md.
 const PX = 6;
 const U = PX;                       // one art pixel in world units
-const EXT = { x: -1500, y: -980, w: 5960, h: 2974 };
+// The map grew by a margin on all four sides so the railway can run round the city instead of through
+// it: 310 west, 320 east, 330 north, 386 south. These are the numbers the ring is drawn against, so they
+// are not free to drift. CITY is the plan as it was, and anything that must NOT grow with the map - the
+// street, its kerbs and markings, the old metro deck - is drawn against CITY, so it ends exactly where it
+// ends today and the railway never has to bridge a road.
+const CITY = { x: -1500, y: -980, w: 5960, h: 2974 };
+const EXT = { x: -1810, y: -1310, w: 6590, h: 3690 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -73,7 +79,10 @@ function drawScene(cv, sheet, sheet2) {
 
   // ---------- outside ----------
   R(EXT.x, EXT.y, EXT.w, EXT.h, C.grass);
-  ctx.fillStyle = C.grassD; for (let i = 0; i < 1500; i++) { ctx.fillRect((rnd() * cv.width) | 0, (rnd() * cv.height) | 0, 2, 1); }
+  // the grass speckle is a density, not a count: the margin made the ground 1.37 times the area, and a
+  // fixed 1500 dots spread over that much more grass read as a flat green field with a few flecks on it
+  const SPECKLE = Math.round(1500 * (EXT.w * EXT.h) / (CITY.w * CITY.h));
+  ctx.fillStyle = C.grassD; for (let i = 0; i < SPECKLE; i++) { ctx.fillRect((rnd() * cv.width) | 0, (rnd() * cv.height) | 0, 2, 1); }
   const SY = 142;
   // ---------- paving that holds when the camera is out ----------
   // At 0.78 the pavement is the largest surface in the frame, and a flat grid of identical squares
@@ -112,7 +121,7 @@ function drawScene(cv, sheet, sheet2) {
   // the pavement has to reach past the shop row, or the three shops west of it stand on grass
   pave(-1180, -72, 3352, 1260 + SY, 11);
   R(-72, -72, 2244, 6, C.walkD); R(-72, 1182 + SY, 2244, 6, C.walkD);
-  R(EXT.x, 1188 + SY, EXT.w, 6, '#9aa0a6'); R(EXT.x, 1194 + SY, EXT.w, 216, C.road); R(EXT.x, 1404 + SY, EXT.w, 6, '#9aa0a6');
+  R(CITY.x, 1188 + SY, CITY.w, 6, '#9aa0a6'); R(CITY.x, 1194 + SY, CITY.w, 216, C.road); R(CITY.x, 1404 + SY, CITY.w, 6, '#9aa0a6');
   // ---------- the street he spawns on ----------
   // A kerb is what turns a pavement and a road into a street: a lit top face, a front face in shade and
   // the shadow the pavement drops on the asphalt, with joints between the stones. Two flat grey strips
@@ -148,17 +157,17 @@ function drawScene(cv, sheet, sheet2) {
       for (let k = 0; k < 26; k++) R(px2 + k * 3, py2 + Math.round(Math.sin(k / 2) * 2), 4, 2, 'rgba(84,68,46,.42)');
     }
   };
-  kerb(EXT.x, 1188 + SY, EXT.w, true);
-  kerb(EXT.x, 1404 + SY, EXT.w, false);
+  kerb(CITY.x, 1188 + SY, CITY.w, true);
+  kerb(CITY.x, 1404 + SY, CITY.w, false);
   paveWear(-72, 1110, 2244, 76, 11);
   // the asphalt itself: grain, the two worn bands the wheels make, a patch repair and a drain
   let gs = 3; const g2 = () => (gs = (gs * 1103515245 + 12345) >>> 0) / 4294967296;
   for (let i = 0; i < 1400; i++) {
-    const gx = EXT.x + Math.floor(g2() * EXT.w), gy = 1194 + SY + Math.floor(g2() * 210);
+    const gx = CITY.x + Math.floor(g2() * CITY.w), gy = 1194 + SY + Math.floor(g2() * 210);
     R(gx, gy, 2, 1, g2() > 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.07)');
   }
-  R(EXT.x, 1246 + SY, EXT.w, 22, 'rgba(26,30,46,.16)');            // wheel bands, darker and cooler
-  R(EXT.x, 1352 + SY, EXT.w, 22, 'rgba(26,30,46,.16)');
+  R(CITY.x, 1246 + SY, CITY.w, 22, 'rgba(26,30,46,.16)');            // wheel bands, darker and cooler
+  R(CITY.x, 1352 + SY, CITY.w, 22, 'rgba(26,30,46,.16)');
   R(980, 1300 + SY, 96, 40, 'rgba(40,36,32,.14)'); R(980, 1300 + SY, 96, 2, 'rgba(255,255,255,.07)');  // a patch
   R(1460, 1218 + SY, 44, 24, 'rgba(20,18,16,.35)');                // a drain
   for (let i = 0; i < 4; i++) R(1464, 1222 + i * 5 + SY, 36, 2, 'rgba(160,168,172,.55)');
@@ -167,7 +176,27 @@ function drawScene(cv, sheet, sheet2) {
   R(-72, 1106, 2244, 4, 'rgba(60,44,26,.10)');
   for (const [sx2, sy2, sw2] of [[-280, 300, 240], [1660, 1214, 220], [-64, 60, 2244]]) R(sx2 + 20, sy2 + sw2 ? sy2 + 14 : sy2, sw2, 10, 'rgba(50,38,22,.08)');
 
-  for (let x = EXT.x + 10; x < EXT.x + EXT.w; x += 150) R(x, 1300 + SY, 84, 6, C.line);
+  for (let x = CITY.x + 10; x < CITY.x + CITY.w; x += 150) R(x, 1300 + SY, 84, 6, C.line);
+  // the street ends where it always ended, and the map now goes on past it: at each end a turning bay
+  // with a kerb and a striped barrier, so the road reads as one that ends on purpose instead of asphalt
+  // that ran out of paint. The bays are short because the ring's legs are close: the west deck's inner
+  // edge is x -1562 and the east deck's is 4532, and a bay has to stop 20 clear of the deck it faces, so
+  // the west bay is 40 deep and the east 52. It is the barrier and the hatch that carry the reading, not
+  // the depth.
+  const deadEnd = (xEnd, dir, W) => {
+    const bx = dir < 0 ? xEnd - W : xEnd, by = 1316, bh = 250;
+    R(bx, by, W, bh, C.road);
+    R(bx, by, W, 5, '#9aa0a6'); R(bx, by + bh - 5, W, 5, '#9aa0a6');
+    R(dir < 0 ? bx : bx + W - 5, by, 5, bh, '#9aa0a6');
+    // a hatched bay, so the widening reads as somewhere to turn rather than as a mistake in the asphalt
+    for (let i = 1; i <= 3; i++) R(bx + Math.round(W * i / 4), by + 42, 5, bh - 84, 'rgba(236,227,198,.30)');
+    // the barrier: a striped plank across the carriageway, a post at each kerb
+    const bxx = dir < 0 ? bx + 8 : bx + W - 16;
+    R(bxx, 1336, 8, 210, '#cfd2d4');
+    for (let y = 1336; y < 1546; y += 28) R(bxx, y, 8, 14, '#c0503f');
+    R(bxx - 6, 1326, 20, 12, C.out); R(bxx - 6, 1544, 20, 12, C.out);
+  };
+  deadEnd(CITY.x, -1, 40); deadEnd(CITY.x + CITY.w, 1, 52);
   // the pavement on the near side runs to the buildings. The green that showed between the pavement and
   // the shops was the ground base, not a garden, and a strip of grass down a street reads as a park that
   // is not there: the only green on this street is the trees, and they stand in a cut-out in the paving.
@@ -1220,6 +1249,40 @@ function drawScene(cv, sheet, sheet2) {
   AW.h.push(...UNI.h); AW.v.push(...UNI.v);
   for (const [y, x1, x2] of UNI.h) H(y, x1, x2);
   for (const [x, y1, y2] of UNI.v) V(x, y1, y2);
+  // ---------- the edge of the world ----------
+  // The map used to end where the art ended and nothing was drawn there: the player walked onto open
+  // grass and hit an invisible line. The margin exists for the railway, so its far side needs an edge
+  // that reads from the middle of the field: the last 120 units on every side are a hedge, with a fence
+  // along its inner face and a post every 240, and the walk bounds stop a player a step short of the rail
+  // rather than at a bare number. The bounds are published, not repeated: the art and the clamp are the
+  // same numbers, the way the walls are.
+  const EDGE = 96;
+  const WX0 = EXT.x, WY0 = EXT.y, WX1 = EXT.x + EXT.w, WY1 = EXT.y + EXT.h;
+  const hedgeBand = (x, y, w, h) => {
+    R(x, y, w, h, C.out2);
+    R(x + 4, y + 4, w - 8, h - 8, '#4e7a44');
+    R(x + 4, y + 4, w - 8, 12, '#5f9153');
+    for (let i = x + 10; i < x + w - 14; i += 24) R(i, y + 8 + ((i >> 4) % 2) * 24, 14, 10, '#3f6638');
+    for (let j = y + 10; j < y + h - 14; j += 24) R(x + 8 + ((j >> 4) % 2) * 26, j, 10, 14, '#43703c');
+    R(x, y, w, 3, '#6a9a5c');
+  };
+  hedgeBand(WX0, WY0, EXT.w, EDGE);
+  hedgeBand(WX0, WY1 - EDGE, EXT.w, EDGE);
+  hedgeBand(WX0, WY0 + EDGE, EDGE, EXT.h - 2 * EDGE);
+  hedgeBand(WX1 - EDGE, WY0 + EDGE, EDGE, EXT.h - 2 * EDGE);
+  const WALK = { x0: WX0 + EDGE, y0: WY0 + EDGE, x1: WX1 - EDGE, y1: WY1 - EDGE };
+  const post = (x, y) => { R(x - 7, y - 26, 14, 30, C.out); R(x - 4, y - 23, 8, 24, '#8a6444'); R(x - 10, y - 30, 20, 7, C.capL); };
+  const railH = (x0, x1, y) => { R(x0, y - 16, x1 - x0, 5, '#8a6444'); R(x0, y - 16, x1 - x0, 2, '#a97e58'); R(x0, y - 7, x1 - x0, 4, '#7a5a3f'); };
+  const railV = (y0, y1, x) => { R(x - 2, y0, 5, y1 - y0, '#8a6444'); R(x - 2, y0, 2, y1 - y0, '#a97e58'); R(x + 4, y0, 4, y1 - y0, '#7a5a3f'); };
+  railH(WALK.x0, WALK.x1, WALK.y0); railH(WALK.x0, WALK.x1, WALK.y1);
+  railV(WALK.y0, WALK.y1, WALK.x0); railV(WALK.y0, WALK.y1, WALK.x1);
+  for (let x = WALK.x0 + 120; x < WALK.x1; x += 240) { post(x, WALK.y0 + 2); post(x, WALK.y1 + 2); }
+  for (let y = WALK.y0 + 120; y < WALK.y1; y += 240) { post(WALK.x0 + 2, y); post(WALK.x1 + 2, y); }
+  for (const [cx, cy] of [[WALK.x0, WALK.y0], [WALK.x1, WALK.y0], [WALK.x0, WALK.y1], [WALK.x1, WALK.y1]]) {
+    R(cx - 15, cy - 15, 30, 30, C.out); R(cx - 11, cy - 11, 22, 22, C.capL); R(cx - 6, cy - 6, 12, 12, C.face);
+  }
+  window.ART_WALK = { x0: WALK.x0 + 16, y0: WALK.y0 + 16, x1: WALK.x1 - 16, y1: WALK.y1 - 16 };
+
   // one warm key light over the middle of the world and a cool ambient that takes the edges,
   // so the frame is not one flat value from corner to corner
   try {
@@ -1361,26 +1424,12 @@ function drawScene(cv, sheet, sheet2) {
   chair(1120, 1290, C.green, C.greenD, C.greenL); chair(1180, 1290, C.green, C.greenD, C.greenL);
   plant(1080, 1270); plant(1220, 1270);
 
-  // metro line on a viaduct east of the office, crossing the street on a bridge
-  const VX = 2456, VW = 56;
-  R(VX + 8, EXT.y, VW, EXT.h, 'rgba(58,48,38,.10)');
-  R(VX, EXT.y, VW, EXT.h, '#b8b2a4');
-  R(VX + 3, EXT.y, 5, EXT.h, '#a29b8c');
-  R(VX + VW - 8, EXT.y, 5, EXT.h, '#a29b8c');
-  R(VX + 20, EXT.y, 4, EXT.h, '#8b8577');
-  R(VX + 34, EXT.y, 4, EXT.h, '#8b8577');
-  for (let sy = EXT.y + 10; sy < EXT.y + EXT.h; sy += 30) R(VX + 12, sy, 34, 5, '#9d9688');
-  for (let py = EXT.y + 60; py < EXT.y + EXT.h; py += 240) { R(VX - 10, py, 10, 24, '#8e887b'); R(VX + VW, py, 10, 24, '#8e887b'); }
-  // three stations on the line: a platform beside the deck and a name board
-  const STN = [{ id: 'st-hosp', name: 'محطة المستشفى', y: -600 }, { id: 'st-uni', name: 'محطة الجامعة', y: 400 }, { id: 'st-street', name: 'محطة الشارع', y: 1100 }];
-  STN.forEach((st) => {
-    R(VX - 92, st.y - 92, 88, 184, C.walk); fillPat(VX - 92, st.y - 92, 88, 184, C.walk, C.walkD, 8, 'grid');
-    R(VX - 92, st.y - 92, 88, 6, C.walkD); R(VX - 92, st.y + 86, 88, 6, C.walkD);
-    R(VX - 88, st.y - 70, 64, 26, C.out); R(VX - 84, st.y - 66, 56, 18, '#3d3935');
-    R(VX - 80, st.y - 62, 48, 4, '#f2e7cf'); R(VX - 80, st.y - 54, 30, 3, '#e0b64a');
-    R(VX - 72, st.y + 40, 30, 6, '#9aa3a2');
-  });
-  window.ART_STATIONS = STN;
+  // ---------- the metro is not drawn here any more ----------
+  // This file used to draw its own line: a viaduct at x 2456..2512 the height of the map, pillars every
+  // 240, three platforms and window.ART_STATIONS. Once the ring runs round the city instead of through
+  // it, that is a dead track with three platforms and no train standing in the middle of the street -
+  // the same thing that made Amr reject the route. The railway has one owner now: vehicles.js draws the
+  // ring, the platforms and the five stations, and publishes ART_STATIONS itself.
 
   // rug helper must be defined before use at the top; declared below as a function for clarity
   function rug(x, y, w, h, a, b, c) {
