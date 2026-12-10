@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-71';
+  const BUILD = '2026-12-13-72';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2694,6 +2694,8 @@
       if (f.kind === 'quest') { offerQuest(f.from); return; }
       if (f.kind === 'squest') { if (!sqOffer()) sqTalk(); return; }
       if (f.kind === 'cook') {
+        // the drawing answers the button: the burners light for as long as he is cooking
+        if (window.Props && window.Props.fixtureUse) window.Props.fixtureUse(window.Props.fixtureEl('stove'), true, 4000);
         const meC = els.get('me');
         if (!INV['عيش']) { if (meC) bubble(meC, 'مفيش حاجة أطبخها. محتاج عيش.', 3200); return; }
         INV['عيش']--; if (INV['عيش'] <= 0) delete INV['عيش'];
@@ -2704,6 +2706,7 @@
         return;
       }
       if (f.kind === 'sink') {
+        if (window.Props && window.Props.fixtureUse) window.Props.fixtureUse(window.Props.fixtureEl('sink'), true, 3000);
         const meS = els.get('me');
         if (meS) bubble(meS, 'فتحت الحنفية وغسلت إيدك.', 3000);
         return;
