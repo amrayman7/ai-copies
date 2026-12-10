@@ -1,0 +1,18 @@
+#!/bin/sh
+# one shot: server, headless chrome, the quest run, then clean up. usage: sh tools/quests-run.sh happy
+set -e
+MODE="${1:-happy}"
+cd /downloads/quests
+pkill -f remote-debugging-port=9333 2>/dev/null || true; sleep 1; PROF=$(mktemp -d /tmp/qprof.XXXX); rm -f /tmp/srv.log
+OPEN_ACCESS=1 ROOM_STORE=memory PORT=3011 nohup node server.js > /tmp/srv.log 2>&1 &
+SRV=$!
+sleep 2.5
+google-chrome --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size=900,430 \
+  --remote-debugging-port=9333 --user-data-dir=$PROF about:blank > /tmp/chrome.log 2>&1 &
+CHR=$!
+sleep 4
+QBASE=http://127.0.0.1:3011 node tools/quests-e2e.mjs "$MODE" || true
+kill $CHR 2>/dev/null || true
+kill $SRV 2>/dev/null || true
+pkill -f 'remote-debugging-port=9333' 2>/dev/null || true
+pkill -f 'node server.js' 2>/dev/null || true

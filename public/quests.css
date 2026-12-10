@@ -1,4 +1,48 @@
-/* quests.css - the quest layer's own stylesheet.
- * Owner: the quest layer. Generated quest cards, stage lists and progress beats live here.
- * The city's own quest chip is .rq in style.css and is not this. */
-.rqgen { position: fixed; z-index: 8300; direction: rtl; }
+/* quests.css - the quest card and its steps.
+ * Owner: the quests builder. This file is its to change; the city's HUD (style.css) is not.
+ *
+ * One card on the left, under the city's own quest chip when that one is showing. It carries the person
+ * who asked, what he asked for, which part is proved, and the one line that says what to do now. Every
+ * stage line is a proof, not a step counter: a tick means the thing actually happened.
+ *
+ * .rqs[hidden]   nothing to show
+ * .rqs.done      finished: the card is a card you tap to put away
+ * .rqsl li.ok    proved
+ * .rqsl li.cur   the one he is on
+ */
+.rqs {
+  position: fixed; left: calc(12px + env(safe-area-inset-left, 0px));
+  top: calc(112px + env(safe-area-inset-top, 0px));
+  z-index: 8250; max-width: 214px; direction: rtl;
+  padding: 9px 11px 10px; border-radius: 13px;
+  background: rgba(28, 24, 20, .74); color: #f6efe3;
+  -webkit-backdrop-filter: blur(6px) saturate(120%); backdrop-filter: blur(6px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+  font-family: system-ui, Tahoma, sans-serif;
+}
+.rqs[hidden] { display: none !important; }
+.rqs b { display: block; font: 700 11px/1.4 system-ui, Tahoma, sans-serif; color: #d9a24a; letter-spacing: .02em; }
+.rqs .rqst { display: block; margin-top: 2px; font: 700 13px/1.45 system-ui, Tahoma, sans-serif; }
+.rqs .rqsl { list-style: none; margin: 7px 0 0; padding: 0; }
+.rqs .rqsl li { display: flex; gap: 5px; font: 500 11.5px/1.5 system-ui, Tahoma, sans-serif; opacity: .55; }
+.rqs .rqsl li b { display: inline-block; width: 11px; flex: 0 0 11px; font-size: 11px; color: #d9a24a; }
+.rqs .rqsl li.ok { opacity: .95; color: #a9d6b3; }
+.rqs .rqsl li.ok b { color: #8fc79b; }
+.rqs .rqsl li.cur { opacity: 1; font-weight: 700; }
+.rqs .rqsl li.cur b { color: #f0d9a8; }
+.rqs .rqsi { display: block; margin-top: 6px; font: 500 11px/1.45 system-ui, Tahoma, sans-serif; font-style: normal; opacity: .74; }
+.rqs .rqsi.ok { color: #a9d6b3; opacity: 1; }
+.rqs .rqsi.warn { color: #f0c98a; opacity: 1; }
+.rqs .rqsx {
+  position: absolute; inset-inline-start: 4px; top: 4px; width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .10); color: #f6efe3;
+  font: 700 14px/1 system-ui, Tahoma, sans-serif; cursor: pointer;
+}
+.rqs.done, .rqs.stale { cursor: pointer; }
+.rqs.done b { color: #8fc79b; }
+.rqs.stale b { color: #d9a24a; }
+@media (max-height: 430px) {
+  .rqs { top: calc(88px + env(safe-area-inset-top, 0px)); max-width: 190px; padding: 7px 9px 8px; }
+  .rqs .rqsl li { font-size: 11px; }
+}
