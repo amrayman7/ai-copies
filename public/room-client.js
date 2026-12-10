@@ -79,6 +79,9 @@
 
     // the sea is not a wall any more: Amr asked to be able to go down to the shore and swim, so walking
     // into the water is swimming, not a collision. The lakes and the oasis stay solid - a pond is a pond.
+    // deep water is still a wall: he can wade and swim in the shallows, but the open sea stops him 558 out
+    // from the waterline, so the sea is not a road out of the city and not a way to the edge of the map
+    if (window.ART_WATER_DEPTH && window.ART_WATER_DEPTH(x, y) > 0.9) return true;
     if (window.ART_WATER_RECTS) for (const w of window.ART_WATER_RECTS) {
       if (x > w[0] && x < w[0] + w[2] && y > w[1] && y < w[1] + w[3]) return true;
     }
