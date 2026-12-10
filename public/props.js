@@ -623,7 +623,7 @@
         const at = rest.indexOf(item);
         if (at >= 0) rest.splice(at, 1);
         if (CITY.setContents) CITY.setContents(f.id, rest);
-        setItems(rest);
+        if (window.Props && window.Props.setItems) window.Props.setItems(rest);
         sfx('pickup');
         // out of the shelf and into his hand, on the same frame the shelf loses it
         if (CITY.give) CITY.give(item);
