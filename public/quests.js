@@ -10,7 +10,7 @@
  *   Quests.accept(id)            -> the player took it
  *   Quests.progress(id, event)   -> an act happened: { act: 'hand-in', item: 'عيش' } and so on. Return
  *                                   true if the layer consumed the event, false to let the city finish it
- *   Quests.state(id)             -> 'offered' | 'active' | 'done' | 'failed' | null
+ *   Quests.questState(id)        -> 'offered' | 'active' | 'done' | 'failed' | null
  *   Quests.snapshot() / restore(s)
  *
  * And the city hands the layer the bag itself, because a quest that asks for a bottle has to take it
@@ -20,7 +20,10 @@
  * Until the layer lands every hook answers false/empty, so the chain that exists today is untouched.
  */
 (function () {
-  const impl = { offer: null, accept: null, progress: null, state: null, snapshot: null, restore: null, city: null };
+  // `state` is deliberately not in this list: the quest layer registers its own state getter there,
+  // and a second meaning on the same name is how two halves of one surface disagree. The city asks
+  // about one quest by id with questState(id), which is a different question from "what is the state"
+  const impl = { offer: null, accept: null, progress: null, questState: null, state: null, snapshot: null, restore: null, city: null };
   let CITY = null;
   window.Quests = {
     version: 1,
@@ -28,7 +31,7 @@
     offer(npcId) { return impl.offer ? !!impl.offer(npcId) : false; },
     accept(id) { return impl.accept ? impl.accept(id) : false; },
     progress(id, event) { return impl.progress ? !!impl.progress(id, event) : false; },
-    state(id) { return impl.state ? impl.state(id) : null; },
+    questState(id) { return impl.questState ? impl.questState(id) : null; },
     snapshot() { return impl.snapshot ? impl.snapshot() : null; },
     restore(s) { return impl.restore ? impl.restore(s) : null; },
     city(api) { CITY = api; if (impl.city) impl.city(api); },

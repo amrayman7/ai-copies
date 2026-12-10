@@ -937,7 +937,7 @@
       rooms: {
         shop: {
           name: 'القهوة من جوه', w: 540, h: 340, floor: '#e9dcc2', floor2: '#dccbaa',
-          doors: [{ side: 's', at: 0.5 }],
+          doors: [{ side: 's', at: 0.5 }, { side: 'e', at: 0.3, to: 'kitchen', label: 'المطبخ' }],
           furn: [
             { kind: 'counter', x: 30, y: 28, w: 190, h: 102, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
             { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
@@ -945,11 +945,30 @@
             { kind: 'chair', x: 60, y: 194, w: 36, h: 36 },
             { kind: 'chair', x: 126, y: 194, w: 36, h: 36 },
             { kind: 'fridge', x: 410, y: 118, w: 66, h: 92, id: 'cf-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'plant', x: 474, y: 154, w: 34, h: 40 },
+            // the plant stood in the corner between the fridge and the new kitchen door, and the way
+            // through was behind it. It sits by the table now, and the east lane to the kitchen is clear
+            { kind: 'plant', x: 200, y: 250, w: 34, h: 40 },
           ],
           people: [
             { name: 'يوسف', job: 'صاحب القهوة', x: 140, y: 146, say: 'قهوة تركي ولا قهوة سادة؟ الاتنين على حساب البيت أول مرة.' },
             { name: 'كريم', job: 'قاعد', x: 460, y: 84, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
+          ],
+        },
+        // the back of the cafe: the first kitchen in the city. The door is on the east wall at 0.3
+        // because the north wall is the counter and the shelf, and a door behind a counter is a door
+        // nobody can walk through
+        kitchen: {
+          name: 'مطبخ القهوة', w: 560, h: 340, floor: '#e6e0d2', floor2: '#d6cfbe',
+          doors: [{ side: 's', at: 0.75, to: 'shop', label: 'القهوة' }],
+          furn: [
+            { kind: 'oven', x: 40, y: 30, w: 96, h: 110, id: 'kt-oven', box: 'pantry', label: 'افتح الفرن', label2: 'الفرن', items: ['عيش', 'كحك'] },
+            { kind: 'stove', x: 156, y: 30, w: 112, h: 96, id: 'kt-stove', label: 'اطبخ' },
+            { kind: 'sink', x: 300, y: 30, w: 96, h: 96, id: 'kt-sink', label: 'اغسل' },
+            { kind: 'counter', x: 40, y: 150, w: 300, h: 70, id: 'kt-counter', box: 'desk', label: 'افتح الدرج', label2: 'درج المطبخ', items: ['سكينة', 'طبق'] },
+            { kind: 'cupboard', x: 380, y: 30, w: 96, h: 120, id: 'kt-cup', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب المطبخ', items: ['كوباية', 'طبق'] },
+          ],
+          people: [
+            { name: 'أم يوسف', job: 'بتطبخ', x: 300, y: 250, say: 'الفرن سخن، لو عايز حاجة تتشوى حطها على النار.' },
           ],
         },
       },
@@ -1201,6 +1220,11 @@
         targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label || 'افتح', label2: f.label2 || 'الرف', x: f.x + f.w / 2, y: f.y + f.h - 16 });
       }
       if (f.kind === 'chair') targets.push({ id: 'rmc' + targets.length, kind: 'sit', label: 'اقعد', x: f.x + f.w / 2, y: f.y + f.h - 8 });
+      // a stove and a sink are things you press, so they have to answer when you press them
+      if (f.kind === 'stove') targets.push({ id: f.id || 'stv', kind: 'cook', label: f.label || 'اطبخ', x: f.x + f.w / 2, y: f.y + f.h - 16 });
+      if (f.kind === 'sink') targets.push({ id: f.id || 'snk', kind: 'sink', label: f.label || 'اغسل', x: f.x + f.w / 2, y: f.y + f.h - 16 });
+      // the drawn fixtures belong to the object layer; ask for one where the plain box would be
+      if (window.Props && window.Props.fixture && ['oven', 'stove', 'sink'].indexOf(f.kind) >= 0) window.Props.fixture(f.kind, f.x, f.y, f.w, f.h);
       // «بص» on a piece of furniture is a look, not a conversation: it used to be a talk target whose id
       // matched no element, so the press did nothing at all. A prompt that answers is a promise.
       if (f.say) targets.push({ id: 'rmt' + targets.length, kind: 'look', label: 'بص', say: f.say, x: f.x + f.w / 2, y: f.y + f.h });
@@ -2436,6 +2460,21 @@
       }
       if (f.kind === 'quest') { offerQuest(f.from); return; }
       if (f.kind === 'squest') { if (!sqOffer()) sqTalk(); return; }
+      if (f.kind === 'cook') {
+        const meC = els.get('me');
+        if (!INV['عيش']) { if (meC) bubble(meC, 'مفيش حاجة أطبخها. محتاج عيش.', 3200); return; }
+        INV['عيش']--; if (INV['عيش'] <= 0) delete INV['عيش'];
+        INV['ساندويتش'] = (INV['ساندويتش'] || 0) + 1;
+        saveInv(); drawBag();
+        if (meC) bubble(meC, 'شويت العيش وعملت ساندويتش.', 3200);
+        if (meC && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meC, 'ساندويتش', 260);
+        return;
+      }
+      if (f.kind === 'sink') {
+        const meS = els.get('me');
+        if (meS) bubble(meS, 'فتحت الحنفية وغسلت إيدك.', 3000);
+        return;
+      }
       if (f.kind === 'drawer') { if (cntOpenId && cntOpenId === f.id) closeContainer(); else openContainer(f); return; }
       if (f.kind === 'cupboard') {
         POSE.cupboard = !POSE.cupboard;
@@ -3219,8 +3258,8 @@
     say: (id, line) => { const el = document.querySelector('[data-rid="' + id + '"]'); if (el && line) bubble(el, line, 5000); return !!el; },
   });
   if (window.Quests) window.Quests.use({
-    // the hand-written chain that exists today, as the state the quest layer can read and replace
-    state: () => Object.assign({}, QS),
+    // the hand-written chain that exists today. `state` is the quest layer's own slot and it registers
+    // its own; the city only offers the stage, which is a different thing and nobody else claims it
     stage: () => { const st = sqStage(); return st ? st.id : null; },
   });
   if (window.Quests && window.Quests.city) window.Quests.city({
