@@ -289,7 +289,9 @@
     'عبده': 'في حاجة يا باشا؟ أنا فاضي.',
     'سمير': 'ماشي مع المدام، مش فاضي دلوقتي.',
     'هانم': 'إحنا مستعجلين شوية، سلام.',
-    'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.'
+    'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.',
+    'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
+    'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
   // every press of «اتكلم» is a new sentence: the model is asked for one, told what it said last time so it
   // does not repeat itself, and the person's own scripted line covers the moment before the answer arrives
@@ -2081,6 +2083,11 @@
     { name: 'سمير', job: 'ماشي مع مراته', speed: 38 },
     { name: 'هانم', job: 'مرات سمير', speed: 38, follow: 'سمير' },
     { name: 'فؤاد', job: 'واقف قدام السوق', speed: 30, stand: { x: 360, y: 1620 } },
+    // the pitch was a field with nobody on it: a park that talks about football needs someone standing on
+    // the grass. The coach holds the centre circle, the kid walks the touchline with a ball, and both are
+    // kept off the street's path grid on purpose - that grid is the pavement, and it does not reach here
+    { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
+    { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
   // two people standing on the exact same tile read as one person with two nameplates, and one press
   // makes both of them talk at once: a spot is only free when nobody else is already standing on it
@@ -2117,10 +2124,10 @@
     // rows before hue: two people sharing a sprite row still read as one person however far the hue moves,
     // so the eight walkers take the six rows in an order that never gives the same row to neighbours,
     // then hue, light and saturation separate the pairs that do meet
-    const ROWS = [1, 3, 5, 0, 2, 4, 5, 1];
-    const HUES = [-28, 26, -16, 34, -22, 18, -32, 30];
-    const SATS = [0.82, 1.24, 0.94, 1.34, 0.78, 1.16, 1.02, 1.28];
-    const BRIS = [0.94, 1.06, 1.0, 1.1, 0.9, 1.02, 0.96, 1.08];
+    const ROWS = [1, 3, 5, 0, 2, 4, 5, 1, 2, 4];
+    const HUES = [-28, 26, -16, 34, -22, 18, -32, 30, -12, 40];
+    const SATS = [0.82, 1.24, 0.94, 1.34, 0.78, 1.16, 1.02, 1.28, 0.88, 1.2];
+    const BRIS = [0.94, 1.06, 1.0, 1.1, 0.9, 1.02, 0.96, 1.08, 1.04, 0.92];
     PED_CAST.forEach((c, i) => {
       const el = actorEl({ id: 'ped-' + c.name, name: c.name, job: c.job }, false);
       el.classList.add('rped');
@@ -2130,8 +2137,8 @@
       const h = HUES[i % HUES.length];
       const sa = SATS[i % SATS.length], br = BRIS[i % BRIS.length];
       if (wfig) wfig.style.filter = 'hue-rotate(' + h + 'deg) saturate(' + sa.toFixed(2) + ') brightness(' + br.toFixed(2) + ')';
-      const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
-      let spot = c.stand || null;
+      const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, pitch: !!c.pitch, loop: c.loop || null, li: 0, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
+      let spot = c.stand || (c.loop ? c.loop[0] : null);
       for (let k = 0; !spot && k < 12; k++) { const s0 = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)]; if (spotFree(p, s0)) spot = s0; }
       spot = spot || PED_SPOTS[0];
       p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
@@ -2294,6 +2301,22 @@
       // The turning and the noticing are the NPC layer's now; the walker holds still while it says so.
       const st = (window.NPC && p.npc) ? NPC.state(p.npc) : null;
       if (st && st.notice) { p.pause = Math.max(p.pause, 0.45); continue; }
+      // the pitch is not on the pavement grid, so its two bodies walk themselves: the coach stands where
+      // he stands, the kid goes round the corners slowly and never wanders off the grass
+      if (p.pitch) {
+        if (p.stand) { place(p.el, p.x, p.y); continue; }
+        if (!p.loop || !p.loop.length) continue;
+        const g2 = p.loop[p.li % p.loop.length];
+        const ddx = g2.x - p.x, ddy = g2.y - p.y, dd = Math.hypot(ddx, ddy);
+        if (dd < 12) { p.li = (p.li + 1) % p.loop.length; continue; }
+        const stp = Math.min(p.speed * dt, dd);
+        p.x += (ddx / dd) * stp; p.y += (ddy / dd) * stp;
+        const dir2 = Math.abs(ddx) > Math.abs(ddy) ? (ddx < 0 ? 'left' : 'right') : (ddy < 0 ? 'up' : 'down');
+        const spr2 = p.el.querySelector('.spr');
+        if (spr2) spr2.style.backgroundPosition = sprPos(p.si, dir2, [0, 1, 0, 2][Math.floor(nowP / 150) % 4]);
+        place(p.el, p.x, p.y);
+        continue;
+      }
       if (p.pause > 0) { p.pause -= dt; if (p.pause <= 0) pedLeg(p); continue; }
       const tgt = p.path[0];
       if (!tgt) {
