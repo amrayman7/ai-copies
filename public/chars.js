@@ -232,8 +232,19 @@
     run3: { l: [0, 3], r: [0, 1], aL: 0, aR: 0, bob: -2, lean: 1 },
     sit0: { l: [0, 0], r: [0, 0], aL: 0, aR: 0, bob: 0, sit: 1 },
     sit1: { l: [0, 0], r: [0, 0], aL: 0, aR: 0, bob: -1, sit: 1 },
+    // in the sea: a crawl. One arm reaches forward while the other pulls back past the hip, the legs
+    // flutter behind him and the whole body rides the swell instead of stepping through it. Treading
+    // water is the same body with the arms out and no forward lean, so a man standing still in the sea
+    // is not a man walking on the spot with his legs in the water.
+    swim0: { l: [2, 0], r: [-2, 1], aL: 4, aR: -4, bob: -1, lean: 2 },
+    swim1: { l: [0, 1], r: [0, 1], aL: 1, aR: -1, bob: -2, lean: 2 },
+    swim2: { l: [-2, 1], r: [2, 0], aL: -4, aR: 4, bob: -1, lean: 2 },
+    swim3: { l: [0, 1], r: [0, 1], aL: -1, aR: 1, bob: -2, lean: 2 },
+    tread0: { l: [1, 1], r: [-1, 1], aL: 3, aR: -3, bob: 0, lean: 0 },
+    tread1: { l: [-1, 1], r: [1, 1], aL: 2, aR: -2, bob: -1, lean: 0 },
   };
-  const STEPS = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'run0', 'run1', 'run2', 'run3', 'sit0', 'sit1'];
+  const STEPS = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'run0', 'run1', 'run2', 'run3', 'sit0', 'sit1',
+    'swim0', 'swim1', 'swim2', 'swim3', 'tread0', 'tread1'];
   const DIRS = ['down', 'up', 'left', 'right'];
 
   // the palette a look draws with: each part has a base colour and a shadow, and nothing else
@@ -693,6 +704,16 @@
       if (st.sit || st.el.classList.contains('sit')) {
         const s2 = (Math.floor(now / 1600) % 2) ? 'sit1' : 'sit0';
         if (s2 !== st.step) { st.step = s2; st.dirty = true; }
+      } else if (window.ART_WATER && st.x !== null && window.ART_WATER(st.x, st.y)) {
+        // wet beats walking: pixel.js owns the coastline and this asks it, so there is one waterline
+        if (st.speed > 25) {
+          st.ph = (st.ph + moved / 52) % 4;
+          const step = 'swim' + Math.floor(st.ph);
+          if (step !== st.step) { st.step = step; st.dirty = true; }
+        } else {
+          const s2 = (Math.floor(now / 900) % 2) ? 'tread1' : 'tread0';
+          if (s2 !== st.step) { st.step = s2; st.dirty = true; }
+        }
       } else if (st.speed > 40) {
         const running = st.speed > 300;
         const rate = running ? 30 : 46;                 // world px per frame step

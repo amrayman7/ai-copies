@@ -37,7 +37,10 @@ const RING_OUTER = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 
 // The coastline, in one place: the sea stops on this line, the beach starts on it, the shallow water is
 // measured from it and the surf runs along it. Two copies of it would drift and the waterline would stop
 // agreeing with the sand.
-const SHORE = (y) => EXT.x + 2600 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
+// absolute, not measured off the world edge: the sea can grow west and the sand stays where it is.
+// The waterline is 240 west of where it was, so the beach is wider toward the water and no building
+// that already has a door on the coast is touched.
+const SHORE = (y) => -9235 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
 const PERIM = { n: EXT.y + 412, s: EXT.y + EXT.h - 412, e: EXT.x + EXT.w - 312 };
 const EDGE = 96;
 const FENCE = { x0: EXT.x + EDGE, y0: EXT.y + EDGE, x1: EXT.x + EXT.w - EDGE, y1: EXT.y + EXT.h - EDGE };
@@ -67,6 +70,18 @@ const C = {
 const SEATS = [];               // every chair the scene draws becomes a seat the room can offer
 const DRAWN = [];               // every other piece of furniture, registered where it is drawn
 const LIVE = [];                // things that should keep moving: screens, water, washing drums
+// Real boats on the sea, not painted ones: they ride the swell, swing on their lines and one runs along
+// the coast. They are their own list because drawScene clears LIVE every time it paints (it paints twice,
+// once plain and once with the sheets loaded), so anything pushed from the ground pass would be wiped
+// before the first frame. makePlan pushes them in after the last paint instead.
+const BOATS = [
+  { x: -10080, y: -2600, w: 300, h: 120, ph: 0.0, swing: 12 },
+  { x: -10560, y: -700, w: 260, h: 104, ph: 1.7, swing: 9 },
+  { x: -9720, y: 1600, w: 330, h: 132, ph: 3.1, swing: 14 },
+  { x: -10310, y: 3600, w: 280, h: 112, ph: 4.4, swing: 10 },
+  { x: -11020, y: 5400, w: 340, h: 136, ph: 5.2, swing: 6, run: 700 },
+];
+const boatLive = () => BOATS.map((b) => ({ k: 'boat', x: b.x, y: b.y, bx: b.x, by: b.y, w: b.w, h: b.h, ph: b.ph, swing: b.swing, run: b.run || 0 }));
 const reg = (k, x, y, w, h) => { DRAWN.push({ k: k, x: x, y: y, w: w, h: h }); };
 let _img = null;
 const loadSheet = () => new Promise((res) => { if (_img) return res(_img); const i = new Image(); i.onload = () => { _img = i; res(i); }; i.onerror = () => res(null); i.src = '/assets/kenney/urban-tilemap-packed.png'; });
@@ -2850,7 +2865,7 @@ function groundScene(cv, rect, kind) {
     for (let y = Y0; y < Y1; y += 40) {
       const edge = shoreAt(y);
       R(X0, y, edge - X0, 40, '#2f6f96');
-      R(edge - 620, y, 620, 40, '#3f83a8');
+      R(edge - 1500, y, 1500, 40, '#3f83a8');
       // a beach wide enough to walk about on. Sand is not one tone: it is dark and wet where the water
       // has just left it, dry and pale up the beach, and the change runs across the whole width instead
       // of sitting in a stripe at the edge. Each band drifts a little with the shore, so no boundary
@@ -2879,11 +2894,13 @@ function groundScene(cv, rect, kind) {
     speck(X0 + 700, Y0, 1900, rect.h, 9000, 'rgba(150,126,92,.06)');
     // water is solid: the sea is the edge of the map and the player walks to the quay, not onto the water
     window.ART_WATER = (x, y) => y >= Y0 && y <= Y1 && x < shoreAt(y);
-    // how deep: 0 at the waterline, 1 about 620 out. The shallows are the first 150 (ankle), waist is
-    // about 380, and past 620 the sea is deep enough to swim rather than wade.
+    // how deep: 0 at the waterline, 1 about 1500 out. The shallows are the first 360 (ankle), waist is
+    // about 920, and past 1500 the sea is deep enough to swim rather than wade. The scale stretched
+    // from 620 when the sea grew: the wall that stops him 0.9 out is now 1350 from the waterline
+    // instead of 558, so the open water is somewhere he can actually swim to.
     window.ART_WATER_DEPTH = (x, y) => {
       if (y < Y0 || y > Y1 || x >= shoreAt(y)) return 0;
-      return Math.min(1, (shoreAt(y) - x) / 620);
+      return Math.min(1, (shoreAt(y) - x) / 1500);
     };
     window.ART_WATER_RECTS = [];
     for (let i = 0; i < 260; i++) {                    // waves, in rows, so the water reads as water
@@ -3223,7 +3240,7 @@ function waterLayer() {
       const edge = SHORE(y), Y = (y - Y0) / PX;
       // the swell: the whole shallow band breathes in and out, so the waterline is never in one place
       const swell = Math.sin(t * 0.85 + y * 0.0038) * 52 + Math.sin(t * 0.47 + y * 0.0113) * 20;
-      const ankle = 150 + swell * 0.45, waist = 380 + swell;
+      const ankle = 360 + swell * 0.45, waist = 920 + swell;
       // the same tones the painted coast uses, or the strip's own edge shows as a seam in the water
       g.fillStyle = '#3f83a8'; g.fillRect(bx(edge - 620), Y, bw(620 - ankle), bh);
       g.fillStyle = '#5fa3c0'; g.fillRect(bx(edge - ankle), Y, bw(ankle - 18), bh);
@@ -3260,7 +3277,7 @@ function makePlan() {
   };
   const cv = mk(CORE);
   drawScene(cv, null, null);
-  Promise.all([loadSheet(), loadIndoors()]).then(([s, s2]) => drawScene(cv, s, s2));
+  Promise.all([loadSheet(), loadIndoors()]).then(([s, s2]) => { drawScene(cv, s, s2); LIVE.push.apply(LIVE, boatLive()); });
   const out = [cv];
   for (const k of ['coast', 'desert', 'forest', 'park']) {
     const rc = mk(REGIONS[k]);

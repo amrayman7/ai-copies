@@ -158,6 +158,18 @@
     sleep: () => ({ flat: true, armL: [0.6, -0.2], armR: [-0.9, 0.3], legL: [0.15, -0.1], legR: [-0.1, 0.1] }),
     hurt: (t) => ({ lean: -0.3, armL: [1.2, -0.6], armR: [-1.0, 0.5], legL: [0.3, -0.2], legR: [-0.25, 0.3] }),
     wave: (t) => ({ lean: 0.02, armR: [2.2, -0.5 + S(t * TAU) * 0.35], armL: [0.12, -0.1] }),
+    // in the water he swims. The rig is not told where the sea is: pixel.js owns the coastline, and the
+    // rig asks it every tick, so there is one copy of the waterline and not two. The stroke is a crawl -
+    // one arm reaching forward while the other pulls back, legs fluttering behind, the body bobbing on
+    // the swell - and standing still in water is a tread, not a walk cycle played on the spot.
+    swim: (t) => {
+      const s = S(t * TAU), s2 = S(t * TAU * 2);
+      return { drop: 0.5 + Math.abs(s) * 0.16, lean: 0.34, armL: [1.35 + s * 1.55, -0.15], armR: [1.35 - s * 1.55, 0.15], legL: [s2 * 0.38, 0.30], legR: [-s2 * 0.38, 0.30], headDx: s * 0.12 };
+    },
+    swimIdle: (t) => {
+      const s = S(t * TAU);
+      return { drop: 0.46 + Math.abs(s) * 0.1, lean: 0.08, armL: [0.95 + s * 0.32, -0.55], armR: [-0.95 - s * 0.32, 0.55], legL: [s * 0.34, 0.30], legR: [-s * 0.34, 0.30], headDx: s * 0.1 };
+    },
     // the two halves of sitting: the knees fold under and the body drops, then it pushes back up
     sitDown: (t) => { const k = Math.min(1, t * 1.6); return { drop: 3.6 * k, lean: 0.5 * (1 - k) - 0.04 * k, armL: [0.9 * k + 0.2, -0.9 * k], armR: [-0.9 * k - 0.2, 0.9 * k], legL: [1.45 * k, -1.5 * k], legR: [-1.45 * k, 1.5 * k] }; },
     getUp: (t) => { const k = 1 - Math.min(1, t * 1.6); return { drop: 3.6 * k, lean: 0.55 * (1 - k), armL: [0.9 * k + 0.2, -0.9 * k], armR: [-0.9 * k - 0.2, 0.9 * k], legL: [1.45 * k, -1.5 * k], legR: [-1.45 * k, 1.5 * k] }; },
@@ -256,7 +268,7 @@
   // ---- frame cache: a 16x22 canvas per distinct frame, drawn once ----
   const cache = new Map();
   function frame(pose, facing, palId, item, phase, blendFrom, blendT) {
-    const cyc = (POSES[pose] || POSES.idle).length > 0 && ['idle', 'walk', 'run', 'sitIdle', 'eat', 'drink', 'phone', 'type', 'cook', 'chop', 'kick', 'throw', 'gesture', 'stretch', 'hurt', 'wave'].indexOf(pose) >= 0;
+    const cyc = (POSES[pose] || POSES.idle).length > 0 && ['idle', 'walk', 'run', 'sitIdle', 'eat', 'drink', 'phone', 'type', 'cook', 'chop', 'kick', 'throw', 'gesture', 'stretch', 'hurt', 'wave', 'swim', 'swimIdle'].indexOf(pose) >= 0;
     const step = cyc ? Math.round(phase * 8) % 8 : 0;
     const bt = blendFrom ? Math.round(blendT * 5) : -1;
     const key = pose + '|' + facing + '|' + palId + '|' + (item || '') + '|' + step + '|' + bt;
@@ -387,6 +399,11 @@
         if (st.speed > 40) want = st.speed > 300 ? 'run' : 'walk';
         else want = st.sit ? 'sitIdle' : 'idle';
       } else want = st.pose;
+      // wet beats everything but a pose the city asked for on purpose: a man in the sea is swimming,
+      // whether he is moving or treading water
+      if (!timed && st.x !== null && window.ART_WATER && window.ART_WATER(st.x, st.y)) {
+        want = st.speed > 30 ? 'swim' : 'swimIdle';
+      }
       if (want !== st.pose && !(timed && want === st.pose)) {
         st.from = flatPose(st.pose, st.phase); st.blend = 0; st.pose = want; st.phase = 0;
       }
@@ -407,6 +424,7 @@
           }
         }
       }
+      else if (st.pose === 'swim' || st.pose === 'swimIdle') st.phase = (st.phase + moved / 90 + dt * 0.45) % 1;
       else st.phase = (st.phase + dt * 0.55) % 1;
       draw(st);
     }

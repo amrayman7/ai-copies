@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-99';
+  const BUILD = '2026-12-13-100';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -513,6 +513,35 @@
           const py = Y + ((i * 43 + Math.sin(t * 0.9 + i) * 9 + H) % H);
           g.fillStyle = 'rgba(255,255,255,' + (0.06 + 0.07 * Math.sin(t * 1.7 + i)).toFixed(3) + ')';
           g.fillRect(px, py, 7, 1);
+        }
+      } else if (it.k === 'boat') {
+        // a boat rides the swell instead of sitting on it: it rises and falls with the water under it,
+        // swings a little on its line, and the one under way runs along the coast and comes back. Its
+        // rect is written back each frame, because the culling above reads the rect it was given.
+        const bob = Math.sin(t * 0.9 + it.ph) * 6;
+        const swing = Math.sin(t * 0.31 + it.ph) * (it.swing || 0);
+        const run = it.run ? Math.sin(t * 0.055 + it.ph) * it.run : 0;
+        it.x = it.bx + swing + run; it.y = it.by + bob;
+        const bX = (it.x - ox) / PX, bY = (it.y - oy) / PX, bW = it.w / PX, bH = it.h / PX;
+        if (bX < cols && bY < rows && bX + bW > 0 && bY + bH > 0) {
+          g.fillStyle = 'rgba(16,40,58,.22)';
+          g.beginPath(); g.ellipse(bX + bW * 0.5, bY + bH * 0.74, bW * 0.5, bH * 0.2, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#8a6444';
+          g.beginPath();
+          g.moveTo(bX + bW * 0.04, bY + bH * 0.42); g.lineTo(bX + bW * 0.96, bY + bH * 0.42);
+          g.lineTo(bX + bW * 0.78, bY + bH * 0.86); g.lineTo(bX + bW * 0.22, bY + bH * 0.86);
+          g.closePath(); g.fill();
+          g.fillStyle = '#c9a06a'; g.fillRect(bX + bW * 0.06, bY + bH * 0.38, bW * 0.88, Math.max(1, bH * 0.10));
+          g.fillStyle = '#f2eee2'; g.fillRect(bX + bW * 0.38, bY + bH * 0.16, bW * 0.24, bH * 0.24);
+          g.fillStyle = '#6f8fa6'; g.fillRect(bX + bW * 0.41, bY + bH * 0.20, bW * 0.07, bH * 0.09);
+          g.fillStyle = '#8a6444'; g.fillRect(bX + bW * 0.29, bY - bH * 0.42, Math.max(1, bW * 0.02), bH * 0.6);
+          g.fillStyle = '#f6f2e6';
+          g.beginPath(); g.moveTo(bX + bW * 0.30, bY - bH * 0.40); g.lineTo(bX + bW * 0.30, bY + bH * 0.08); g.lineTo(bX + bW * 0.10, bY + bH * 0.06); g.closePath(); g.fill();
+          if (it.run) {
+            g.fillStyle = 'rgba(255,255,255,.42)';
+            g.fillRect(bX - bW * 0.55, bY + bH * 0.58, bW * 0.42, 1);
+            g.fillRect(bX - bW * 0.95, bY + bH * 0.66, bW * 0.34, 1);
+          }
         }
       } else if (it.k === 'light') {
         // the three lamps are a third of the head each, measured in the same units as X and Y. They used
