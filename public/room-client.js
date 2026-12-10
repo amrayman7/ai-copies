@@ -593,40 +593,39 @@
       name: 'سوق النور', start: 'hall',
       rooms: {
         hall: {
-          name: 'صالة السوق', w: 860, h: 560, floor: '#efe7d6', floor2: '#e3d8c2',
+          // 580x240 with its walls is exactly a phone frame at 1.34x: nothing is cropped in either direction
+          name: 'صالة السوق', w: 580, h: 240, floor: '#efe7d6', floor2: '#e3d8c2',
           doors: [{ side: 's', at: 0.5 }, { side: 'w', at: 0.7, to: 'store', label: 'المخزن' }],
           furn: [
-            { kind: 'rug', x: 250, y: 250, w: 300, h: 170 },
-            { kind: 'shelf', x: 90, y: 26, w: 150, h: 146, id: 'rm-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف البسكوت والشاي', items: ['بسكوتة', 'شاي', 'بسكوتة'] },
-            { kind: 'shelf', x: 262, y: 26, w: 150, h: 146, id: 'rm-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'ورقة', 'ملف'] },
-            { kind: 'shelf', x: 434, y: 26, w: 150, h: 146, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'جرايد ولبان', items: ['جرنال', 'لبان'] },
-            { kind: 'fridge', x: 630, y: 26, w: 110, h: 150, id: 'rm-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'counter', x: 700, y: 268, w: 130, h: 210, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
-            { kind: 'table', x: 330, y: 300, w: 130, h: 60 },
-            { kind: 'chair', x: 350, y: 372, w: 40, h: 40 },
-            { kind: 'chair', x: 410, y: 372, w: 40, h: 40 },
-            { kind: 'crate', x: 140, y: 430, w: 74, h: 62, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
-            { kind: 'crate', x: 226, y: 452, w: 74, h: 62, say: 'الصندوق ده لسه مقفول، هيتفك بكرة.' },
-            { kind: 'plant', x: 44, y: 236, w: 40, h: 46 },
-            { kind: 'plant', x: 800, y: 490, w: 40, h: 46 },
+            { kind: 'rug', x: 120, y: 90, w: 240, h: 110 },
+            { kind: 'shelf', x: 40, y: 26, w: 130, h: 118, id: 'rm-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف البسكوت والشاي', items: ['بسكوتة', 'شاي', 'بسكوتة'] },
+            { kind: 'shelf', x: 186, y: 26, w: 130, h: 118, id: 'rm-sh2', box: 'pantry', label: 'افتح الرف', label2: 'رف الأدوات', items: ['قلم', 'ورقة', 'ملف'] },
+            { kind: 'shelf', x: 332, y: 26, w: 130, h: 118, id: 'rm-sh3', box: 'pantry', label: 'افتح الرف', label2: 'جرايد ولبان', items: ['جرنال', 'لبان'] },
+            { kind: 'fridge', x: 470, y: 26, w: 96, h: 118, id: 'rm-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'counter', x: 460, y: 148, w: 110, h: 82, id: 'rm-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['ورقة', 'قلم'] },
+            { kind: 'table', x: 200, y: 120, w: 120, h: 54 },
+            { kind: 'chair', x: 212, y: 180, w: 36, h: 36 },
+            { kind: 'chair', x: 258, y: 180, w: 36, h: 36 },
+            { kind: 'crate', x: 60, y: 172, w: 66, h: 56, say: 'صناديق لسه واصلة النهاردة، فيها بضاعة جديدة.' },
+            { kind: 'plant', x: 10, y: 150, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم صابر', job: 'صاحب السوق', x: 764, y: 232, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
-            { name: 'أم خليل', job: 'زبونة', x: 246, y: 300, say: 'محتاجة بسكوتة للعيال، ومش عارفة الرف فين.' },
+            { name: 'عم صابر', job: 'صاحب السوق', x: 500, y: 128, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+            { name: 'أم خليل', job: 'زبونة', x: 200, y: 158, say: 'محتاجة بسكوتة للعيال، ومش عارفة الرف فين.' },
           ],
         },
         store: {
-          name: 'مخزن السوق', w: 560, h: 420, floor: '#e7ddc9', floor2: '#dbceb4',
+          name: 'مخزن السوق', w: 540, h: 220, floor: '#e7ddc9', floor2: '#dbceb4',
           doors: [{ side: 'e', at: 0.7, to: 'hall', label: 'الصالة' }],
           furn: [
-            { kind: 'crate', x: 90, y: 90, w: 80, h: 66, say: 'الكرتونة دي فيها معلبات.' },
-            { kind: 'crate', x: 186, y: 90, w: 80, h: 66, say: 'دي بضاعة الشهر الجاي.' },
-            { kind: 'crate', x: 90, y: 178, w: 80, h: 66, say: 'مفيش حاجة هنا، فاضية.' },
-            { kind: 'shelf', x: 300, y: 60, w: 150, h: 146, id: 'rm-st1', box: 'pantry', label: 'افتح الرف', label2: 'رف المخزن', items: ['ملف', 'ختم', 'ورقة'] },
-            { kind: 'plant', x: 40, y: 330, w: 40, h: 46 },
+            { kind: 'crate', x: 50, y: 60, w: 66, h: 56, say: 'الكرتونة دي فيها معلبات.' },
+            { kind: 'crate', x: 126, y: 60, w: 66, h: 56, say: 'دي بضاعة الشهر الجاي.' },
+            { kind: 'crate', x: 50, y: 132, w: 66, h: 56, say: 'مفيش حاجة هنا، فاضية.' },
+            { kind: 'shelf', x: 290, y: 40, w: 130, h: 116, id: 'rm-st1', box: 'pantry', label: 'افتح الرف', label2: 'رف المخزن', items: ['ملف', 'ختم', 'ورقة'] },
+            { kind: 'plant', x: 466, y: 150, w: 34, h: 40 },
           ],
           people: [
-            { name: 'وليد', job: 'عامل المخزن', x: 300, y: 280, say: 'الكراتين اللي وصلت النهاردة لسه بتتفك، خد منها براحتك.' },
+            { name: 'وليد', job: 'عامل المخزن', x: 250, y: 162, say: 'الكراتين اللي وصلت النهاردة لسه بتتفك، خد منها براحتك.' },
           ],
         },
       },
@@ -635,21 +634,21 @@
       name: 'مطار النور', start: 'hall',
       rooms: {
         hall: {
-          name: 'صالة المطار', w: 720, h: 460, floor: '#e6e6e0', floor2: '#d8d8d0',
+          name: 'صالة المطار', w: 580, h: 240, floor: '#e6e6e0', floor2: '#d8d8d0',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 90, y: 40, w: 220, h: 110, id: 'ap-c1', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الحجز', items: ['تذكرة', 'ورقة'] },
-            { kind: 'counter', x: 380, y: 40, w: 220, h: 110, id: 'ap-c2', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الشنط', items: ['ورقة', 'استيكر'] },
-            { kind: 'chair', x: 150, y: 250, w: 40, h: 40 },
-            { kind: 'chair', x: 250, y: 250, w: 40, h: 40 },
-            { kind: 'chair', x: 350, y: 250, w: 40, h: 40 },
-            { kind: 'chair', x: 450, y: 250, w: 40, h: 40 },
-            { kind: 'crate', x: 600, y: 330, w: 74, h: 62, say: 'شنطة سودة، محدش جه ياخدها.' },
-            { kind: 'plant', x: 40, y: 330, w: 40, h: 46 },
+            { kind: 'counter', x: 40, y: 30, w: 200, h: 100, id: 'ap-c1', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الحجز', items: ['تذكرة', 'ورقة'] },
+            { kind: 'counter', x: 280, y: 30, w: 200, h: 100, id: 'ap-c2', box: 'desk', label: 'افتح الكاشير', label2: 'كاونتر الشنط', items: ['ورقة', 'استيكر'] },
+            { kind: 'chair', x: 60, y: 158, w: 36, h: 36 },
+            { kind: 'chair', x: 140, y: 158, w: 36, h: 36 },
+            { kind: 'chair', x: 220, y: 158, w: 36, h: 36 },
+            { kind: 'chair', x: 300, y: 158, w: 36, h: 36 },
+            { kind: 'crate', x: 480, y: 158, w: 66, h: 56, say: 'شنطة سودة، محدش جه ياخدها.' },
+            { kind: 'plant', x: 10, y: 158, w: 34, h: 40 },
           ],
           people: [
-            { name: 'أستاذ كمال', job: 'موظف حجز', x: 200, y: 190, say: 'التذكرة لو سمحت، والرحلة بتتأخر نص ساعة.' },
-            { name: 'هدى', job: 'مسافرة', x: 420, y: 300, say: 'أنا مستنية الرحلة من الصبح، في حد عنده خبر؟' },
+            { name: 'أستاذ كمال', job: 'موظف حجز', x: 140, y: 148, say: 'التذكرة لو سمحت، والرحلة بتتأخر نص ساعة.' },
+            { name: 'هدى', job: 'مسافرة', x: 400, y: 172, say: 'أنا مستنية الرحلة من الصبح، في حد عنده خبر؟' },
           ],
         },
       },
@@ -683,18 +682,18 @@
       name: 'مخبز الحاج رجب', start: 'shop',
       rooms: {
         shop: {
-          name: 'المخبز من جوه', w: 340, h: 250, floor: '#f0e2c6', floor2: '#e3d1ae',
+          name: 'المخبز من جوه', w: 540, h: 220, floor: '#f0e2c6', floor2: '#e3d1ae',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 22, y: 24, w: 150, h: 78, id: 'bk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 196, y: 18, w: 122, h: 96, id: 'bk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف العيش والكحك', items: ['عيش', 'كحك', 'عيش'] },
-            { kind: 'crate', x: 246, y: 148, w: 60, h: 54, say: 'شكارة الدقيق اللي وصلت الصبح، لسه مقفولة.' },
-            { kind: 'chair', x: 128, y: 166, w: 36, h: 36 },
-            { kind: 'plant', x: 12, y: 150, w: 34, h: 40 },
+            { kind: 'counter', x: 30, y: 30, w: 190, h: 104, id: 'bk-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 240, y: 26, w: 150, h: 114, id: 'bk-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف العيش والكحك', items: ['عيش', 'كحك', 'عيش'] },
+            { kind: 'crate', x: 410, y: 148, w: 62, h: 54, say: 'شكارة الدقيق اللي وصلت الصبح، لسه مقفولة.' },
+            { kind: 'chair', x: 110, y: 156, w: 36, h: 36 },
+            { kind: 'plant', x: 12, y: 156, w: 34, h: 40 },
           ],
           people: [
-            { name: 'الحاج رجب', job: 'صاحب المخبز', x: 96, y: 120, say: 'العيش لسه طالع من الفرن، سخن وساقع.' },
-            { name: 'أم سيد', job: 'زبونة', x: 250, y: 128, say: 'عايزة خمسة عيش وكحك للعيال، لو سمحت.' },
+            { name: 'الحاج رجب', job: 'صاحب المخبز', x: 140, y: 146, say: 'العيش لسه طالع من الفرن، سخن وساقع.' },
+            { name: 'أم سيد', job: 'زبونة', x: 470, y: 110, say: 'عايزة خمسة عيش وكحك للعيال، لو سمحت.' },
           ],
         },
       },
@@ -703,18 +702,18 @@
       name: 'صيدلية النور', start: 'shop',
       rooms: {
         shop: {
-          name: 'الصيدلية من جوه', w: 320, h: 240, floor: '#e8ece6', floor2: '#d8ded6',
+          name: 'الصيدلية من جوه', w: 540, h: 220, floor: '#e8ece6', floor2: '#d8ded6',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 20, y: 22, w: 146, h: 74, id: 'ph-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
-            { kind: 'shelf', x: 186, y: 16, w: 118, h: 92, id: 'ph-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الدوا', items: ['دوا', 'دوا', 'شاي'] },
-            { kind: 'fridge', x: 196, y: 118, w: 62, h: 84, id: 'ph-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة الدوا', items: ['دوا', 'مياه'] },
-            { kind: 'chair', x: 118, y: 150, w: 34, h: 34 },
-            { kind: 'plant', x: 12, y: 146, w: 34, h: 40 },
+            { kind: 'counter', x: 30, y: 28, w: 190, h: 100, id: 'ph-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'ورقة'] },
+            { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'ph-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف الدوا', items: ['دوا', 'دوا', 'شاي'] },
+            { kind: 'fridge', x: 410, y: 30, w: 66, h: 100, id: 'ph-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة الدوا', items: ['دوا', 'مياه'] },
+            { kind: 'chair', x: 110, y: 154, w: 36, h: 36 },
+            { kind: 'plant', x: 12, y: 154, w: 34, h: 40 },
           ],
           people: [
-            { name: 'د. ماجدة', job: 'صيدلانية', x: 88, y: 116, say: 'الدوا ده بعد الأكل، مرتين في اليوم.' },
-            { name: 'عم فتحي', job: 'زبون', x: 60, y: 204, say: 'عندك حاجة للبرد؟ بقالي يومين مش قادر.' },
+            { name: 'د. ماجدة', job: 'صيدلانية', x: 140, y: 144, say: 'الدوا ده بعد الأكل، مرتين في اليوم.' },
+            { name: 'عم فتحي', job: 'زبون', x: 460, y: 166, say: 'عندك حاجة للبرد؟ بقالي يومين مش قادر.' },
           ],
         },
       },
@@ -723,20 +722,20 @@
       name: 'قهوة النور', start: 'shop',
       rooms: {
         shop: {
-          name: 'القهوة من جوه', w: 360, h: 260, floor: '#e9dcc2', floor2: '#dccbaa',
+          name: 'القهوة من جوه', w: 540, h: 220, floor: '#e9dcc2', floor2: '#dccbaa',
           doors: [{ side: 's', at: 0.5 }],
           furn: [
-            { kind: 'counter', x: 24, y: 24, w: 160, h: 78, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
-            { kind: 'shelf', x: 200, y: 18, w: 130, h: 92, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
-            { kind: 'table', x: 56, y: 156, w: 116, h: 54 },
-            { kind: 'chair', x: 62, y: 214, w: 36, h: 36 },
-            { kind: 'chair', x: 136, y: 214, w: 36, h: 36 },
-            { kind: 'fridge', x: 246, y: 150, w: 62, h: 84, id: 'cf-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
-            { kind: 'plant', x: 12, y: 208, w: 34, h: 40 },
+            { kind: 'counter', x: 30, y: 28, w: 190, h: 102, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
+            { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
+            { kind: 'table', x: 50, y: 150, w: 110, h: 50 },
+            { kind: 'chair', x: 60, y: 194, w: 36, h: 36 },
+            { kind: 'chair', x: 126, y: 194, w: 36, h: 36 },
+            { kind: 'fridge', x: 410, y: 118, w: 66, h: 92, id: 'cf-fr', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المشروبات', items: ['مياه', 'عصير'] },
+            { kind: 'plant', x: 474, y: 154, w: 34, h: 40 },
           ],
           people: [
-            { name: 'يوسف', job: 'صاحب القهوة', x: 100, y: 118, say: 'قهوة تركي ولا قهوة سادة؟ الاتنين على حساب البيت أول مرة.' },
-            { name: 'كريم', job: 'قاعد', x: 250, y: 122, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
+            { name: 'يوسف', job: 'صاحب القهوة', x: 140, y: 146, say: 'قهوة تركي ولا قهوة سادة؟ الاتنين على حساب البيت أول مرة.' },
+            { name: 'كريم', job: 'قاعد', x: 460, y: 84, say: 'أنا هنا كل يوم بعد الشغل، أهو القعدة الحلوة.' },
           ],
         },
       },
@@ -783,7 +782,7 @@
     const sign = document.createElement('span');
     sign.className = 'rlabel rsign';
     sign.textContent = r.name;
-    sign.style.cssText = 'left:' + (r.w / 2 - 60) + 'px;top:2px;z-index:4000';
+    sign.style.cssText = 'left:10px;top:-24px;z-index:4000';
     return { id: bid + ':' + rid, bid: bid, rid: rid, kind: 'room', systems: [], canvas: built.canvas, walls: walls, targets: () => targets, npcs: npcs, els: els2, sign: sign, entry: entry, w: r.w, h: r.h };
   }
 
