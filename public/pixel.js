@@ -78,6 +78,60 @@ function drawScene(cv, sheet, sheet2) {
   R(-72, -72, 2244, 1260 + SY, C.walk); fillPat(-72, -72, 2244, 1260 + SY, C.walk, C.walkD, 8, 'grid');
   R(-72, -72, 2244, 6, C.walkD); R(-72, 1182 + SY, 2244, 6, C.walkD);
   R(EXT.x, 1188 + SY, EXT.w, 6, '#9aa0a6'); R(EXT.x, 1194 + SY, EXT.w, 216, C.road); R(EXT.x, 1404 + SY, EXT.w, 6, '#9aa0a6');
+  // ---------- the street he spawns on ----------
+  // A kerb is what turns a pavement and a road into a street: a lit top face, a front face in shade and
+  // the shadow the pavement drops on the asphalt, with joints between the stones. Two flat grey strips
+  // read as a painted line.
+  const kerb = (x, y, w, drops) => {
+    R(x, y, w, 3, '#c2bcae');
+    R(x, y + 3, w, 6, '#8b8676');
+    R(x, y + (drops ? 9 : -5), w, 5, 'rgba(38,30,20,.20)');
+    for (let i = 0; i < w; i += 30) R(x + i, y, 1, 9, 'rgba(56,46,32,.20)');
+  };
+  // paving stones: seams every six of them, a chipped corner here and there, and wear where feet go
+  const paveWear = (x, y, w, h, seed0) => {
+    let s = seed0;
+    const r2 = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296;
+    for (let i = 0; i < 26; i++) {                                  // chips and grit
+      const px2 = x + Math.floor(r2() * w), py2 = y + Math.floor(r2() * h);
+      R(px2, py2, 2, 1, r2() > 0.5 ? 'rgba(120,104,78,.20)' : 'rgba(255,252,244,.22)');
+    }
+    for (let i = 0; i < 4; i++) {                                   // stains that have been there a while
+      const px2 = x + Math.floor(r2() * (w - 40)), py2 = y + Math.floor(r2() * (h - 20));
+      R(px2, py2, 34 + Math.floor(r2() * 40), 12 + Math.floor(r2() * 10), 'rgba(120,104,78,.055)');
+    }
+    // paving laid in running bond: a joint line every 24 world px and the vertical joints offset by half
+    // a stone on alternate rows, so the ground reads as stones laid by hand instead of a grid of squares
+    for (let yy = y; yy < y + h; yy += 24) {
+      R(x, yy, w, 1, 'rgba(120,104,78,.13)');
+      const off = (Math.round((yy - y) / 24) % 2) * 34;
+      for (let xx = x + off; xx < x + w; xx += 68) R(xx, yy, 1, 24, 'rgba(120,104,78,.13)');
+    }
+    for (let i = 0; i < 2; i++) {                                   // a crack, one stone wide
+      const px2 = x + Math.floor(r2() * w), py2 = y + Math.floor(r2() * h);
+      for (let k = 0; k < 26; k++) R(px2 + k * 3, py2 + Math.round(Math.sin(k / 2) * 2), 3, 1, 'rgba(96,82,60,.22)');
+    }
+  };
+  kerb(EXT.x, 1188 + SY, EXT.w, true);
+  kerb(EXT.x, 1404 + SY, EXT.w, false);
+  paveWear(-72, 1110, 2244, 76, 11);
+  paveWear(EXT.x, 1410 + SY, EXT.w, 60, 29);
+  // the asphalt itself: grain, the two worn bands the wheels make, a patch repair and a drain
+  let gs = 3; const g2 = () => (gs = (gs * 1103515245 + 12345) >>> 0) / 4294967296;
+  for (let i = 0; i < 1400; i++) {
+    const gx = EXT.x + Math.floor(g2() * EXT.w), gy = 1194 + SY + Math.floor(g2() * 210);
+    R(gx, gy, 2, 1, g2() > 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.07)');
+  }
+  R(EXT.x, 1246 + SY, EXT.w, 22, 'rgba(30,26,22,.10)');            // wheel bands, darker than the rest
+  R(EXT.x, 1352 + SY, EXT.w, 22, 'rgba(30,26,22,.10)');
+  R(980, 1300 + SY, 96, 40, 'rgba(40,36,32,.14)'); R(980, 1300 + SY, 96, 2, 'rgba(255,255,255,.07)');  // a patch
+  R(1460, 1218 + SY, 44, 24, 'rgba(20,18,16,.35)');                // a drain
+  for (let i = 0; i < 4; i++) R(1464, 1222 + i * 5 + SY, 36, 2, 'rgba(160,168,172,.55)');
+  R(560, 1382 + SY, 30, 16, 'rgba(24,20,18,.22)');                 // an oil stain by the kerb
+  // shadows fall one way, south-east, so the light has a direction it keeps everywhere
+  R(-72, 1106, 2244, 4, 'rgba(60,44,26,.10)');
+  for (const [sx2, sy2, sw2] of [[-280, 300, 240], [1660, 1214, 220], [-64, 60, 2244]]) R(sx2 + 20, sy2 + sw2 ? sy2 + 14 : sy2, sw2, 10, 'rgba(50,38,22,.08)');
+
   for (let x = EXT.x + 10; x < EXT.x + EXT.w; x += 150) R(x, 1300 + SY, 84, 6, C.line);
   for (let i = 0; i < 8; i++) R(560 + i * 24, 1200 + SY, 12, 198, 'rgba(240,235,215,.85)');
   R(EXT.x, 1410 + SY, EXT.w, 66, C.walk); fillPat(EXT.x, 1410 + SY, EXT.w, 66, C.walk, C.walkD, 8, 'grid');
