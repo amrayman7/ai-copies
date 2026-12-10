@@ -1,0 +1,10 @@
+/* vehicles.css — the vehicle layer's own styling. Nothing here draws a car: vehicles.js paints every
+   vehicle on a canvas at the art's own pixel grid, and this file only sizes the box it sits in and
+   lifts it off the road with the shadow the rest of the art casts. */
+.rvh { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.rvh > canvas.rvcv {
+  display: block; image-rendering: pixelated; background: none;
+  filter: drop-shadow(0 5px 4px rgba(38,28,18,.34));
+}
+/* the metro is up on the viaduct: a wider, softer shadow under the deck, not under a car */
+.rvh.rvtrain > canvas.rvcv { filter: drop-shadow(0 8px 6px rgba(30,24,16,.42)); }

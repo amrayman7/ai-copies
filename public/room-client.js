@@ -71,6 +71,8 @@
       const dx = x - n.x, dy = y - n.y, rr = R + n.r;
       if (dx * dx + dy * dy < rr * rr) return true;
     }
+    // a car is solid: you walk up to it and round it, not through it
+    if (window.Vehicles && window.Vehicles.hit(x, y, R)) return true;
     for (const w of sceneWalls()) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R) return true;
@@ -379,20 +381,6 @@
 
   const UI = {};
   const POSE = { sit: null, prop: null, propUntil: 0, cupboard: false };
-  // one car you can actually drive, parked on the road outside the office
-  // cars you can drive, parked where they belong: one outside the office, one up at the university
-  const CARS = [{ x: 930, y: 1364, el: null }, { x: 2640, y: 300, el: null }];
-  let carI = -1;
-  let stuckSince = 0;
-  function carEl(i) {
-    if (CARS[i].el) return CARS[i].el;
-    const d = document.createElement('div');
-    d.className = 'rcar';
-    d.innerHTML = '<i class="cb"></i><i class="cw f"></i><i class="cw r"></i><i class="ch"></i><i class="cl l"></i><i class="cl r"></i>';
-    (typeof actorLayer !== 'undefined' && actorLayer ? actorLayer : document.body).append(d);
-    CARS[i].el = d;
-    return d;
-  }
   const TR = { el: null, on: false, sched: null };
   function trainEl() {
     if (TR.el) return TR.el;
@@ -494,11 +482,6 @@
     const st = trainState(now);
     d.style.transform = 'translate3d(2462px,' + Math.round(st.y - 96) + 'px,0)';
     d.style.zIndex = '2';
-  }
-  function placeCar(i, x, y) {
-    const d = carEl(i);
-    d.style.transform = 'translate3d(' + Math.round(x - 48) + 'px,' + Math.round(y - 47) + 'px,0)';
-    d.style.zIndex = Math.max(1, Math.round(y));
   }
   let actBtn = null, nearest = null, cupboardEl = null;
   // a machine that is washing is a machine you cannot load twice: each one keeps its own finish time,
@@ -1295,7 +1278,7 @@
 
   // the animated city layer, the train and the cars belong to the street: they go quiet indoors
   function hideCityBits(hide) {
-    const bits = document.querySelectorAll('canvas.live, .rtrain, .rcar, .wlk[data-staff], .wlk.rped, .rlabel:not(.rsign), .rsign-city, .desk');
+    const bits = document.querySelectorAll('canvas.live, .rtrain, .rvh, .wlk[data-staff], .wlk.rped, .rlabel:not(.rsign), .rsign-city, .desk');
     for (const b of bits) b.style.visibility = hide ? 'hidden' : '';
   }
 
@@ -1772,6 +1755,7 @@
   const PEDS = [];
   const PG = { x0: -960, y0: 1060, cell: 32, cols: 0, rows: 0, ok: null };
   function pedFree(x, y) {
+    if (window.Vehicles && window.Vehicles.hit(x, y, 20)) return false;
     for (const w of wallsAll()) {
       const cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3]));
       const dx = x - cx, dy = y - cy;
@@ -2471,18 +2455,10 @@
         bubble(eA, 'نزلت في ' + f.name + '.', 3600);
         return;
       }
-      if (f.kind === 'car') {
-        carI = f.i; pos.x = CARS[carI].x; pos.y = CARS[carI].y; placeCar(carI, pos.x, pos.y);
-        const e0 = els.get('me'); if (e0) e0.style.opacity = '0';
-        return;
-      }
-      if (f.kind === 'carout') {
-        const c = CARS[carI];
-        c.x = pos.x; c.y = pos.y; placeCar(carI, c.x, c.y);
-        carI = -1;
-        const e1 = els.get('me'); if (e1) e1.style.opacity = '';
-        stepTo(pos.x + 46, pos.y + 34);
-        const e2 = els.get('me'); if (e2) place(e2, pos.x, pos.y);
+      // a car or the ambulance: near() said what the button offers, act() does it
+      if (f.kind === 'vehicle') {
+        const spot = (window.Vehicles ? Vehicles.act(f.id) : null);
+        if (spot) { pos.x = spot.x; pos.y = spot.y; const eV = els.get('me'); if (eV) { eV.style.opacity = ''; place(eV, pos.x, pos.y); } centerCam(pos.x, pos.y); }
         return;
       }
       if (f.kind === 'stand') { POSE.sit = null; applyPose(els.get('me'), 'stand'); rtPub('act', { id: me.id, kind: 'stand' }); return; }
@@ -2781,11 +2757,23 @@
     }
     tickPeds(dt);
     tickPlates(nowMs);
-    CARS.forEach((c, i) => { if (i !== carI) placeCar(i, c.x, c.y); });
-    if (carI >= 0) placeCar(carI, pos.x, pos.y);
+    // the vehicle layer drives the player while he is in a car, and hands back where he ended up
+    let inVehicle = false;
+    if (window.Vehicles) {
+      const vp = Vehicles.tick(dt, { x: pos.x, y: pos.y, jx: joy.x, jy: joy.y });
+      inVehicle = !!Vehicles.driving();
+      if (vp) {
+        pos.x = vp.x; pos.y = vp.y;
+        place(el, pos.x, pos.y);
+        if (nowMs - lastPost > 180) {
+          lastPost = nowMs;
+          fetch('/api/room/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, x: pos.x, y: pos.y }) }).catch(() => {});
+        }
+      }
+    }
     const mag = POSE.sit ? 0 : Math.hypot(joy.x, joy.y);
-    if (mag > 0.14) {
-      const sp = SPEED * (carI >= 0 ? 2.3 : 1) * Math.min(1, mag) * dt;
+    if (mag > 0.14 && !inVehicle) {
+      const sp = SPEED * Math.min(1, mag) * dt;
       // a thumb a little off-axis is still a press in one direction: never carry the player
       // sideways on an axis they did not ask for
       let jx = joy.x, jy = joy.y;
@@ -2893,13 +2881,13 @@
       } else if (tst.dwell && tst.station && Math.abs(pos.y - (tst.station.y + 60)) < 120 && pos.x > 2380 && pos.x < 2740) {
         best = { id: 'train', kind: 'board', label: 'اركب', sy: tst.station.y, name: tst.station.name };
       }
-      if (!sceneHas('cars')) { /* this scene owns no cars */ }
-      else if (carI >= 0) best = { id: 'car', kind: 'carout', label: 'انزل' };
-      else {
-        for (let i = 0; i < CARS.length; i++) {
-          const dc = Math.hypot(CARS[i].x - pos.x, CARS[i].y - pos.y);
-          if (dc < 130 && dc < bd) { bd = dc; best = { id: 'car', kind: 'car', label: 'اسوق', i }; }
-        }
+      // a car to drive, or the way out of the one he is already in
+      if (window.Vehicles) {
+        const vn = Vehicles.near(pos.x, pos.y);
+        // inside one, «انزل» is the only thing the button can mean. On foot a car he is standing at beats
+        // everything: a walker passing behind him was taking the button off the car he had walked up to,
+        // and a car you cannot get into because someone strolled past is a car you cannot get into
+        if (vn && (vn.action === 'out' || vn.d < 48 || vn.d < bd)) best = { id: vn.id, kind: 'vehicle', label: vn.label };
       }
       if (POSE.sit) best = { id: POSE.sit, kind: 'stand', label: 'قوم' };
       // the button names the machine he is standing at, and a machine mid-cycle says so. Three identical
@@ -3305,6 +3293,43 @@
     },
   });
   if (window.Actors && window.Actors.city) window.Actors.city({});
+  // ---- the vehicle layer -------------------------------------------------------------------------
+  // Cars and the ambulance belong to public/vehicles.js. It gets the stage, the walls, the people and the
+  // player's own element, and it gives back where the player ends up while he is sitting in one.
+  if (window.Vehicles) window.Vehicles.city({
+    // a function, not the div: app.js builds the layers on its own boot, which can land after this file
+    // runs, so the stage has to be asked for when a car is drawn and not once at hand-over
+    layer: () => (typeof actorLayer !== 'undefined' && actorLayer) ? actorLayer : (document.querySelector('.layer.actors') || document.body),
+    hits: (x, y) => hits(x, y),
+    inCity: () => inCity(),
+    bounds: () => B,
+    playerEl: () => els.get('me') || null,
+    bubble: (text, ms) => { const e = els.get('me'); if (e) bubble(e, text, ms); },
+    sfxAt: (name, x, y, o) => { if (window.Props && Props.sfxAt) Props.sfxAt(name, x, y, o); },
+    // a car that reaches a walker shoves him clear and he flinches. Nobody is driven through: the push
+    // keeps going until he is outside the car's own footprint, and he stands still a moment after it
+    nudge: (x, y, r, vx, vy) => {
+      const nowN = performance.now();
+      for (const p of PEDS) {
+        const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
+        if (d > r) continue;
+        const ux = dx / d, uy = dy / d;
+        for (let step = 0; step < 10; step++) {
+          const nx = p.x + ux * 6, ny = p.y + uy * 6;
+          if (!pedFree(nx, ny)) break;
+          p.x = nx; p.y = ny;
+          if (!window.Vehicles.hit(p.x, p.y, 18)) break;
+        }
+        p.pause = Math.max(p.pause, 1.2);
+        place(p.el, p.x, p.y);
+        if (window.NPC && !(p.bumpedAt && nowN - p.bumpedAt < 900)) {
+          p.bumpedAt = nowN;
+          NPC.react('ped-' + p.name, 'bump');
+        }
+      }
+    },
+  });
+
   const cityActorEl = actorEl;
   actorEl = (p, isMe) => {
     const el = (window.Actors && window.Actors.make) ? window.Actors.make(p, isMe) : cityActorEl(p, isMe);
