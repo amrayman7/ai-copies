@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-41';
+  const BUILD = '2026-12-13-42';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1529,6 +1529,21 @@
     initPeds();
     const nowP = performance.now();
     for (const p of PEDS) {
+      // someone you walk up to stops and faces you. A person who keeps walking out from under the talk
+      // prompt is a person you cannot talk to: هانم walked a pavement with a nameplate and never answered.
+      if (pos && p.name) {
+        const pd = Math.hypot(p.x - pos.x, p.y - pos.y);
+        if (pd < 96) {
+          p.pause = Math.max(p.pause, 0.45);
+          const sp0 = p.el.querySelector('.spr');
+          if (sp0 && pd > 2) {
+            const dx0 = pos.x - p.x, dy0 = pos.y - p.y;
+            const dir0 = Math.abs(dx0) > Math.abs(dy0) ? (dx0 < 0 ? 'left' : 'right') : (dy0 < 0 ? 'up' : 'down');
+            sp0.style.backgroundPosition = sprPos(p.si, dir0, 0);
+          }
+          continue;
+        }
+      }
       if (p.pause > 0) { p.pause -= dt; if (p.pause <= 0) pedLeg(p); continue; }
       const tgt = p.path[0];
       if (!tgt) {
@@ -2181,7 +2196,9 @@
         // unit you can open and three you cannot.
         const isBox = f.kind === 'drawer' || f.kind === 'cupboard';
         const d = Math.hypot(f.x - pos.x, f.y - pos.y) - (f.kind === 'leave' || f.kind === 'door' ? 40 : isBox ? 30 : 0);
-        const lim = (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? 70 : 95;
+        // talking starts further out than touching: at 0.78 an 80px reach meant walking into someone's
+        // chest before the button offered a conversation
+        const lim = f.kind === 'talk' ? 132 : ((f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? 70 : 95);
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
         bd = d; best = f;
@@ -2333,6 +2350,33 @@
       out.buildings.push(bb.name + ': ' + Object.keys(bb.rooms).map((k) => bb.rooms[k].name).join('، '));
     }
     if (b) out.where = b.name + ' - ' + (rm ? rm.name : '');
+    if (sc.kind === 'city') {
+      // Who is actually standing on this street, by name and job, the way the shelves are listed. Three
+      // characters in a row told a player the street was empty while five people were on it, and «there is
+      // nobody here» is the one line that makes a player put the phone down. A model that is given the
+      // people cannot say that: it is not a mood, it is a list of names.
+      const seen = new Set();
+      const near = [];
+      // on screen, not somewhere in the city: at 0.78 the glass is about 1080 by 500 world pixels, so
+      // anything further than half of that is a person the player cannot see and would be told is beside him
+      const onScreen = (x, y) => Math.abs(x - pos.x) < 560 && Math.abs(y - pos.y) < 330;
+      for (const p of PEDS) {
+        if (!p.name || seen.has(p.name)) continue;
+        if (!onScreen(p.x, p.y)) continue;
+        seen.add(p.name);
+        near.push(p.name + (p.job ? ' - ' + p.job : ''));
+      }
+      for (const el of document.querySelectorAll('.wlk.amb[data-staff]')) {
+        const nm = (el.querySelector('.nmx') || {}).textContent || '';
+        const tg = (el.querySelector('.tag') || {}).textContent || '';
+        if (!nm || seen.has(nm)) continue;
+        const q = readXY(el);
+        if (q && !onScreen(q.x, q.y)) continue;
+        seen.add(nm);
+        near.push(nm + (tg ? ' - ' + tg : ''));
+      }
+      out.here = near.length ? near : ['مفيش حد قريب منك دلوقتي'];
+    }
     if (rm) {
       // only what a player can actually open: a piece of furniture with no id and no box is a picture,
       // and a picture that the model names is a promise the world does not keep. The model started
