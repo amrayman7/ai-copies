@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-82';
+  const BUILD = '2026-12-13-83';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -524,10 +524,56 @@
   const BOXES = loadJSON('room-boxes', {});
   const boxOf = (id, kind) => {
     if (!BOXES[id]) BOXES[id] = (BOX_DEF[kind] || BOX_DEF.desk).slice();
+    if (!BOX_SRC[id]) BOX_SRC[id] = (BOX_DEF[kind] || BOX_DEF.desk).slice();
     return BOXES[id];
   };
-  const saveInv = () => { try { localStorage.setItem('room-inv', JSON.stringify(INV)); localStorage.setItem('room-boxes', JSON.stringify(BOXES)); } catch (e) {} };
+  // A cupboard that empties on the first visit and stays empty for ever is not a cupboard, it is a
+  // receipt: a player who took the دوا out of دولاب الأدوية an hour ago cannot do the errand that asks
+  // for دوا, and the same goes for every shelf, drawer and fridge in the city. So a box that runs out
+  // refills itself after RESTOCK_MS, counted from the moment the last thing left it. Ten minutes: long
+  // enough that emptying a shelf is not a free refill loop inside one visit, short enough that nothing
+  // the player did earlier in the session can block him later.
+  const RESTOCK_MS = 10 * 60 * 1000;
+  const BOX_SRC = {};                    // what a box holds when it is full
+  const BOX_AT = loadJSON('room-box-at', {});   // when it last ran out
+  // the clock starts on the save that empties it, whichever hand took the last thing: the object layer's
+  // panel, a shop's counter and the room's own panel all end here
+  const saveInv = () => {
+    const nowT = Date.now();
+    for (const id of Object.keys(BOXES)) {
+      const list = BOXES[id];
+      if (list && list.length) { if (BOX_AT[id]) delete BOX_AT[id]; }
+      else if (!BOX_AT[id]) BOX_AT[id] = nowT;
+    }
+    try {
+      localStorage.setItem('room-inv', JSON.stringify(INV));
+      localStorage.setItem('room-boxes', JSON.stringify(BOXES));
+      localStorage.setItem('room-box-at', JSON.stringify(BOX_AT));
+    } catch (e) {}
+  };
   const invCount = () => Object.keys(INV).reduce((n, k) => n + INV[k], 0);
+  // the clock is kept in the tab storage, so a second tab opened while this one ran does not hand the
+  // player a full shelf the first tab already emptied: the older of the two stamps wins
+  const syncBoxAt = () => {
+    try {
+      const s = JSON.parse(localStorage.getItem('room-box-at') || '{}');
+      if (s) for (const k of Object.keys(s)) if (!BOX_AT[k] || s[k] < BOX_AT[k]) BOX_AT[k] = s[k];
+    } catch (e) {}
+  };
+  function restock(id, def) {
+    if (def && def.items && def.items.length) BOX_SRC[id] = def.items.slice();
+    const list = BOXES[id];
+    if (!list || list.length) return;
+    syncBoxAt();
+    const at = BOX_AT[id];
+    if (!at) { BOX_AT[id] = Date.now(); return; }
+    if (Date.now() - at < RESTOCK_MS) return;
+    const src = BOX_SRC[id];
+    if (!src || !src.length) return;
+    BOXES[id] = src.slice();
+    delete BOX_AT[id];
+    saveInv();
+  }
 
   // ---------- money ----------
   // A city where every shelf is free is a museum. A shop's stock carries a price, the player carries a
@@ -594,6 +640,7 @@
   }
   function openContainer(f) {
     closeContainer();
+    restock(f.id, f);
     const items = boxOf(f.id, f.kind2 || 'desk');
     cntEl = document.createElement('div');
     cntEl.className = 'rcnt';
@@ -1494,6 +1541,12 @@
     for (const f of (r.furn || [])) {
       if (f.box) {
         if (!BOXES[f.id]) BOXES[f.id] = (f.items || ['قلم']).slice();
+        // what the box holds when it is full, kept for the refill: the room's own list, not a generic one
+        // the room's own list always wins: boxOf() fills a generic desk list the first time anything asks
+        // for the box, and a guarded assignment here left the refill restocking the medicine cabinet with
+        // ورقة وقلم from the reception desk instead of its own دوا and شاش
+        if (f.items && f.items.length) BOX_SRC[f.id] = f.items.slice();
+        else if (!BOX_SRC[f.id]) BOX_SRC[f.id] = ['قلم'];
         // the button carries the name of the thing, not its type: a shop's three shelves all said
         // «افتح الرف», so a player could not tell which shelf the button meant, and the shelf next door
         // was near enough to hold the button while the one in front of him was already open
@@ -1523,7 +1576,11 @@
       npcs.push({ el: el, x: p.x, y: p.y, r: 24 });
       // the person standing in this room is a body the NPC layer owns: he turns to face you, flinches when
       // you walk into him, and runs out of patience when you stand in front of his counter
-      if (window.NPC) NPC.spawn({ id: el.dataset.rid, name: p.name, job: p.job, el: el, x: p.x, y: p.y, r: 24, kind: 'person', scene: bid + '/' + rid, say: p.say });
+      // scriptFloor: the line he was given is what he says to a stranger, not a life sentence. Pressing
+      // «اتكلم» twice on د. كريم used to answer with the same sentence twice, because indoors the script
+      // was the whole answer for ever. The street bodies got the ladder in 0014; this is the same rule
+      // for the people in the rooms, with his own line still the first thing a stranger hears.
+      if (window.NPC) NPC.spawn({ id: el.dataset.rid, name: p.name, job: p.job, el: el, x: p.x, y: p.y, r: 24, kind: 'person', scene: bid + '/' + rid, say: p.say, scriptFloor: true });
       targets.push({ id: el.dataset.rid, kind: 'talk', label: 'اتكلم', name: p.name, say: p.say, x: p.x, y: p.y + 40 });
     }
     let entry = { x: r.w / 2, y: r.h - 60 };
@@ -3692,6 +3749,9 @@
   closeContainer = () => { cityCloseContainer(); cntOpen = false; cntOpenId = null; if (window.Props && window.Props.closeContainer) window.Props.closeContainer(); };
   openContainer = (f) => {
     cityCloseContainer();
+    // a box that has been empty long enough is full again by the time the player looks in it: the refill
+    // has to happen before the panel reads its contents, or he sees the empty shelf he emptied last visit
+    if (f) restock(f.id, f);
     cntOpen = !!f; cntOpenId = f ? f.id : null;
     if (window.Props && window.Props.openContainer) return window.Props.openContainer(f);
     return null;

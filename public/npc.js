@@ -254,6 +254,10 @@
     if (isFinite(def.patience)) c.patience = clamp01(def.patience);
     if (def.lines && def.lines.length) c.lines = def.lines.slice();
     if (def.say) c.say = String(def.say);
+    // a line given to a body in a room is the floor for a stranger, the same as a street body's: the
+    // city asks for it with scriptFloor, and the ladder takes over from the nod rung with his line
+    // back as one of the rung's own
+    if (def.scriptFloor) c.streetScript = true;
     if (def.model) c.model = !!def.model;
     BODIES_STALE = true;
     return id;
@@ -423,7 +427,9 @@
       // a street body's own line is the floor for a stranger. Once the rung moves past notice the ladder
       // speaks, with his line back as one of the rung's lines - a man you have met eighteen times does
       // not open with the sentence he uses on strangers.
-      const floor = scripted && !(c.streetScript && (RUNG(kind0) || 'notice') !== 'notice');
+      // a place that knows you keeps talking about the place: the shop's own lines outrank the ladder
+      // whether the body was scripted by the street or by the room it stands in
+      const floor = scripted && ((place && place.length) ? true : !(c.streetScript && (RUNG(kind0) || 'notice') !== 'notice'));
       if (floor && place && place.length) {
         if (!c.placeTurn) {
           const words = place[(c.placeAt || 0) % place.length];
