@@ -20,7 +20,7 @@ const CITY = { x: -1500, y: -980, w: 5960, h: 2974 };
 const CORE = { x: -5105, y: -3155, w: 13180, h: 7380 };
 // Sixteen times the original area, same centre (1485, 535). Four new regions sit outside CORE: coast
 // west, desert east, forest north, parkland south.
-const EXT = { x: -11695, y: -6845, w: 26360, h: 14760 };
+const EXT = { x: -12895, y: -6845, w: 27560, h: 14760 };
 // The rectangle the railway takes. It is the city's, not the world's: the town and its four districts,
 // inset 200 from the core canvas, so the train runs round the city on the ring boulevard and not round
 // the whole map through the sea and the sand. The whole-map rectangle 0024 published is kept below as
@@ -40,7 +40,7 @@ const RING_OUTER = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 
 // absolute, not measured off the world edge: the sea can grow west and the sand stays where it is.
 // The waterline is 240 west of where it was, so the beach is wider toward the water and no building
 // that already has a door on the coast is touched.
-const SHORE = (y) => -9235 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
+const SHORE = (y) => -9535 + Math.sin(y / 900) * 300 + Math.sin(y / 250) * 70;
 const PERIM = { n: EXT.y + 412, s: EXT.y + EXT.h - 412, e: EXT.x + EXT.w - 312 };
 const EDGE = 96;
 const FENCE = { x0: EXT.x + EDGE, y0: EXT.y + EDGE, x1: EXT.x + EXT.w - EDGE, y1: EXT.y + EXT.h - EDGE };
@@ -2870,21 +2870,25 @@ function groundScene(cv, rect, kind) {
       // has just left it, dry and pale up the beach, and the change runs across the whole width instead
       // of sitting in a stripe at the edge. Each band drifts a little with the shore, so no boundary
       // between two tones is a ruled line.
+      // The sand is 1240 wide from the waterline to the back of the beach, not the 860 it was in 99 and
+      // 100. The extra 380 is taken from the grass strip that grew behind it when the waterline moved
+      // west, so the coast road and every building past it stay exactly where they are. Amr asked for a
+      // wider beach and got the same sand further out; this is the sand itself, wider.
       const dr = Math.sin(y * 0.017) * 14 + Math.sin(y * 0.0041) * 22;
-      R(edge, y, 96, 40, '#cbb287');                       // wet, just out of the water
-      R(edge + 96, y, 84, 40, '#d9c295');
-      R(edge + 180 + dr * 0.3, y, 150, 40, '#e4d3a8');
-      R(edge + 330 + dr * 0.5, y, 270, 40, '#ecdcb5');
-      R(edge + 600 + dr * 0.7, y, 260, 40, '#f2e4c2');     // dry back beach, palest
+      R(edge, y, 140, 40, '#cbb287');                      // wet, just out of the water
+      R(edge + 140, y, 120, 40, '#d9c295');
+      R(edge + 260 + dr * 0.3, y, 215, 40, '#e4d3a8');
+      R(edge + 475 + dr * 0.5, y, 390, 40, '#ecdcb5');
+      R(edge + 865 + dr * 0.7, y, 375, 40, '#f2e4c2');     // dry back beach, palest
       // dithered joins: a short overlap of the neighbour's tone at half strength at each boundary, so
       // no band edge reads as a ruled line across the beach
-      R(edge + 88, y, 16, 40, 'rgba(203,178,135,.45)');
-      R(edge + 172 + dr * 0.3, y, 16, 40, 'rgba(217,194,149,.45)');
-      R(edge + 322 + dr * 0.5, y, 18, 40, 'rgba(228,211,168,.45)');
-      R(edge + 592 + dr * 0.7, y, 18, 40, 'rgba(236,220,181,.45)');
+      R(edge + 132, y, 16, 40, 'rgba(203,178,135,.45)');
+      R(edge + 252 + dr * 0.3, y, 16, 40, 'rgba(217,194,149,.45)');
+      R(edge + 467 + dr * 0.5, y, 18, 40, 'rgba(228,211,168,.45)');
+      R(edge + 857 + dr * 0.7, y, 18, 40, 'rgba(236,220,181,.45)');
       // wind ripples: the sand is combed into shallow lines that run along the shore, so the beach has
       // a direction in it and not only a colour
-      for (let k = 0; k < 3; k++) R(edge + 150 + k * 210 + Math.sin(y * 0.01 + k) * 30, y + 18, 130, 3, 'rgba(170,146,108,.12)');
+      for (let k = 0; k < 4; k++) R(edge + 200 + k * 290 + Math.sin(y * 0.01 + k) * 30, y + 18, 170, 3, 'rgba(170,146,108,.12)');
     }
     // grain, not grit: warm and pale at a low alpha in three sizes. The bright white speckle this
     // replaces read as gravel at a player's zoom.
@@ -2908,8 +2912,12 @@ function groundScene(cv, rect, kind) {
       R(wx, wy, 40 + rnd() * 70, 3, 'rgba(255,255,255,.22)');
     }
     speck(X0 + 2900, Y0, 900, rect.h, 1500, 'rgba(150,120,70,.14)');
-    // the coast road, north to south, with a promenade on the sea side
-    const CR = X0 + 3900;
+    // the coast road, north to south, with a promenade on the sea side.
+    // Absolute, not measured off the region's west edge. X0 is the world edge, and growing the sea moved
+    // it 1200 west, which dragged the road 1200 west with it: the sand then ran 575 past the road and a
+    // man standing on the beach was standing on asphalt. The road is where it was in build 99, -7795, and
+    // everything that hangs off it - the promenade, the blocks, the harbour, the kiosks - is back with it.
+    const CR = -7795;
     vRoad(PERIM.n, PERIM.s, CR, 320, true);
     hRoad(CR, CORE.x, PERIM.n, 320, true);            // the perimeter, west leg to the forest
     hRoad(CR, CORE.x, PERIM.s, 320, true);            // the perimeter, west leg to the parkland
@@ -3224,7 +3232,7 @@ function groundScene(cv, rect, kind) {
 // fraction of clearing the coast.
 function waterLayer() {
   // wide enough for the whole ripple band, or the strip's own west edge shows as a seam in the water
-  const X0 = -10260, X1 = -8460, W = X1 - X0, H = EXT.h, Y0 = EXT.y;
+  const X0 = EXT.x + 235, X1 = -8460, W = X1 - X0, H = EXT.h, Y0 = EXT.y;
   const cv = document.createElement('canvas');
   cv.className = 'plan wplan';
   cv.width = Math.round(W / PX); cv.height = Math.round(H / PX);
@@ -3242,7 +3250,14 @@ function waterLayer() {
       const swell = Math.sin(t * 0.85 + y * 0.0038) * 52 + Math.sin(t * 0.47 + y * 0.0113) * 20;
       const ankle = 360 + swell * 0.45, waist = 920 + swell;
       // the same tones the painted coast uses, or the strip's own edge shows as a seam in the water
-      g.fillStyle = '#3f83a8'; g.fillRect(bx(edge - 620), Y, bw(620 - ankle), bh);
+      g.fillStyle = '#3f83a8'; g.fillRect(bx(edge - 620), Y, bw(620 - ankle - 72), bh);
+      // the light shallows used to start on one hard diagonal across the whole sea, which read as a
+      // drawn line at playing zoom. Four short steps of the same two tones carry the change over 72 px,
+      // so the eye reads depth falling away instead of an edge.
+      g.fillStyle = '#4589ad'; g.fillRect(bx(edge - ankle - 72), Y, bw(18), bh);
+      g.fillStyle = '#4b8fb2'; g.fillRect(bx(edge - ankle - 54), Y, bw(18), bh);
+      g.fillStyle = '#5195b7'; g.fillRect(bx(edge - ankle - 36), Y, bw(18), bh);
+      g.fillStyle = '#579bbb'; g.fillRect(bx(edge - ankle - 18), Y, bw(18), bh);
       g.fillStyle = '#5fa3c0'; g.fillRect(bx(edge - ankle), Y, bw(ankle - 18), bh);
       g.fillStyle = '#7cb8cd'; g.fillRect(bx(edge - 18), Y, bw(18), bh);
       // the surf itself: a line of white that runs in, breaks and pulls back

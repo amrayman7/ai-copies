@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-100';
+  const BUILD = '2026-12-13-107';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -115,11 +115,12 @@
     // wall: the only way out was the home button. Walls, props and cars are solid; people are not, and a
     // body he walks into steps aside (the NPC layer's make-room and shove handle that).
 
-    // the sea is not a wall any more: Amr asked to be able to go down to the shore and swim, so walking
-    // into the water is swimming, not a collision. The lakes and the oasis stay solid - a pond is a pond.
-    // deep water is still a wall: he can wade and swim in the shallows, but the open sea stops him 558 out
-    // from the waterline, so the sea is not a road out of the city and not a way to the edge of the map
-    if (window.ART_WATER_DEPTH && window.ART_WATER_DEPTH(x, y) > 0.9) return true;
+    // the sea is not a wall at the waterline: he can step down to the shore. The lakes and the oasis stay
+    // solid - a pond is a pond. What stops him is the depth, and Amr settled it at the ankles: the swimming
+    // was cancelled, and an upright man cut off by the water reads as a man standing on the sea floor as
+    // soon as it is past his feet. 0.15 of the 1500 depth scale is about 225 out from the waterline, so he
+    // can walk in to his ankles and the sea stays scenery. The deep wall that used to sit at 0.9 is gone.
+    if (window.ART_WATER_DEPTH && window.ART_WATER_DEPTH(x, y) > 0.15) return true;
     if (window.ART_WATER_RECTS) for (const w of window.ART_WATER_RECTS) {
       if (x > w[0] && x < w[0] + w[2] && y > w[1] && y < w[1] + w[3]) return true;
     }
@@ -497,6 +498,15 @@
       liveGeom = { ox: ox, oy: oy, cols: cols, rows: rows };
     }
     const t = now / 1000;
+    // A boat's place on the water advances whether or not it is in view. The position used to be written
+    // inside the boat's draw branch, which the cull above skips, so a boat off the camera froze: from the
+    // swim wall the one that is under way had not moved in four seconds. The clock runs for every boat;
+    // the cull only decides whether it is painted.
+    if (window.ART_LIVE) for (const b of window.ART_LIVE) {
+      if (b.k !== 'boat') continue;
+      b.x = b.bx + (b.swing ? Math.sin(t * 0.31 + b.ph) * b.swing : 0) + (b.run ? Math.sin(t * 0.055 + b.ph) * b.run : 0);
+      b.y = b.by + Math.sin(t * 0.9 + b.ph) * 6;
+    }
     g.clearRect(0, 0, cols, rows);
     for (const it of window.ART_LIVE) {
       const X = (it.x - ox) / PX, Y = (it.y - oy) / PX, W = it.w / PX, H = it.h / PX;
@@ -518,10 +528,6 @@
         // a boat rides the swell instead of sitting on it: it rises and falls with the water under it,
         // swings a little on its line, and the one under way runs along the coast and comes back. Its
         // rect is written back each frame, because the culling above reads the rect it was given.
-        const bob = Math.sin(t * 0.9 + it.ph) * 6;
-        const swing = Math.sin(t * 0.31 + it.ph) * (it.swing || 0);
-        const run = it.run ? Math.sin(t * 0.055 + it.ph) * it.run : 0;
-        it.x = it.bx + swing + run; it.y = it.by + bob;
         const bX = (it.x - ox) / PX, bY = (it.y - oy) / PX, bW = it.w / PX, bH = it.h / PX;
         if (bX < cols && bY < rows && bX + bW > 0 && bY + bH > 0) {
           g.fillStyle = 'rgba(16,40,58,.22)';
@@ -3440,8 +3446,15 @@
       // how much of him is under the water follows the depth under his feet: ankle at the edge, chest
       // out where it is deep, so the waterline is the ground's own waterline and not a fixed guess
       const dep = wet && window.ART_WATER_DEPTH ? window.ART_WATER_DEPTH(pos.x, pos.y) : 0;
-      // ankle at the very edge, chest at full depth: the base is low enough that the shallows still show
-      // his legs, and the cap keeps head, shoulders and chest above the line at any depth
+      // A swimmer is not a man in a puddle. The cut used to top out at 45%, which kept his whole body
+      // above the water and made him read as standing in it. It now climbs faster with depth, and while
+      // he is actually stroking it goes further still, so what a player sees in the sea is a head, a
+      // shoulder and the arm that is reaching, with the rest of him under the water.
+      const rigStep = (function () { try { const st = window.CHARS && window.CHARS.stateOf(el); return st ? String(st.step) : ''; } catch (e) { return ''; } })();
+      const stroking = /^swim/.test(rigStep);
+      // the swim drawing is gone (Amr cancelled it), so what is in the water is the ordinary rig on its
+      // feet: the cut is what stops him standing on the sea floor, and it has to scale with the depth or
+      // his legs show through the surface. 45% at the deepest is the limit: past that he is a torso.
       const cut = Math.min(0.45, 0.12 + dep * 0.5);
       // the body the player sees is not always the old .spr: once the character system draws him, the
       // swimmer is on .chcv, and a clip on .spr alone left the whole body above the water. Cut whichever
@@ -3459,7 +3472,14 @@
       if (wake) {
         wake.hidden = !wet;
         if (wet) {
+          // a swimmer drags a long wake behind him, so the ring is stretched the way he is going and
+          // pushed back past his feet; treading water only gets the small ring
           const k = 1 + 0.1 * Math.sin(performance.now() / 200);
+          const sdir = (function () { try { const st = window.CHARS.stateOf(el); return st ? st.dir : 'down'; } catch (e) { return 'down'; } })();
+          const sideways = sdir === 'left' || sdir === 'right';
+          wake.style.width = stroking ? (sideways ? '168px' : '120px') : '104px';
+          wake.style.height = stroking ? (sideways ? '46px' : '150px') : '38px';
+          wake.style.marginLeft = stroking && sideways ? (sdir === 'left' ? '-34px' : '-134px') : '-52px';
           // the ring is his waterline, not his feet: once he is cut off at the chest the ripple has to
           // rise with the cut, or it reads as a ring floating below a man who is not in it
           wake.style.bottom = Math.round(cut * 92 - 8) + 'px';
