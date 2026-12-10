@@ -988,6 +988,22 @@ function drawScene(cv, sheet, sheet2) {
   for (const [tx2, ty2] of [[2700, -260], [3600, -260], [4020, -240], [4100, -60], [2700, -60], [3900, 40], [2700, 140], [3230, 176], [3360, 186], [3600, 120]]) { spr(257, 129, 14, 30, tx2, ty2); spr(257, 160, 14, 15, tx2, ty2 + 180); }
   // a low wall along the south edge, so the park reads as a place with an edge
   R(PX0, 196, PW, 12, '#b9b2a5'); R(PX0, 196, PW, 4, '#d6d0c2');
+  // ---------- the public toilet by the park gate ----------
+  // A city street cannot do without somewhere to go, and this one is on the pavement a player already
+  // walks between the shops and the park. Two doors, a sign, and a room behind each: the press is the
+  // same everywhere, so a player who used the one in the cafe knows what this one is.
+  const WCX = 3958, WCY = 94, WCW = 116, WCH = 96;
+  R(WCX - 8, WCY - 6, WCW + 16, WCH + 16, C.shade);
+  R(WCX, WCY, WCW, WCH, C.out);
+  R(WCX + 6, WCY + 6, WCW - 12, WCH - 12, '#dedacd');
+  R(WCX + 6, WCY + 6, WCW - 12, 4, '#efece2');
+  R(WCX + 18, WCY + 34, 34, 52, '#8d9793'); R(WCX + 64, WCY + 34, 34, 52, '#8d9793');
+  R(WCX + 21, WCY + 37, 28, 46, '#a3aeaa'); R(WCX + 67, WCY + 37, 28, 46, '#a3aeaa');
+  R(WCX + 44, WCY + 50, 4, 4, '#5b615e'); R(WCX + 70, WCY + 50, 4, 4, '#5b615e');
+  R(WCX + 28, WCY + 10, 60, 20, '#2f6f5e');
+  R(WCX + 34, WCY + 15, 9, 10, '#eef3f0'); R(WCX + 48, WCY + 15, 9, 10, '#eef3f0'); R(WCX + 62, WCY + 15, 9, 10, '#eef3f0');
+  R(WCX + 30, WCY + WCH - 10, WCW - 60, 6, C.walk);
+  if (window.ART_DOORS) window.ART_DOORS.push({ id: 'wc-public', name: 'دورة المياه العامة', x: WCX + 58, y: WCY + WCH - 4 });
   // the university sign on the path
   R(3560, 120, 190, 70, C.out); R(3568, 128, 174, 54, '#e8e3d6'); R(3580, 140, 150, 8, '#3d3935'); R(3580, 156, 110, 6, '#7d8288');
 
@@ -1510,6 +1526,27 @@ function buildRoomScene(spec) {
     }
     else if (k === 'desk') { box3(f.x, f.y, f.w, f.h, C.deskW, C.deskT, C.out); R(f.x + 12, f.y + 10, 34, 22, C.darkL); R(f.x + 14, f.y + 12, 30, 18, C.screen); }
     else if (k === 'bed') { box3(f.x, f.y, f.w, f.h, '#d9cbb2', '#efe6d4', C.out); R(f.x + 6, f.y + 8, f.w - 12, f.h * 0.34, '#f7f2e8'); }
+    // ---------- the bathroom: a toilet and a basin you can read at a glance ----------
+    else if (k === 'toilet') {
+      const cx = f.x + f.w / 2;
+      R(cx - 4, f.y + f.h - 6, 8, 6, C.out);
+      R(cx - f.w * 0.30, f.y + f.h - 30, f.w * 0.60, 24, C.out);
+      R(cx - f.w * 0.27, f.y + f.h - 27, f.w * 0.54, 18, '#f7fbfb');
+      R(cx - f.w * 0.32, f.y + f.h - 40, f.w * 0.64, 10, C.out);
+      R(cx - f.w * 0.28, f.y + f.h - 38, f.w * 0.56, 6, '#e6ecea');
+      R(cx - f.w * 0.28, f.y, f.w * 0.56, 26, C.out);
+      R(cx - f.w * 0.24, f.y + 3, f.w * 0.48, 20, '#eef3f0');
+      R(cx + f.w * 0.08, f.y + 10, 10, 4, C.metalD);
+    }
+    else if (k === 'basin') {
+      const cx = f.x + f.w / 2;
+      R(cx - f.w * 0.34, f.y + f.h - 38, f.w * 0.68, 28, C.out);
+      R(cx - f.w * 0.30, f.y + f.h - 35, f.w * 0.60, 22, '#f7fbfb');
+      R(cx - f.w * 0.22, f.y + f.h - 30, f.w * 0.44, 9, '#dbe6e4');
+      R(cx - 4, f.y + 8, 8, f.h - 44, C.metalD);
+      R(cx - 4, f.y + 6, 16, 5, C.metalD);
+      R(cx - f.w * 0.32, f.y, f.w * 0.64, 7, '#cfd8d6');
+    }
     else if (k === 'stair') { for (let i = 0; i < 6; i++) R(f.x + i * (f.w / 6), f.y + f.h - (i + 1) * (f.h / 6), f.w / 6, f.h / 6, i % 2 ? '#cfc3ab' : '#ddd2ba'); }
     else if (k === 'toilet') {
       // a toilet: cistern against the wall, bowl in front of it, the seat down, and a shadow so it sits

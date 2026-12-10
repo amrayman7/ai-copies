@@ -781,6 +781,24 @@
 
   // a building is a graph of rooms; a door is an exit that pushes the next room instead of popping to the city
   const BUILDINGS = {
+    // a public toilet on the pavement by the park gate. The first place in the city where the answer to
+    // «فين الحمام؟» is a room and not a sentence, and the room is built the way every other room is.
+    'wc-public': {
+      name: 'دورة المياه العامة', start: 'wc',
+      rooms: {
+        wc: {
+          name: 'الحمام العام', w: 420, h: 320, floor: '#e4e7e0', floor2: '#d3d8d0',
+          doors: [{ side: 's', at: 0.5 }],
+          furn: [
+            { kind: 'toilet', x: 60, y: 40, w: 64, h: 84, id: 'wc-t1', label: 'استخدم الحمام' },
+            { kind: 'toilet', x: 170, y: 40, w: 64, h: 84, id: 'wc-t2', label: 'استخدم الحمام' },
+            { kind: 'basin', x: 290, y: 46, w: 76, h: 70, id: 'wc-b1', label: 'اغسل إيديك' },
+            { kind: 'rug', x: 120, y: 250, w: 180, h: 46 },
+          ],
+          people: [],
+        },
+      },
+    },
     'shop-noor': {
       name: 'سوق النور', start: 'hall',
       rooms: {
@@ -917,7 +935,7 @@
       rooms: {
         shop: {
           name: 'القهوة من جوه', w: 540, h: 340, floor: '#e9dcc2', floor2: '#dccbaa',
-          doors: [{ side: 's', at: 0.5 }, { side: 'e', at: 0.3, to: 'kitchen', label: 'المطبخ' }],
+          doors: [{ side: 's', at: 0.5 }, { side: 'e', at: 0.3, to: 'kitchen', label: 'المطبخ' }, { side: 'w', at: 0.3, to: 'wc', label: 'الحمام' }],
           furn: [
             { kind: 'counter', x: 30, y: 28, w: 190, h: 102, id: 'cf-cash', box: 'desk', label: 'افتح الكاشير', label2: 'درج الكاشير', items: ['فكة', 'قهوة'] },
             { kind: 'shelf', x: 240, y: 24, w: 150, h: 110, id: 'cf-sh1', box: 'pantry', label: 'افتح الرف', label2: 'رف القهوة والشاي', items: ['قهوة', 'شاي', 'كوباية'] },
@@ -952,6 +970,17 @@
           people: [
             { name: 'أم يوسف', job: 'بتطبخ', x: 100, y: 220, say: 'الفرن سخن، لو عايز حاجة تتشوى حطها على النار.' },
           ],
+        },
+        // the cafe's own bathroom: the second place that proves the fixture, so it is not a one-off
+        wc: {
+          name: 'حمام القهوة', w: 380, h: 300, floor: '#e6e8e2', floor2: '#d6dad2',
+          doors: [{ side: 'e', at: 0.5, to: 'shop', label: 'الصالة' }],
+          furn: [
+            { kind: 'toilet', x: 46, y: 40, w: 62, h: 82, id: 'cf-wc1', label: 'استخدم الحمام' },
+            { kind: 'basin', x: 230, y: 44, w: 74, h: 68, id: 'cf-wc2', label: 'اغسل إيديك' },
+            { kind: 'plant', x: 320, y: 210, w: 34, h: 40 },
+          ],
+          people: [],
         },
       },
     },
@@ -1384,6 +1413,9 @@
         targets.push({ id: f.id, kind: 'drawer', kind2: f.box, label: f.label2 ? 'افتح ' + f.label2 : (f.label || 'افتح'), label2: f.label2 || 'الرف', hw: f.w / 2, x: f.x + f.w / 2, y: f.y + f.h - 16 });
       }
       if (f.kind === 'chair') targets.push({ id: 'rmc' + targets.length, kind: 'sit', label: 'اقعد', x: f.x + f.w / 2, y: f.y + f.h - 8 });
+      // a toilet and a basin are things you use, not things you open: the press has to land on the fixture
+      if (f.kind === 'toilet') targets.push({ id: f.id || ('wc' + targets.length), kind: 'toilet', label: f.label || 'استخدم الحمام', say: f.say, x: f.x + f.w / 2, y: f.y + f.h - 10 });
+      if (f.kind === 'basin') targets.push({ id: f.id || ('bs' + targets.length), kind: 'sink', label: f.label || 'اغسل إيديك', x: f.x + f.w / 2, y: f.y + f.h - 10 });
       // a stove and a sink are things you press, so they have to answer when you press them
       if (f.kind === 'stove') targets.push({ id: f.id || 'stv', kind: 'cook', label: f.label || 'اطبخ', x: f.x + f.w / 2, y: f.y + f.h - 16 });
       if (f.kind === 'sink') targets.push({ id: f.id || 'snk', kind: 'sink', label: f.label || 'اغسل', x: f.x + f.w / 2, y: f.y + f.h - 16 });
@@ -2582,6 +2614,9 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
+      // a bathroom is a place you use and walk out of, not a container: no panel, a line, and the door
+      // behind you stays the way it was
+      if (f.kind === 'toilet') { const eW = els.get('me'); bubble(eW, f.say || 'قضيت حاجتك، والحمد لله.', 3800); rtPub('act', { id: me.id, kind: 'toilet' }); return; }
       if (f.kind === 'talk') { if (talkToGiver(f.id)) { if (window.NPC && NPC.meet) NPC.meet(f.id); return; } if (window.NPC && NPC.talkTo && NPC.talkTo(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       // a car or the ambulance: near() said what the button offers, act() does it
       if (f.kind === 'vehicle') {
@@ -2747,6 +2782,8 @@
   const ACT_ICON = {
     'مهمة': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 7h12v14H6zM9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     'افتح الدرج': ICON_DRAWER,
+    'استخدم الحمام': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM9 15h6M12 15v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'اغسل إيديك': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12l-1 8H7zM9 12V7a2 2 0 0 1 4 0v5M17 12V6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'افتح الدولاب': ICON_DRAWER,
     'اقعد': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M5 11h14v6H5zM6 17v3M18 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     'قوم': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -2965,6 +3002,7 @@
           : (f.kind === 'drawer' || f.kind === 'cupboard') ? (inRoomNow ? 175 : 95)
           : f.kind === 'take' ? 110
           : (f.kind === 'water' || f.kind === 'look' || f.kind === 'print') ? (inRoomNow ? 140 : 70)
+          : f.kind === 'toilet' ? (inRoomNow ? 140 : 70)
           : 95;
         if (d >= lim || d >= bd) continue;
         if (f.kind === 'sit' && POSE.sit !== f.id && seatTaken(f)) continue;
