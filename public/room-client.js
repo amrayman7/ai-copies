@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-59';
+  const BUILD = '2026-12-13-60';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -19,7 +19,10 @@
     // trees and the bus shelter outside, cars out on the road
     [-102, 420, 48, 100], [-182, 870, 48, 100], [2308, 570, 48, 100], [2218, 1070, 48, 100],
     [2168, 1180, 48, 100], [-132, 1220, 48, 100],
-    [1660, 1214, 220, 14], [1786, 1224, 10, 84],
+    // the bus shelter's back wall and pillar used to be solid here, and together with the kerb they
+    // sealed the bay behind them: a player who stepped in could shuffle 400 units along it and never
+    // get out, and a reload was the only escape. The shelter is drawn, not solid, so it can never
+    // be a cage again.
     [1220, 1374, 120, 64], [1410, 1374, 120, 64], [1600, 1374, 120, 64], [1790, 1374, 120, 64], [1980, 1374, 120, 64],
     [30, 1512, 120, 64], [340, 1512, 120, 64], [1390, 1512, 120, 64], [2130, 1512, 120, 64],
     // the crossing out of the front door: bollards, the traffic light, cars parked in the bays
@@ -139,7 +142,7 @@
   // second of no progress, the ground under him is examined, and if he is standing in a pocket too small
   // to walk out of he is lifted to the nearest ground outside it. Leaning on a wall in the open is not a
   // pocket, and costs nothing but the check.
-  let pinSince = 0, lastMovePos = null, lastEscapeAt = 0;
+  let trail = [], lastEscapeAt = 0;
   function pocketExit() {
     const sc = activeScene();
     const bx = sc.kind === 'city' ? B : roomInner(sc);
@@ -172,7 +175,7 @@
     }
     // roomy ground: he is not in a pocket, he is leaning on a wall. At 4 units a person with room to
     // walk has thousands of cells; a pocket has a few dozen.
-    if (inside.length >= 900) return null;
+    if (inside.length >= 4000) return null;
     const has = new Set(inside.map((c) => c[0] + ',' + c[1]));
     for (let r = 8; r <= 640; r += 8) {
       for (let a = 0; a < 48; a++) {
@@ -210,14 +213,22 @@
     pos.x = Math.min(bx.x1, Math.max(bx.x0, p.x)); pos.y = Math.min(bx.y1, Math.max(bx.y0, p.y));
     // clamping can leave him standing in the wall band; a wall is not somewhere a person stands
     if (hits(pos.x, pos.y)) { const f = freeNear(pos.x, pos.y, 150); if (f) { pos.x = f.x; pos.y = f.y; } }
-    // no press may leave him exactly where he was for long: a pocket is the map's fault, and the map
-    // loses. The check runs at most once every 1.8 seconds and only after a second of no progress.
+    // A player who cannot leave a small area is trapped even while he can shuffle about inside it: the
+    // playtester walked 44 units back and forth inside the bus shelter for two minutes and no rule that
+    // waited for him to stand still ever fired. So the test is confinement, not stillness. If every
+    // place he has been in the last two seconds fits in a box smaller than 90 units, the ground is
+    // measured; if what he can reach is a pocket, he is lifted out. Pressing into a wall in the open
+    // passes the first test and fails the second, so nothing happens.
     const nowT = performance.now();
-    const moved = lastMovePos ? Math.hypot(pos.x - lastMovePos.x, pos.y - lastMovePos.y) : 1;
-    lastMovePos = { x: pos.x, y: pos.y };
-    if (moved > 0.4) { pinSince = 0; return; }
-    if (!pinSince) pinSince = nowT;
-    if (nowT - pinSince < 900 || nowT - lastEscapeAt < 1800) return;
+    trail.push({ x: pos.x, y: pos.y, t: nowT });
+    while (trail.length && nowT - trail[0].t > 3000) trail.shift();
+    if (!trail.length || nowT - trail[0].t < 2000 || nowT - lastEscapeAt < 1800) return;
+    let qx0 = 1e9, qx1 = -1e9, qy0 = 1e9, qy1 = -1e9;
+    for (const s2 of trail) {
+      if (s2.x < qx0) qx0 = s2.x; if (s2.x > qx1) qx1 = s2.x;
+      if (s2.y < qy0) qy0 = s2.y; if (s2.y > qy1) qy1 = s2.y;
+    }
+    if (qx1 - qx0 > 90 || qy1 - qy0 > 90) return;
     lastEscapeAt = nowT;
     const esc = pocketExit();
     if (!esc) return;
@@ -226,7 +237,7 @@
     if (e3) place(e3, pos.x, pos.y);
     centerCam(pos.x, pos.y);
     bubble(e3 || els.get('me'), 'خرجت من الزحمة.', 2200);
-    pinSince = 0; lastMovePos = { x: pos.x, y: pos.y };
+    trail = [];
   }
   const JOBS = ['مدير', 'مطور', 'مصمم', 'محاسب', 'تسويق', 'دعم فني', 'باحث'];
   const LINES = {
