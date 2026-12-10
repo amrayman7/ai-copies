@@ -592,6 +592,8 @@
         b.type = 'button'; b.className = 'ritem'; b.innerHTML = itemTile(it, 0);
         b.onclick = () => {
           items.splice(i, 1); INV[it] = (INV[it] || 0) + 1; saveInv(); paint(); drawBag();
+          const meNow = els.get('me');
+          if (meNow && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meNow, it, 260);
           // the tile he tapped is the only thing that said what he was taking, and it disappears under his
           // thumb. A player who taps a shelf and then opens the bag with no name in between cannot tell
           // bread from cake, which is exactly the report that came back.
@@ -762,6 +764,8 @@
     itemsOf(sceneKey()).push(it);
     saveInv(); saveItems(); drawBag(); paintItems();
     const meEl = els.get('me');
+    // his hands are empty again, and the thing he let go of is drawn where he put it
+    if (meEl && window.Actors && window.Actors.carry) window.Actors.carry(meEl, null);
     if (meEl) bubble(meEl, 'حطيت ' + name + ' على الأرض.', 3000);
   }
   function takeItem(f) {
@@ -774,6 +778,9 @@
     INV[it.name] = (INV[it.name] || 0) + 1;
     saveInv(); saveItems(); drawBag(); paintItems();
     const meEl = els.get('me');
+    // out of the world and into his hand: the rig paints what he carries into his own frame, so the
+    // take path has to tell it. Without this the bottle was in the bag and the picture never changed
+    if (meEl && window.Actors && window.Actors.pickUp) window.Actors.pickUp(meEl, it.name, 260);
     if (meEl) bubble(meEl, 'خدت ' + it.name + '.', 3000);
   }
 
