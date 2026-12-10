@@ -160,8 +160,34 @@
         bottom: { kind: female ? 'skirt' : 'trousers', c: BOTS[(k >>> 14) % BOTS.length] },
         shoes: '#2f2a25', acc: [], gait: { stride: 1, bob: 1, sway: 1 },
       };
-      if (female) L.head = { kind: 'hijab', c: ['#b4767a', '#c9b79a', '#6d7d74', '#8d7f9e'][(k >>> 16) % 4] };
-      L.beard = !female && ((k >>> 18) % 3 === 0) ? 'moustache' : 'none';
+      // ---- the street's own variation, so a city of unnamed people is not a city of one man ----
+      // Everything below comes from the same hash, so it is still stable per person and costs nothing
+      // at run time. A galabeya for the men who read as baladi, a hijab or long hair for the women,
+      // caps, glasses, a beard now and then: the difference a name does not supply.
+      // The bits above bit 20 of that hash are almost always zero for short Arabic ids, so reading the
+      // variation out of them made every unnamed man on the street the same man. Mix the hash first and
+      // then take low bits: the choices below are then independent of each other and of the id's length.
+      const mix = (x) => {
+        x = (x ^ (x >>> 16)) >>> 0; x = Math.imul(x, 0x7feb352d) >>> 0;
+        x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 0x846ca68b) >>> 0;
+        return (x ^ (x >>> 16)) >>> 0;
+      };
+      const k2 = mix((k ^ 0x9e3779b9) >>> 0);
+      const old = /(?:^|\s)(الحاج|عم |حاج |شيخ)/.test(named) || /تاجر|سواق|بواب|عامل|جزار|فلاح/.test(job);
+      if (!female && ((k2 >>> 4) % 5 === 0 || (old && (k2 >>> 6) % 3 !== 0))) {
+        // a galabeya with a waistcoat over it: the Saidi and the baladi street, not a shirt
+        L.robe = { kind: 'galabeya', c: ['#efe8d6', '#e6e2d6', '#dfe3e6', '#e9dfc9'][(k2 >>> 8) % 4], trim: '#cfc2a4' };
+        L.outer = { kind: 'vest', c: ['#6b4a2f', '#5b6472', '#4a3f52'][(k2 >>> 11) % 3] };
+        L.head = { kind: 'turban', c: ['#f2ecdd', '#e4dcc6'][(k2 >>> 14) % 2] };
+      } else if (female) {
+        if ((k2 >>> 3) % 4 !== 3) L.head = { kind: 'hijab', c: ['#b4767a', '#c9b79a', '#6d7d74', '#8d7f9e', '#a8683f', '#d8cfc0'][(k2 >>> 8) % 6] };
+        else L.hairStyle = 'long';
+      } else if ((k2 >>> 5) % 3 === 0) {
+        L.head = { kind: 'cap', c: ['#4a5a6a', '#6b4a2f', '#3f4a3f'][(k2 >>> 17) % 3] };
+      }
+      if (!female && (k2 >>> 20) % 5 === 0) L.glasses = true;
+      L.beard = !female ? ['none', 'none', 'moustache', 'full'][(k2 >>> 24) % 4] : 'none';
+      if (!female && !L.robe && (k2 >>> 27) % 7 === 0) L.outer = { kind: 'hiviz', c: '#d9a83a' };
     }
     LOOKS.set(stamp, L);
     return L;
@@ -225,6 +251,7 @@
       8: rgb((L.robe && L.robe.trim) || lit(top, 0.45)), 9: rgb('#f4efe4'), 19: rgb('#d8d0c0'),
       10: rgb((L.head && L.head.c) || '#d9cfc0'), 20: shade((L.head && L.head.c) || '#d9cfc0', 0.22),
       11: rgb('#c8a13c'), 12: rgb('#33291f'), 18: rgb('#4a3d31'),
+      22: shade(out, 0.34),
     };
   }
 
@@ -323,11 +350,15 @@
       m.rect(cx + Math.floor(R.shW / 2) - 2 - lean, shY + 1, 1, hipY - shY - 1, bodySh);
       m.rect(cx - Math.floor(R.hipW / 2), hipY, R.hipW, 1, L.bottom ? 5 : bodyId);
       if (coat) {
-        // the coat is open: a dark seam down the middle and a collar either side of it
-        m.rect(cx - lean, shY + 3, 1, hipY - shY - 3, 17);
-        m.rect(cx - 4, shY, 3, 1, 9); m.rect(cx + 2, shY, 3, 1, 9);
-        m.rect(cx - 4, shY + 1, 2, 1, 9); m.rect(cx + 3, shY + 1, 2, 1, 9);
-        m.rect(cx - 2, shY + 1, 1, 2, 4); m.rect(cx + 2, shY + 1, 1, 2, 4);
+        // The coat is open down the front. The seam used to be drawn in the coat's own shade, which on a
+        // near-white labcoat is a white line on white: the coat read as one box with a head on it. The
+        // seam and the lapels are now a real shade of the coat, the lapels run down either side of the
+        // opening, and the blouse under it shows in the V.
+        m.rect(cx - lean, shY + 3, 1, hipY - shY - 2, 22);
+        m.rect(cx - 4, shY, 2, 1, 22); m.rect(cx + 2, shY, 2, 1, 22);
+        m.rect(cx - 4, shY + 1, 1, 2, 22); m.rect(cx + 3, shY + 1, 1, 2, 22);
+        m.rect(cx - 3, shY, 1, 1, 9); m.rect(cx + 2, shY, 1, 1, 9);
+        m.rect(cx - 2, shY + 1, 1, 3, 4); m.rect(cx + 1, shY + 1, 1, 3, 4);
       } else {
         m.rect(cx - 3, shY, 6, 1, 8);                                 // the collar
         m.rect(cx - 1, shY + 1, 2, 1, 19);
@@ -488,14 +519,16 @@
         px(fx + Math.floor(fw / 2), eyeY + 2, dark(L.skin, 0.5));
       }
       if (L.glasses) {
-        // a frame is a bridge and two lenses, not a bar across the head: five pixels in a row merged
-        // into the hair and made the doctor read as a dark block. The lens sits over the eye, so the
-        // eye reads as an eye behind glass instead of disappearing.
-        if (f.side) { px(fx + fw - 2, eyeY, '#4d5566'); px(fx + fw - 3, eyeY - 1, '#4d5566'); }
+        // A head here is five to seven art pixels wide. A lens plus a bridge plus a lens is three of
+        // those in one row, which is a bar across the face, not glasses. So the frame is a light rim
+        // one row above each eye, the eye behind it is the dark of an eye seen through glass, and the
+        // bridge is drawn only on the heads wide enough to hold it.
+        const rim = '#cbd1da', glass = '#3a3f4a';
+        if (f.side) { px(fx + fw - 2, eyeY - 1, rim); px(fx + fw - 2, eyeY, glass); }
         else {
-          px(fx + 1, eyeY, '#4d5566'); px(fx + fw - 2, eyeY, '#4d5566');
-          px(fx + Math.floor(fw / 2), eyeY, '#4d5566');
-          px(fx + 1, eyeY - 1, '#4d5566'); px(fx + fw - 2, eyeY - 1, '#4d5566');
+          px(fx + 1, eyeY - 1, rim); px(fx + fw - 2, eyeY - 1, rim);
+          px(fx + 1, eyeY, glass); px(fx + fw - 2, eyeY, glass);
+          if (fw >= 6) px(fx + Math.floor(fw / 2), eyeY - 1, rim);
         }
       }
       if (L.beard === 'moustache') {
