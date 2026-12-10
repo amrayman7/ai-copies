@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-65';
+  const BUILD = '2026-12-13-66';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1248,9 +1248,22 @@
       qEl = document.createElement('div');
       qEl.className = 'rq';
       document.body.append(qEl);
+      // finishing has to leave a mark. When the last step is handed in the «مهمة» button goes away, and
+      // the only thing that said done was a bubble at that second: a player who looked away had no way
+      // to know he had finished. This card stays until he taps it.
+      qEl.onclick = () => {
+        if (!qEl.classList.contains('done')) return;
+        try { localStorage.setItem('room-quests-done-seen', '1'); } catch (e) {}
+        drawQuestChip();
+      };
     }
-    qEl.hidden = act.length === 0;
+    let seen = false;
+    try { seen = localStorage.getItem('room-quests-done-seen') === '1'; } catch (e) {}
+    const doneCard = !act.length && !seen && activeScene().kind === 'city' && sqAllDone();
+    qEl.hidden = act.length === 0 && !doneCard;
+    qEl.classList.toggle('done', doneCard);
     if (act.length) qEl.innerHTML = '<b>مهمة</b><span>' + esc(act[0].title) + '</span><i>' + esc(act[0].hint) + '</i>';
+    else if (doneCard) qEl.innerHTML = '<b>تم</b><span>خلصت مهمة فؤاد</span><i>العيش بقى كحك، والدوا بقى شاي. اضغط تشيل الكارت.</i>';
   }
   const bubbleHold = new Map();
   function offerQuest(id) {
@@ -1302,6 +1315,17 @@
     const g = pedEl(SQ.giver);
     if (g) { bubbleHold.set(SQ.giver, Date.now() + 7000); bubble(g, 'خد المهمة: ' + SQ.steps[0].title, 6000); }
     return true;
+  }
+  // «اتكلم» is the button a player presses on the man with an errand, so it is the one that has to hand
+  // the thing over. Only the errand button was doing it, and the talk press answered with street chatter:
+  // a player holding the bread, standing in front of فؤاد, pressed «اتكلم» five times and the quest stayed
+  // open. Both presses go through here now, and talking to him before the errand exists offers it.
+  function talkToGiver(id) {
+    if (!inCity() || String(id).indexOf(SQ.giver) < 0) return false;
+    const te = document.querySelector('[data-rid="' + id + '"]');
+    if (te) faceToward(te, pos);
+    if (sqTalk()) return true;
+    return sqOffer();
   }
   function sqTalk() {
     const g = pedEl(SQ.giver);
@@ -2047,6 +2071,7 @@
     actBtn2.onclick = () => {
       if (actBtn2.dataset.want === 'door' && doorNear) { enterBuilding(doorNear.id); return; }
       const f = talkNear; if (!f || !me) return;
+      if (talkToGiver(f.id)) return;
       const te = document.querySelector('[data-rid="' + f.id + '"]');
       if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); }
     };
@@ -2125,7 +2150,7 @@
       if (f.kind === 'take') { takeItem(f); return; }
 
       if (f.kind === 'look') { const eL = els.get('me'); bubble(eL, f.say || 'بصيت.', 3400); rtPub('act', { id: me.id, kind: 'look' }); return; }
-      if (f.kind === 'talk') { const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
+      if (f.kind === 'talk') { if (talkToGiver(f.id)) return; const te = document.querySelector('[data-rid="' + f.id + '"]'); if (te) { faceToward(te, pos); sayTo(f.id, te, f.say); } return; }
       if (f.kind === 'board') {
         TR.on = true;
         pos.x = 2484; pos.y = f.sy + 60;
@@ -2512,7 +2537,9 @@
           // standing in front of him must offer the errand, even when his own «اتكلم» measures the same
           // distance: that tie was leaving a clean player with nothing but street chatter
           const sameFace = best && best.kind === 'talk' && String(best.id).indexOf(SQ.giver) >= 0;
-          if (dg < 92 && (dg < bd || sameFace)) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
+          // the errand answers from as far as his own «اتكلم» does. At 92 the button vanished a step
+          // before the talk button appeared, so a player standing in front of فؤاد saw only «اتكلم»
+          if (dg < 132 && (dg < bd || sameFace)) { bd = dg; best = { id: 'sq', kind: 'squest', label: 'مهمة' }; }
         }
       }
       if (sceneHas('wash')) for (let mi = 0; mi < 3; mi++) {
@@ -2742,9 +2769,8 @@
       out.items = things;
       out.people = (rm.people || []).map((p) => p.name);
     }
-    const st = sqStage();
-    const step = SQ.steps[st] || null;
-    if (step && !QS[step.id]) out.quests.push(step.title + ' — ' + step.hint);
+    const step = sqStage();
+    if (step) out.quests.push(step.title + ' — ' + step.hint);
     out.bag = Object.keys(INV).filter((k) => INV[k] > 0).map((k) => k + ' ×' + INV[k]);
     return out;
   }
