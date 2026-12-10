@@ -7,8 +7,15 @@ const U = PX;                       // one art pixel in world units
 // are not free to drift. CITY is the plan as it was, and anything that must NOT grow with the map - the
 // street, its kerbs and markings, the old metro deck - is drawn against CITY, so it ends exactly where it
 // ends today and the railway never has to bridge a road.
+//
+// Then the town got four times the ground: 3295 west and east, 1845 north and south more, same centre
+// (1485, 535). The old town keeps every number it had; the new ground is laid outside it and reads the
+// same EXT. The one thing another file has to agree on is the rectangle the railway ring takes: RING is
+// its centreline, RING.deck is how far the deck reaches either side of it, and the outer edge of the deck
+// stays inside the walkable margin by the same 40 units it does today.
 const CITY = { x: -1500, y: -980, w: 5960, h: 2974 };
-const EXT = { x: -1810, y: -1310, w: 6590, h: 3690 };
+const EXT = { x: -5105, y: -3155, w: 13180, h: 7380 };
+const RING = { x: EXT.x + 200, y: EXT.y + 200, w: EXT.w - 400, h: EXT.h - 400, deck: 48 };
 const BUILD = { w: 2420, h: 1100 };
 const C = {
   out: '#4a3226', out2: '#6b4a33',
@@ -83,6 +90,237 @@ function drawScene(cv, sheet, sheet2) {
   // fixed 1500 dots spread over that much more grass read as a flat green field with a few flecks on it
   const SPECKLE = Math.round(1500 * (EXT.w * EXT.h) / (CITY.w * CITY.h));
   ctx.fillStyle = C.grassD; for (let i = 0; i < SPECKLE; i++) { ctx.fillRect((rnd() * cv.width) | 0, (rnd() * cv.height) | 0, 2, 1); }
+
+  // ---------- the ground the old town now stands in the middle of ----------
+  // Four times the area, and the town used to sit in a field that stopped three hundred units from its
+  // own kerbs. This pass lays ground only: a ring boulevard on the line the old margin ran, main and
+  // side streets out to the new edge, and the blocks between them dressed for their district. Nothing
+  // is built on it - no building, door, character or interior is added here - and the plots are left
+  // empty on purpose, which is why each block says what it is by its surface and its plot lines.
+  // Every number below is laid inside the railway ring's inner edge (RING, at the top of the file), so
+  // the ground never runs under the track and never has to be redrawn if the track moves.
+  {
+    // the ground stops short of the ring by VERGE, so there is grass to stand on between the track and
+    // the first block and the edge of the map reads as a margin instead of a wall
+    const VERGE = 260;
+    const RG = { x0: RING.x + RING.deck + VERGE, y0: RING.y + RING.deck + VERGE, x1: RING.x + RING.w - RING.deck - VERGE, y1: RING.y + RING.h - RING.deck - VERGE };
+    // the map as it stood before the enlargement. The boulevard runs on this line and the old margin
+    // band inside it stays grass, so the town still ends where it ended and the new streets begin there
+    const OLD = { x0: -1810, y0: -1310, x1: 4780, y1: 2380 };
+    const PAVE = 44;                       // pavement each side of every street
+    const HR = [], VR = [];                // streets, in two passes so a junction is clean asphalt
+    const hRoad = (xa, xb, yc, w, main) => HR.push({ xa, xb, yc, w, main });
+    const vRoad = (ya, yb, xc, w, main) => VR.push({ ya, yb, xc, w, main });
+    // the boulevard round the old town, on the old margin line: 260 wide with a pavement each side
+    const BW = 130;
+    hRoad(OLD.x0 - BW, OLD.x1 + BW, OLD.y0, BW * 2, true);
+    hRoad(OLD.x0 - BW, OLD.x1 + BW, OLD.y1, BW * 2, true);
+    vRoad(OLD.y0 - BW, OLD.y1 + BW, OLD.x0, BW * 2, true);
+    vRoad(OLD.y0 - BW, OLD.y1 + BW, OLD.x1, BW * 2, true);
+    // west and east run the whole height; north and south sit between them, so the four bands tile the
+    // ground exactly once and no block is drawn over another
+    const WB = { x0: RG.x0, x1: OLD.x0 - BW - PAVE, y0: RG.y0, y1: RG.y1 };
+    const EB = { x0: OLD.x1 + BW + PAVE, x1: RG.x1, y0: RG.y0, y1: RG.y1 };
+    const NB = { x0: WB.x1, x1: EB.x0, y0: RG.y0, y1: OLD.y0 - BW - PAVE };
+    const SB = { x0: WB.x1, x1: EB.x0, y0: OLD.y1 + BW + PAVE, y1: RG.y1 };
+    // the commercial district: three streets north to south, eight across, and the blocks between them
+    // are not one size. A grid of identical squares reads as graph paper from the pavement.
+    const wV = [{ c: -4200, w: 150 }, { c: -3400, w: 240, main: true }, { c: -2450, w: 150 }];
+    const wH = [{ c: -2750, w: 150 }, { c: -1870, w: 150 }, { c: -990, w: 240, main: true }, { c: -110, w: 150 },
+      { c: 770, w: 150 }, { c: 1650, w: 150 }, { c: 2530, w: 150 }, { c: 3410, w: 150 }];
+    for (const r of wV) vRoad(NB.y0, SB.y1, r.c, r.w, !!r.main);
+    for (const r of wH) hRoad(WB.x0, WB.x1, r.c, r.w, !!r.main);
+    // the service district: fewer streets, bigger blocks, room for yards and parking
+    const eV = [{ c: 5350, w: 150 }, { c: 6200, w: 240, main: true }, { c: 7050, w: 150 }];
+    const eH = [{ c: -2750, w: 150 }, { c: -1550, w: 150 }, { c: -350, w: 150 }, { c: 850, w: 240, main: true },
+      { c: 2050, w: 150 }, { c: 3250, w: 150 }];
+    for (const r of eV) vRoad(NB.y0, SB.y1, r.c, r.w, !!r.main);
+    for (const r of eH) hRoad(EB.x0, EB.x1, r.c, r.w, !!r.main);
+    // north and south: one avenue each way and a row of side streets, the quiet halves of the town
+    const nV = [{ c: -1000, w: 150 }, { c: 200, w: 150 }, { c: 1400, w: 150 }, { c: 2600, w: 150 }, { c: 3800, w: 150 }];
+    for (const r of nV) vRoad(NB.y0, NB.y1, r.c, r.w, false);
+    hRoad(NB.x0, NB.x1, -2200, 240, true);
+    for (const r of nV) vRoad(SB.y0, SB.y1, r.c, r.w, false);
+    hRoad(SB.x0, SB.x1, 3200, 240, true);
+
+    // ---- the surfaces a block can be ----
+    const speck = (x, y, w, h, n, c) => {
+      const X0 = ax(x), Y0 = ay(y), X1 = ax(x + w), Y1 = ay(y + h);
+      ctx.fillStyle = c; for (let i = 0; i < n; i++) ctx.fillRect(X0 + ((rnd() * (X1 - X0)) | 0), Y0 + ((rnd() * (Y1 - Y0)) | 0), 2, 1);
+    };
+    const kerbRing = (x, y, w, h) => { R(x, y, w, h, C.walkD); R(x + 5, y + 5, w - 10, h - 10, C.walk); };
+    // dense commercial: stone paving, joints running bond, plots marked off, a strip of kerb all round
+    const STONE = ['#dfd0ae', '#e3d6b8', '#d9cba9'];
+    const stone = (x, y, w, h, n) => {
+      kerbRing(x, y, w, h);
+      R(x + 5, y + 5, w - 10, h - 10, STONE[n % 3]);
+      const X0 = ax(x + 5), Y0 = ay(y + 5), X1 = ax(x + w - 5), Y1 = ax(y + h - 5);
+      ctx.fillStyle = 'rgba(120,100,70,.13)';
+      for (let j = Y0; j < Y1; j += 5) {
+        ctx.fillRect(X0, j, X1 - X0, 1);
+        for (let i = X0 + ((j >> 1) % 7); i < X1; i += 14) ctx.fillRect(i, j, 1, 5);
+      }
+      speck(x, y, w, h, Math.round(w * h / 3200), 'rgba(150,120,84,.12)');
+      // plot lines: where the buildings will go, drawn as a joint and not as a wall. Not on every
+      // block: a district where every plot is marked out reads as a drawing of a city, not as a city.
+      if (n % 4 === 0) return;
+      ctx.fillStyle = 'rgba(90,74,52,.20)';
+      for (let i = X0 + 10; i < X1 - 6; i += 34) ctx.fillRect(i, Y0, 1, Y1 - Y0);
+    };
+    // service: gravel yard, bay markings along one edge, a paved apron where the traffic runs
+    const YARD = ['#b6b0a1', '#aea896', '#bcb6a6'];
+    const yard = (x, y, w, h, n) => {
+      if ((n || 0) % 5 === 3) {                    // a parking lot: paving, two rows of bays, a lane
+        R(x, y, w, h, '#a8a294');
+        const rows = Math.max(1, Math.floor(h / 320));
+        for (let r = 0; r < rows; r++) {
+          const ry = y + 60 + r * 320;
+          R(x + 30, ry, w - 60, 200, '#9d9789');
+          for (let i = 0; i < Math.floor((w - 90) / 120); i++) R(x + 40 + i * 120, ry + 10, 5, 84, 'rgba(248,244,232,.55)');
+          for (let i = 0; i < Math.floor((w - 90) / 120); i++) R(x + 40 + i * 120, ry + 106, 5, 84, 'rgba(248,244,232,.55)');
+        }
+        R(x, y, w, 8, C.walkD); R(x, y, 8, h, C.walkD); R(x + w - 8, y, 8, h, C.walkD); R(x, y + h - 8, w, 8, C.walkD);
+        return;
+      }
+      R(x, y, w, h, YARD[(n || 0) % 3]);
+      speck(x, y, w, h, Math.round(w * h / 900), 'rgba(90,86,76,.20)');
+      speck(x, y, w, h, Math.round(w * h / 2600), 'rgba(255,255,255,.18)');
+      R(x, y, w, 8, C.walkD); R(x, y, 8, h, C.walkD); R(x + w - 8, y, 8, h, C.walkD);
+      const bays = Math.floor((w - 80) / 130);
+      for (let i = 0; i < bays; i++) R(x + 40 + i * 130, y + 26, 5, 104, 'rgba(248,244,232,.55)');
+      R(x + 40, y + 26, 5, 104, 'rgba(248,244,232,.55)');
+      R(x, y + h - 120, w, 120, '#a8a294');
+      speck(x, y + h - 120, w, 120, Math.round(w / 2), 'rgba(255,255,255,.12)');
+      R(x, y + h - 124, w, 4, C.walkD);
+    };
+    // quiet residential: grass, a low hedge along the street, a path to each plot, a tree in some
+    const gardens = (x, y, w, h, n) => {
+      R(x, y, w, h, '#8fbd74');
+      speck(x, y, w, h, Math.round(w * h / 700), C.grassD);
+      R(x, y + h - 16, w, 16, '#6f9b58'); R(x, y + h - 14, w, 12, '#7cab63');
+      // plots of different widths: an even row of them reads as allotments, not as a street of gardens
+      if (n % 6 === 4) {                            // a court with a way in, the rest grass
+        R(x + w / 2 - 90, y + 30, 180, h - 60, C.walk); R(x + w / 2 - 90, y + 30, 180, 5, C.walkD);
+        R(x + w / 2 - 90, y + h - 35, 180, 5, C.walkD);
+        for (let k = 0; k < 3; k++) {
+          const tx = x + 60 + k * (w - 120) / 2, ty = y + 60 + (k % 2) * 90;
+          R(tx - 40, ty - 26, 80, 56, '#3f6638'); R(tx - 30, ty - 34, 60, 20, '#42703c'); R(tx - 22, ty - 30, 44, 14, '#5b9150');
+        }
+        R(x, y + h - 16, w, 16, '#6f9b58'); R(x, y + h - 14, w, 12, '#7cab63');
+        return;
+      }
+      let px = x;
+      while (px < x + w - 60) {
+        const pw = 190 + rnd() * 210, e = Math.min(x + w, px + pw), cx = (px + e) / 2;
+        if (e < x + w) { R(e - 6, y, 12, h, '#6f9b58'); R(e - 4, y, 8, h, '#7cab63'); }
+        R(cx - 20, y + h * 0.52, 40, h * 0.48, C.walk); R(cx - 20, y + h * 0.52, 40, 4, C.walkD);
+        if (rnd() < 0.72) {                       // a tree, canopy only: nothing to walk into
+          const ty = y + h * 0.3;
+          R(cx - 44, ty - 30, 88, 62, '#3f6638'); R(cx - 34, ty - 40, 68, 24, '#42703c');
+          R(cx - 24, ty - 34, 44, 16, '#5b9150'); R(cx - 7, ty + 26, 14, 18, '#6b4a33');
+        }
+        px = e;
+      }
+    };
+    // open ground: mown grass, a path along it, and nothing else
+    const green = (x, y, w, h, n) => {
+      R(x, y, w, h, '#8fbd74');
+      for (let i = 0; i < w; i += 120) R(x + i, y, 60, h, 'rgba(255,255,255,.045)');
+      speck(x, y, w, h, Math.round(w * h / 1400), C.grassD);
+      R(x, y + h / 2 - 30, w, 60, C.walk); R(x, y + h / 2 - 30, w, 5, C.walkD); R(x, y + h / 2 + 25, w, 5, C.walkD);
+      if ((n || 0) % 2 === 0) {                     // a field with its markings, not a lawn
+        R(x + 60, y + 60, w - 120, h - 120, '#87b86d');
+        R(x + 60, y + 60, w - 120, 4, 'rgba(255,255,255,.35)'); R(x + 60, y + h - 64, w - 120, 4, 'rgba(255,255,255,.35)');
+        R(x + 60, y + 60, 4, h - 120, 'rgba(255,255,255,.35)'); R(x + w - 64, y + 60, 4, h - 120, 'rgba(255,255,255,.35)');
+        R(x + w / 2 - 2, y + 60, 4, h - 120, 'rgba(255,255,255,.28)');
+      } else {                                      // a pond with a kerb round it
+        const cx = x + w / 2, cy = y + h / 2, rx = Math.min(w, h) * 0.22;
+        R(cx - rx - 16, cy - rx * 0.7 - 16, rx * 2 + 32, rx * 1.4 + 32, C.walkD);
+        R(cx - rx, cy - rx * 0.7, rx * 2, rx * 1.4, '#6f9ec4');
+        R(cx - rx + 6, cy - rx * 0.7 + 6, rx * 2 - 12, rx * 1.4 - 12, '#8bb6d2');
+      }
+    };
+    // a paved square: no plot lines at all, so it reads as the one place in the district with no frontage
+    const square = (x, y, w, h) => {
+      kerbRing(x, y, w, h);
+      const X0 = ax(x + 5), Y0 = ay(y + 5), X1 = ax(x + w - 5), Y1 = ay(y + h - 5);
+      ctx.fillStyle = 'rgba(120,100,70,.10)';
+      for (let j = Y0; j < Y1; j += 7) ctx.fillRect(X0, j, X1 - X0, 1);
+      for (let i = X0; i < X1; i += 7) ctx.fillRect(i, Y0, 1, Y1 - Y0);
+      R(x + w / 2 - 60, y + 20, 120, h - 40, 'rgba(150,125,90,.10)');
+    };
+
+    // ---- the blocks, from the street edges ----
+    const edges = (a0, a1, cs) => {
+      const out = [a0];
+      for (const r of cs.slice().sort((p, q) => p.c - q.c)) out.push(r.c - r.w / 2, r.c + r.w / 2);
+      out.push(a1);
+      return out;
+    };
+    const lay = (band, vc, hc, style) => {
+      const XE = edges(band.x0, band.x1, vc), YE = edges(band.y0, band.y1, hc);
+      for (let i = 0; i + 1 < XE.length; i += 2) for (let j = 0; j + 1 < YE.length; j += 2) {
+        const x = XE[i], y = YE[j], w = XE[i + 1] - x, h = YE[j + 1] - y;
+        if (w > 60 && h > 60) style(x, y, w, h, i, j);
+      }
+    };
+    lay(WB, wV, wH, (x, y, w, h, i, j) => (j === 2 && (i === 2 || i === 6) ? square(x, y, w, h) : stone(x, y, w, h, i + j)));
+    lay(EB, eV, eH, (x, y, w, h, i, j) => yard(x, y, w, h, i + j));
+    lay(NB, nV, [], (x, y, w, h, i) => gardens(x, y, w, h, i));
+    lay(SB, nV, [], (x, y, w, h, i) => (i === 4 ? yard(x, y, w, h, 1) : green(x, y, w, h, i)));
+
+    // ---- pavements first, asphalt second: a junction is then clean asphalt over pavement ----
+    const paveStrip = (x, y, w, h) => {
+      R(x, y, w, h, C.walk);
+      const X0 = ax(x), Y0 = ay(y), X1 = ax(x + w), Y1 = ay(y + h);
+      ctx.fillStyle = 'rgba(120,100,70,.12)';
+      if (w >= h) { for (let i = X0; i < X1; i += 4) ctx.fillRect(i, Y0, 1, Y1 - Y0); }
+      else { for (let j = Y0; j < Y1; j += 4) ctx.fillRect(X0, j, X1 - X0, 1); }
+      ctx.fillStyle = 'rgba(255,255,255,.10)';
+      if (w >= h) ctx.fillRect(X0, Y0, X1 - X0, 1); else ctx.fillRect(X0, Y0, 1, Y1 - Y0);
+    };
+    for (const r of HR) {
+      paveStrip(r.xa, r.yc - r.w / 2 - PAVE, r.xb - r.xa, PAVE);
+      paveStrip(r.xa, r.yc + r.w / 2, r.xb - r.xa, PAVE);
+      R(r.xa, r.yc - r.w / 2 - 5, r.xb - r.xa, 5, C.walkD);
+      R(r.xa, r.yc + r.w / 2, r.xb - r.xa, 5, C.walkD);
+    }
+    for (const r of VR) {
+      paveStrip(r.xc - r.w / 2 - PAVE, r.ya, PAVE, r.yb - r.ya);
+      paveStrip(r.xc + r.w / 2, r.ya, PAVE, r.yb - r.ya);
+      R(r.xc - r.w / 2 - 5, r.ya, 5, r.yb - r.ya, C.walkD);
+      R(r.xc + r.w / 2, r.ya, 5, r.yb - r.ya, C.walkD);
+    }
+    for (const r of HR) {
+      R(r.xa, r.yc - r.w / 2, r.xb - r.xa, r.w, C.road);
+      R(r.xa, r.yc - r.w / 2, r.xb - r.xa, 4, 'rgba(0,0,0,.20)');
+      R(r.xa, r.yc + r.w / 2 - 4, r.xb - r.xa, 4, 'rgba(0,0,0,.20)');
+      if (r.main) {
+        R(r.xa, r.yc - r.w * 0.26, r.xb - r.xa, 12, 'rgba(26,30,46,.13)');
+        R(r.xa, r.yc + r.w * 0.26 - 12, r.xb - r.xa, 12, 'rgba(26,30,46,.13)');
+      }
+    }
+    for (const r of VR) {
+      R(r.xc - r.w / 2, r.ya, r.w, r.yb - r.ya, C.road);
+      R(r.xc - r.w / 2, r.ya, 4, r.yb - r.ya, 'rgba(0,0,0,.20)');
+      R(r.xc + r.w / 2 - 4, r.ya, 4, r.yb - r.ya, 'rgba(0,0,0,.20)');
+      if (r.main) {
+        R(r.xc - r.w * 0.26, r.ya, 12, r.yb - r.ya, 'rgba(26,30,46,.13)');
+        R(r.xc + r.w * 0.26 - 12, r.ya, 12, r.yb - r.ya, 'rgba(26,30,46,.13)');
+      }
+    }
+    // centre dashes on the main streets, and none inside a junction
+    const inJ = (a, list) => list.some((r) => a > r.c - r.w / 2 - 30 && a < r.c + r.w / 2 + 30);
+    for (const r of HR) if (r.main) for (let x = r.xa + 40; x < r.xb - 120; x += 150) {
+      if (!inJ(x, VR) && !inJ(x + 84, VR)) R(x, r.yc - 3, 84, 6, C.line);
+    }
+    for (const r of VR) if (r.main) for (let y = r.ya + 40; y < r.yb - 120; y += 150) {
+      if (!inJ(y, HR) && !inJ(y + 84, HR)) R(r.xc - 3, y, 6, 84, C.line);
+    }
+    // the margin the ring sits in reads as margin: grass verge between the outermost street and the
+    // hedge, which is where RG stops, so a player standing out there can see the field end
+    R(RG.x0, RG.y0, RG.x1 - RG.x0, 6, 'rgba(60,80,50,.10)');
+  }
   const SY = 142;
   // ---------- paving that holds when the camera is out ----------
   // At 0.78 the pavement is the largest surface in the frame, and a flat grid of identical squares
@@ -1283,6 +1521,13 @@ function drawScene(cv, sheet, sheet2) {
     R(cx - 15, cy - 15, 30, 30, C.out); R(cx - 11, cy - 11, 22, 22, C.capL); R(cx - 6, cy - 6, 12, 12, C.face);
   }
   window.ART_WALK = { x0: WALK.x0 + 16, y0: WALK.y0 + 16, x1: WALK.x1 - 16, y1: WALK.y1 - 16 };
+  // the rectangle the railway ring takes, published the way the walls and the bounds are: the track, the
+  // five stations and the ground all read these four numbers instead of each keeping its own copy
+  window.ART_RING = {
+    x0: RING.x, y0: RING.y, x1: RING.x + RING.w, y1: RING.y + RING.h, deck: RING.deck,
+    outer: { x0: RING.x - RING.deck, y0: RING.y - RING.deck, x1: RING.x + RING.w + RING.deck, y1: RING.y + RING.h + RING.deck },
+    inner: { x0: RING.x + RING.deck, y0: RING.y + RING.deck, x1: RING.x + RING.w - RING.deck, y1: RING.y + RING.h - RING.deck },
+  };
 
   // one warm key light over the middle of the world and a cool ambient that takes the edges,
   // so the frame is not one flat value from corner to corner
