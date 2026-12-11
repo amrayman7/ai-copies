@@ -1098,6 +1098,33 @@ function drawScene(cv, sheet, sheet2) {
         [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
       ];
       for (const [px, pw, o] of PLOTS) plot(px, pw, o);
+      // a kiosk on the kerb, in the gap the two plots leave between x 1256 and 1544. The avenue had
+      // eight front doors and nothing between them that anyone stands at, which is what a street is
+      // missing when it is all houses: the kiosk is where you buy a bottle of water and hear the news.
+      // It stands at the kerb rather than on the pavement for the same reason the cars do: the pavement
+      // band is painted over by the plots, the kerb band is not
+      {
+        const kx = 1330, ky = -2098;
+        R(kx + 2, ky + 46, 88, 5, 'rgba(16,12,8,.26)');
+        R(kx, ky, 84, 44, '#7c8b86');                       // the body
+        R(kx, ky, 84, 4, 'rgba(255,255,255,.18)');
+        R(kx - 4, ky - 6, 92, 11, '#4f5f5a');               // the roof, a little wider than the box
+        R(kx - 4, ky - 6, 92, 3, 'rgba(255,255,255,.22)');
+        R(kx + 9, ky + 9, 32, 17, '#3a474c');               // the serving window
+        R(kx + 11, ky + 11, 28, 13, '#f2d9a6');
+        R(kx + 9, ky + 26, 32, 4, '#b9b2a5');               // the counter
+        R(kx + 9, ky + 30, 32, 3, 'rgba(24,16,10,.22)');
+        R(kx + 56, ky + 8, 20, 28, '#5c6f7a');              // the door on the far side
+        R(kx + 60, ky + 12, 12, 12, 'rgba(198,222,228,.34)');
+        R(kx + 46, ky + 6, 5, 10, '#f2d9a6');               // the sign light over the counter
+        // stock boxes beside it, drawn here rather than with the ground pass's crate() helper, which is
+        // local to that pass and not in scope in this one
+        R(kx + 90, ky + 14, 20, 16, '#b98f63'); R(kx + 93, ky + 17, 14, 10, '#c79a66');
+        R(kx + 92, ky + 32, 18, 14, '#a97e58'); R(kx + 95, ky + 35, 12, 8, '#b98f63');
+        // the window and the sign light are their own live lights, so they stay lit after the night wash
+        LIVE.push({ k: 'lamp', x: kx + 9, y: ky + 9, w: 34, h: 18, py: ky + 48, pw: 150, ph: 60 });
+        LIVE.push({ k: 'lamp', x: kx + 45, y: ky + 5, w: 7, h: 12, py: ky + 48, pw: 110, ph: 46 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.

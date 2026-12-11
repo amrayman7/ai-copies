@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-133';
+  const BUILD = '2026-12-13-134';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -349,6 +349,7 @@
     'حسن الفران': 'العيش لسه سخن، خد واحدة قبل ما تبرد.',
     'سلمى': 'أنا مستنية صحبتي، بنروح المدرسة مع بعض.',
     'عم زكي': 'بسقي الزرع قبل ما الحر يشتد، شمس البلد دي مش بترحم.',
+    'عم سيد': 'أي حاجة ناقصة تلاقيها عندي، أنا قاعد هنا من الصبح لحد ما البلد تنام.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2575,6 +2576,8 @@
     { name: 'حسن الفران', job: 'راجع من الفرن', speed: 24, stand: { x: -1120, y: -1968 } },
     { name: 'سلمى', job: 'مستنية صحبتها', speed: 26, stand: { x: -190, y: -1966 } },
     { name: 'عم زكي', job: 'بيسقي الزرع', speed: 22, stand: { x: 1080, y: -1968 } },
+    // the kiosk on the kerb needs someone behind it, or it is a shed with a light on
+    { name: 'عم سيد', job: 'قاعد في الكشك', speed: 20, stand: { x: 1352, y: -1972 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
