@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-119';
+  const BUILD = '2026-12-13-120';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1768,87 +1768,130 @@
         },
       },
     },
-    // ---------- the villa behind the district's gates. The gates were published as doors and nothing
-    // was behind them: 'villa-gate-<x>' was in neither table below, so the button said
-    // «ادخل فيلا الحي الراقي», the press fell through enterBuilding without a word, and the player was
-    // left standing on the avenue with the same button on screen. One plan for every gate on purpose:
-    // eight plots, one villa, because a different house behind each gate is the interiors work.
-    'villa-house': {
-      name: 'فيلا الحي الراقي', start: 'hall',
-      rooms: {
-        hall: {
-          name: 'مدخل الفيلا', w: 620, h: 420, floor: '#efe7dc', floor2: '#e2d6c6',
-          doors: [
-            { side: 's', at: 0.5 },
-            { side: 'n', at: 0.5, to: 'living', label: 'الصالة' },
-            { side: 'e', at: 0.5, to: 'kitchen', label: 'المطبخ' },
-            { side: 'w', at: 0.5, to: 'bedroom', label: 'غرفة النوم' },
-            { side: 's', at: 0.14, to: 'wc', label: 'الحمام' },
-          ],
-          furn: [
-            { kind: 'shelf', x: 30, y: 26, w: 150, h: 110, id: 'vl-console', box: 'desk', label: 'افتح الدرج', label2: 'درج المدخل', items: ['مفتاح', 'ورقة'] },
-            { kind: 'plant', x: 560, y: 26, w: 34, h: 40 },
-            { kind: 'plant', x: 556, y: 356, w: 34, h: 40 },
-            { kind: 'bench', x: 396, y: 340, w: 170, h: 40, say: 'البيت هادي، والحي كله ساكن من سنين.' },
-          ],
-          people: [],
-        },
-        living: {
-          name: 'صالة الفيلا', w: 680, h: 440, floor: '#f1e9de', floor2: '#e4d8c7',
-          doors: [{ side: 's', at: 0.5, to: 'hall', label: 'المدخل' }],
-          furn: [
-            { kind: 'shelf', x: 30, y: 26, w: 190, h: 100, id: 'vl-tv', box: 'pantry', label: 'افتح الرف', label2: 'رف الصالة', items: ['كتاب', 'شاحن'] },
-            { kind: 'table', x: 250, y: 180, w: 180, h: 100 },
-            { kind: 'chair', x: 226, y: 146, w: 36, h: 36 },
-            { kind: 'chair', x: 420, y: 146, w: 36, h: 36 },
-            { kind: 'chair', x: 226, y: 292, w: 36, h: 36 },
-            { kind: 'chair', x: 420, y: 292, w: 36, h: 36 },
-            { kind: 'bench', x: 40, y: 330, w: 180, h: 40, say: 'الكنبة دي مكان القعدة بعد الغدا.' },
-            { kind: 'plant', x: 622, y: 30, w: 34, h: 40 },
-            { kind: 'plant', x: 618, y: 380, w: 34, h: 40 },
-          ],
-          people: [],
-        },
-        kitchen: {
-          name: 'مطبخ الفيلا', w: 480, h: 360, floor: '#eceee9', floor2: '#dee2db',
-          doors: [{ side: 'w', at: 0.5, to: 'hall', label: 'المدخل' }],
-          furn: [
-            { kind: 'counter', x: 30, y: 26, w: 190, h: 90, id: 'vl-kcab', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب المطبخ', items: ['شاي', 'قهوة', 'بسكوتة'] },
-            { kind: 'fridge', x: 240, y: 26, w: 90, h: 100, id: 'vl-fridge', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المطبخ', items: ['مياه', 'عصير'] },
-            { kind: 'sink', x: 360, y: 26, w: 80, h: 90, id: 'vl-sink', label: 'اغسل إيدك' },
-            { kind: 'table', x: 190, y: 230, w: 160, h: 90 },
-            { kind: 'chair', x: 210, y: 200, w: 36, h: 36 },
-            { kind: 'chair', x: 300, y: 200, w: 36, h: 36 },
-            { kind: 'plant', x: 30, y: 250, w: 34, h: 40 },
-          ],
-          people: [],
-        },
-        bedroom: {
-          name: 'غرفة النوم', w: 520, h: 380, floor: '#f0e8e2', floor2: '#e3d7cd',
-          doors: [{ side: 'e', at: 0.5, to: 'hall', label: 'المدخل' }],
-          furn: [
-            { kind: 'bed', x: 40, y: 40, w: 180, h: 90 },
-            { kind: 'shelf', x: 300, y: 26, w: 150, h: 110, id: 'vl-ward', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب الهدوم', items: ['قميص نضيف', 'كتاب'] },
-            { kind: 'desk', x: 40, y: 220, w: 150, h: 80, id: 'vl-desk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب الغرفة', items: ['ورقة', 'قلم'] },
-            { kind: 'chair', x: 210, y: 244, w: 34, h: 34 },
-            { kind: 'plant', x: 460, y: 320, w: 34, h: 40 },
-          ],
-          people: [],
-        },
-        wc: {
-          name: 'حمام الفيلا', w: 300, h: 260, floor: '#e7eef0', floor2: '#d7e2e5',
-          doors: [{ side: 'n', at: 0.5, to: 'hall', label: 'المدخل' }],
-          furn: [
-            { kind: 'sink', x: 30, y: 30, w: 70, h: 80, id: 'vl-wsink', label: 'اغسل إيدك' },
-            { kind: 'toilet', x: 140, y: 40, w: 60, h: 70, say: 'الحمام نضيف، وفيه مناديل وصابون على الخزانة.' },
-            { kind: 'shelf', x: 230, y: 30, w: 50, h: 90, id: 'vl-wcab', box: 'pantry', label: 'افتح الخزانة', label2: 'خزانة الحمام', items: ['مناديل', 'صابون'] },
-            { kind: 'plant', x: 244, y: 190, w: 34, h: 40 },
-          ],
-          people: [],
-        },
-      },
-    },
   };
+  // ---------- the houses behind the district's gates. Every gate used to open one shared villa: eight
+  // front doors onto the same hallway, and the same family sitting in the same chair in all of them.
+  // Each plot now has its own family, its own rooms and its own cupboards. One template and eight rows
+  // of data, because the layout belongs in one place and what makes two houses on the same avenue
+  // different is a name, a trade, a colour, and what is actually in the shelf when you open it.
+  const VILLA_PLOTS = [
+    { x: -2014, fam: 'عيلة عبد الرحمن', who: 'أ. عبد الرحمن', job: 'محاسب', say: 'اتفضل، البيت بيتك. الحي هادي بعد المغرب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'بسكوتة'], study: true, second: false, kid: null },
+    { x: -1558, fam: 'عيلة فتحي', who: 'أ. فتحي', job: 'مدرس', say: 'الولاد في الجنينة ورا، لو شفتهم قولهم ينزلوا.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'سكر'], study: false, second: true, kid: 'ياسين' },
+    { x: -856, fam: 'بيت سليم', who: 'م. سليم', job: 'مهندس', say: 'أنا لسه راجع من الشغل، سيبلي دقيقة.', wall: '#eceee9', wall2: '#dde2dc', pantry: ['عيش', 'جبنة'], study: true, second: false, kid: null },
+    { x: -386, fam: 'عيلة كمال', who: 'د. كمال', job: 'طبيب', say: 'لو حد في الحي تعبان قول له يعدي عليّا.', wall: '#f2ece6', wall2: '#e5dbd1', pantry: ['لبن', 'تمر'], study: false, second: true, kid: 'مريم' },
+    { x: 344, fam: 'عيلة منصور', who: 'أ. منصور', job: 'تاجر', say: 'السوق شغال من الصبح، تعال شوف المحل وقت ما تحب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'نعناع'], study: true, second: false, kid: null },
+    { x: 890, fam: 'عيلة شاكر', who: 'أ. شاكر', job: 'موظف', say: 'الحي ده أحسن حاجة فيه إنه ساكت بالليل.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'حلاوة'], study: false, second: false, kid: null },
+    { x: 1544, fam: 'عيلة رفعت', who: 'كابتن رفعت', job: 'مدرب كورة', say: 'الملعب قريب، أنا رايح بعد شوية، تحب تيجي؟', wall: '#eceee9', wall2: '#dde2dc', pantry: ['عصير', 'بسكوتة'], study: false, second: true, kid: 'حمادة' },
+    { x: 2114, fam: 'بيت نبيل', who: 'أ. نبيل', job: 'صاحب ورشة', say: 'الورشة على أول الشارع، أي حاجة بايظة هاتها.', wall: '#f2ece6', wall2: '#e5dbd1', pantry: ['مياه', 'تمر'], study: true, second: false, kid: null },
+  ];
+  const villaPlan = (p, i) => {
+    const k = 'vh' + i + '-';
+    const rooms = {
+      hall: {
+        name: 'مدخل البيت', w: 620, h: 420, floor: p.wall, floor2: p.wall2,
+        doors: [
+          { side: 's', at: 0.5 },
+          { side: 'n', at: 0.5, to: 'living', label: 'الصالة' },
+          { side: 'e', at: 0.5, to: 'kitchen', label: 'المطبخ' },
+          { side: 'w', at: 0.5, to: 'bedroom', label: 'أوضة النوم' },
+          { side: 's', at: 0.14, to: 'wc', label: 'الحمام' },
+        ],
+        furn: [
+          { kind: 'shelf', x: 30, y: 26, w: 150, h: 110, id: k + 'console', box: 'desk', label: 'افتح الدرج', label2: 'درج المدخل', items: ['مفتاح', 'ورقة'] },
+          { kind: 'plant', x: 560, y: 26, w: 34, h: 40 },
+          { kind: 'plant', x: 556, y: 356, w: 34, h: 40 },
+          { kind: 'bench', x: 396, y: 340, w: 170, h: 40, say: p.say },
+        ],
+        people: [],
+      },
+      living: {
+        name: 'صالة البيت', w: 680, h: 440, floor: p.wall, floor2: p.wall2,
+        doors: [{ side: 's', at: 0.5, to: 'hall', label: 'المدخل' }],
+        furn: [
+          { kind: 'shelf', x: 30, y: 26, w: 190, h: 100, id: k + 'tv', box: 'pantry', label: 'افتح الرف', label2: 'رف الصالة', items: ['كتاب', 'شاحن'] },
+          { kind: 'table', x: 250, y: 180, w: 180, h: 100 },
+          { kind: 'chair', x: 226, y: 146, w: 36, h: 36 },
+          { kind: 'chair', x: 420, y: 146, w: 36, h: 36 },
+          { kind: 'chair', x: 226, y: 292, w: 36, h: 36 },
+          { kind: 'chair', x: 420, y: 292, w: 36, h: 36 },
+          { kind: 'bench', x: 40, y: 330, w: 180, h: 40, say: p.say },
+          { kind: 'plant', x: 622, y: 30, w: 34, h: 40 },
+          { kind: 'plant', x: 618, y: 380, w: 34, h: 40 },
+        ],
+        people: [{ name: p.who, job: p.job, x: 330, y: 236, say: p.say }],
+      },
+      kitchen: {
+        name: 'المطبخ', w: 480, h: 360, floor: '#eceee9', floor2: '#dee2db',
+        doors: [{ side: 'w', at: 0.5, to: 'hall', label: 'المدخل' }],
+        furn: [
+          { kind: 'counter', x: 30, y: 26, w: 190, h: 90, id: k + 'kcab', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب المطبخ', items: p.pantry },
+          { kind: 'fridge', x: 240, y: 26, w: 90, h: 100, id: k + 'fridge', box: 'pantry', label: 'افتح التلاجة', label2: 'تلاجة المطبخ', items: ['مياه', 'عصير'] },
+          { kind: 'sink', x: 360, y: 26, w: 80, h: 90, id: k + 'sink', label: 'اغسل إيدك' },
+          { kind: 'table', x: 190, y: 230, w: 160, h: 90 },
+          { kind: 'chair', x: 210, y: 200, w: 36, h: 36 },
+          { kind: 'chair', x: 300, y: 200, w: 36, h: 36 },
+          { kind: 'plant', x: 30, y: 250, w: 34, h: 40 },
+        ],
+        people: [],
+      },
+      bedroom: {
+        name: 'أوضة النوم', w: 520, h: 380, floor: p.wall, floor2: p.wall2,
+        doors: [{ side: 'e', at: 0.5, to: 'hall', label: 'المدخل' }],
+        furn: [
+          { kind: 'bed', x: 40, y: 40, w: 180, h: 90 },
+          { kind: 'shelf', x: 300, y: 26, w: 150, h: 110, id: k + 'ward', box: 'pantry', label: 'افتح الدولاب', label2: 'دولاب الهدوم', items: ['قميص نضيف', 'كتاب'] },
+          { kind: 'desk', x: 40, y: 220, w: 150, h: 80, id: k + 'desk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب الغرفة', items: ['ورقة', 'قلم'] },
+          { kind: 'chair', x: 210, y: 244, w: 34, h: 34 },
+          { kind: 'plant', x: 460, y: 320, w: 34, h: 40 },
+        ],
+        people: [],
+      },
+      wc: {
+        name: 'الحمام', w: 300, h: 260, floor: '#e7eef0', floor2: '#d7e2e5',
+        doors: [{ side: 'n', at: 0.5, to: 'hall', label: 'المدخل' }],
+        furn: [
+          { kind: 'sink', x: 30, y: 30, w: 70, h: 80, id: k + 'wsink', label: 'اغسل إيدك' },
+          { kind: 'toilet', x: 140, y: 40, w: 60, h: 70, say: 'الحمام نضيف، وفيه مناديل وصابون على الخزانة.' },
+          { kind: 'shelf', x: 230, y: 30, w: 50, h: 90, id: k + 'wcab', box: 'pantry', label: 'افتح الخزانة', label2: 'خزانة الحمام', items: ['مناديل', 'صابون'] },
+          { kind: 'plant', x: 244, y: 190, w: 34, h: 40 },
+        ],
+        people: [],
+      },
+    };
+    if (p.study) {
+      // the plot with a study gets a room the others do not have, off the living room's east wall
+      rooms.study = {
+        name: 'مكتب البيت', w: 460, h: 360, floor: p.wall, floor2: p.wall2,
+        doors: [{ side: 'w', at: 0.5, to: 'living', label: 'الصالة' }],
+        furn: [
+          { kind: 'desk', x: 40, y: 40, w: 160, h: 80, id: k + 'sdesk', box: 'desk', label: 'افتح الدرج', label2: 'درج المكتب', items: ['ورقة', 'قلم'] },
+          { kind: 'chair', x: 210, y: 64, w: 34, h: 34 },
+          { kind: 'shelf', x: 290, y: 30, w: 140, h: 120, id: k + 'books', box: 'pantry', label: 'افتح الرف', label2: 'رف الكتب', items: ['كتاب', 'دفتر'] },
+          { kind: 'plant', x: 396, y: 286, w: 34, h: 40 },
+        ],
+        people: [],
+      };
+      rooms.living.doors.push({ side: 'e', at: 0.5, to: 'study', label: 'المكتب' });
+    }
+    if (p.second) {
+      // and the plots with children have two rooms off the hall instead of one
+      rooms.bedroom2 = {
+        name: 'أوضة الولاد', w: 480, h: 360, floor: p.wall, floor2: p.wall2,
+        doors: [{ side: 'w', at: 0.5, to: 'hall', label: 'المدخل' }],
+        furn: [
+          { kind: 'bed', x: 40, y: 40, w: 160, h: 80 },
+          { kind: 'bed', x: 240, y: 40, w: 160, h: 80 },
+          { kind: 'shelf', x: 40, y: 200, w: 150, h: 100, id: k + 'kids', box: 'pantry', label: 'افتح الرف', label2: 'رف الولاد', items: ['كتاب', 'لعبة'] },
+          { kind: 'desk', x: 290, y: 220, w: 140, h: 70, id: k + 'kdesk', box: 'desk', label: 'افتح الدرج', label2: 'مكتب الولاد', items: ['قلم', 'كراسة'] },
+        ],
+        people: p.kid ? [{ name: p.kid, job: 'تلميذ', x: 200, y: 300, say: 'بابا في الصالة، ادخل من هنا.' }] : [],
+      };
+      rooms.hall.doors.push({ side: 's', at: 0.86, to: 'bedroom2', label: 'أوضة الولاد' });
+    }
+    return { name: p.fam, start: 'hall', rooms };
+  };
+  VILLA_PLOTS.forEach((p, i) => { BUILDINGS['villa-house-' + i] = villaPlan(p, i); });
+
   const SOLID = { shelf: 1, counter: 1, table: 1, fridge: 1, crate: 1, bed: 1, stair: 1 };
 
   function buildRoom(bid, rid) {
@@ -2042,16 +2085,24 @@
     paintItems();
   }
 
-  // the district's gates are published one per plot as 'villa-gate-<plot x>' and have no entry of their
-  // own; every one of them is the same villa until the interiors work gives each plot its own house
-  const VILLA_GATE = /^villa-gate-/;
+  // the district's gates are published one per plot as 'villa-gate-<plot x>'; the x names the plot, and
+  // the plot names its house. A gate that matches no plot falls back to the first one rather than
+  // leaving the press with nowhere to go
+  const VILLA_GATE = /^villa-gate-(-?\d+)$/;
+
+  function villaFor(id) {
+    const m = String(id).match(VILLA_GATE);
+    const i = m ? VILLA_PLOTS.findIndex((p) => p.x === +m[1]) : -1;
+    const n = i >= 0 ? i : 0;
+    return { bid: 'villa-house-' + n, b: BUILDINGS['villa-house-' + n] };
+  }
 
   function enterBuilding(id) {
-    const gate = VILLA_GATE.test(String(id));
-    const b = BUILDINGS[id] || (gate ? BUILDINGS['villa-house'] : null);
+    const v = VILLA_GATE.test(String(id)) ? villaFor(id) : null;
+    const b = v ? v.b : BUILDINGS[id];
     if (!b) { openInterior(id); return; }
     closeInterior(); closeContainer();
-    pushRoom(gate ? 'villa-house' : id, b.start);
+    pushRoom(v ? v.bid : id, b.start);
   }
 
   function openInterior(id) {
