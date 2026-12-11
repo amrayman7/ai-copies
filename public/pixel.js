@@ -1287,6 +1287,27 @@ function drawScene(cv, sheet, sheet2) {
           LIVE.push({ k: 'lamp', x: lx - 10, y: ly - 104, w: 20, h: 8, py: ly + 6, pw: 210, ph: 66 });
         }
       }
+      // a microbus stop on the pavement in the gap between بيت كمال and بيت منصور, between the lamp at 170
+      // and the palm at 278. The avenue
+      // was a road you could only walk along; a street in this city is also a place you wait at, and the
+      // blue plate on a pole is the thing everybody reads as "a bus stops here". It is drawn after the
+      // plots for the same reason the lamps are, and it keeps their line: the pole stands on the
+      // pavement edge at y -2002, the plate rides above it where the lamps' heads ride.
+      {
+        const sx4 = 210, sy4 = -2002;
+        R(sx4 - 3, sy4 - 88, 6, 90, '#5b5f5e');                    // the pole
+        R(sx4 - 4, sy4 - 90, 8, 4, '#6f7574');
+        R(sx4 - 32, sy4 - 116, 64, 28, '#1f5fa8');                 // the plate, the blue of every bus stop
+        R(sx4 - 32, sy4 - 116, 64, 3, 'rgba(255,255,255,.30)');
+        R(sx4 - 32, sy4 - 92, 64, 4, 'rgba(10,30,60,.35)');
+        R(sx4 - 25, sy4 - 109, 26, 4, '#f2ece0');                  // the lettering, as blocks: at phone size
+        R(sx4 - 25, sy4 - 101, 17, 3, '#cfe0f2');                  // the words themselves would not read
+        R(sx4 + 6, sy4 - 111, 20, 14, '#f2ece0');                  // a little bus on the plate
+        R(sx4 + 8, sy4 - 109, 6, 5, '#1f5fa8'); R(sx4 + 18, sy4 - 109, 6, 5, '#1f5fa8');
+        R(sx4 + 9, sy4 - 101, 4, 4, '#1f5fa8'); R(sx4 + 19, sy4 - 101, 4, 4, '#1f5fa8');
+        // the plate is its own live light, so it is still blue after the night wash greys everything
+        LIVE.push({ k: 'lamp', x: sx4 - 32, y: sy4 - 116, w: 64, h: 28, py: sy4 + 6, pw: 150, ph: 70 });
+      }
       // a palm, for the avenue's pavement. The back-garden tree() is drawn from above and comes out as a
       // flat green block at street level; a palm is a trunk and a ragged fan of fronds, which reads as a
       // tree from across the road at phone size. py is the ground point at the foot of the trunk.

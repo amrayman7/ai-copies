@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-144';
+  const BUILD = '2026-12-13-145';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -353,6 +353,7 @@
     'مينا': 'أنا واقف هنا على كوباية الشاي، أحسن شاي في الشارع كله.',
     'هدى': 'بختار الطماطم، مش هاخد غير الحمرا.',
     'أنور': 'شايل شنطة البقالة، البيت قريب خلاص.',
+    'عم جابر': 'أنا مستني الميكروباص، بيعدي كل شوية من هنا.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2588,6 +2589,8 @@
     { name: 'مينا', job: 'واقف على الشاي', speed: 24, stand: { x: -352, y: -1970 } },
     { name: 'هدى', job: 'بتشتري من العربية', speed: 26, stand: { x: 1486, y: -1968 } },
     { name: 'أنور', job: 'راجع بالبقالة', speed: 26, stand: { x: 1978, y: -1966 } },
+    // and someone waiting at the stop, because a bus stop with nobody at it is a pole with a sign
+    { name: 'عم جابر', job: 'مستني الميكروباص', speed: 24, stand: { x: 236, y: -1966 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
