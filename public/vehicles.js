@@ -249,19 +249,35 @@
   // whoever is standing in it. Same sprite cache, same stage, same depth sort as the drivable cars -
   // not a second car system.
   const TSPECS = [
-    { id: 'tx-1', kind: 'car', paint: 'teal', len: 22, wid: 12 },
-    { id: 'tx-2', kind: 'car', paint: 'yellow', len: 22, wid: 12 },
-    { id: 'tx-3', kind: 'car', paint: 'red', len: 22, wid: 12 },
+    { id: 'tx-1', kind: 'car', paint: 'teal', len: 22, wid: 12, dir: 1 },
+    { id: 'tx-2', kind: 'car', paint: 'yellow', len: 22, wid: 12, dir: 1 },
+    { id: 'tx-3', kind: 'car', paint: 'red', len: 22, wid: 12, dir: 1 },
+    { id: 'tx-4', kind: 'car', paint: 'red', len: 22, wid: 12, dir: -1 },
+    { id: 'tx-5', kind: 'car', paint: 'white', len: 22, wid: 12, dir: -1 },
   ];
   // The lane. The two rows of parked cars leave a band of clear asphalt around the centre line: their
   // drawn bodies end at 1464 on the north side and start again at 1512 on the south. A car's body is 56
   // tall on the screen, so 1489 is the one line where it sits in that band instead of across a parked
   // car - four pixels of it either way, which reads as passing close in a narrow street.
   const LANE_Y = 1489;
+  // The street runs both ways now. A westbound car cannot use that same band - it is one car wide and
+  // the parked rows are 48px apart - so its lane is the asphalt north of it: a body centred at 1400
+  // spans 1372 to 1428, which clears the far kerb at 1326, the parked row that starts at 1464, the
+  // bollards and the light's own pole, and leaves 61px of clear asphalt between the two lanes.
+  const LANE_Y_W = 1400;
+  // where each direction stops for the crossing's light. Eastbound stops west of the crossing at the
+  // line the light already used; westbound meets the light head first, on its own side of the crossing.
+  const STOP_E = 95, STOP_W = 400;
   const TX_CRUISE = 130;                           // px a second, about twice a walker
   const TX_ACC = 150, TX_DEC = 420;
   const WEST_X = -1460, EAST_X = 4400;             // where a car comes into the street and where it has left
-  const TRAFFIC = TSPECS.map((s, i) => ({ spec: s, x: WEST_X + 140 + i * 1900, y: LANE_Y, ang: 0, speed: 0, el: null, cv: null, bucket: -1, frame: 0, fade: 1, gap: 0 }));
+  const TRAFFIC = TSPECS.map((s, i) => ({
+    spec: s, dir: s.dir,
+    x: s.dir > 0 ? WEST_X + 140 + i * 1900 : EAST_X - 140 - (i - 3) * 1900,
+    y: s.dir > 0 ? LANE_Y : LANE_Y_W,
+    ang: s.dir > 0 ? 0 : Math.PI,
+    speed: 0, el: null, cv: null, bucket: -1, frame: 0, fade: 1, gap: 0,
+  }));
   let TX_PLAYER = null;                            // where the player stands this frame
 
   // after dark a car carries its lights. The sprite's lamps are painted warm already, so what a night
@@ -269,9 +285,11 @@
   function headlight(v) {
     if (v.glow) return v.glow;
     const d = document.createElement('div');
-    d.style.cssText = 'position:absolute;left:' + (SIZE_W / 2 + 34) + 'px;top:' + Math.round(SIZE_H * 0.58) +
+    // the cone comes off the nose, and a westbound car's nose is on the other side of the sprite
+    const west = v.dir < 0;
+    d.style.cssText = 'position:absolute;left:' + (west ? SIZE_W / 2 - 34 - 96 : SIZE_W / 2 + 34) + 'px;top:' + Math.round(SIZE_H * 0.58) +
       'px;width:96px;height:22px;pointer-events:none;opacity:0;border-radius:11px;' +
-      'background:linear-gradient(90deg,rgba(255,238,186,.50),rgba(255,238,186,.10) 60%,rgba(255,238,186,0));';
+      'background:linear-gradient(' + (west ? '270deg' : '90deg') + ',rgba(255,238,186,.50),rgba(255,238,186,.10) 60%,rgba(255,238,186,0));';
     elFor(v).append(d);
     v.glow = d;
     return d;
@@ -300,10 +318,15 @@
       if (v.gap > 0) {
         v.gap -= dt;
         if (v.gap > 0) continue;
+        // only the cars going its own way are in its way: the other lane comes in from the far end
         let clear = true;
-        for (const o of TRAFFIC) if (o !== v && o.x - WEST_X < 520) clear = false;
+        for (const o of TRAFFIC) {
+          if (o === v || o.dir !== v.dir) continue;
+          if (v.dir > 0 ? o.x - WEST_X < 520 : EAST_X - o.x < 520) clear = false;
+        }
         if (!clear) { v.gap = 1.2 + 4 * dark; continue; }
-        v.x = WEST_X; v.y = LANE_Y; v.ang = 0; v.speed = 0; v.fade = 0;
+        v.x = v.dir > 0 ? WEST_X : EAST_X; v.y = v.dir > 0 ? LANE_Y : LANE_Y_W;
+        v.ang = v.dir > 0 ? 0 : Math.PI; v.speed = 0; v.fade = 0;
       }
       // what is in the lane ahead of it. The lane is one car wide between the two parked rows - there
       // is no room to pull out and pass, and a car that tried to would be drawn across the parked ones -
@@ -311,11 +334,13 @@
       let nearest = 1e9;
       for (const b of around) {
         if (b.veh === v) continue;
-        const u = b.x - v.x;
+        const u = (b.x - v.x) * v.dir;            // how far ahead it is, whichever way the car faces
         // ahead, or right against the nose. A car behind it is not in its way: counting those stopped
         // every car in the queue at once, each one held by the one behind it
         if (u < -20 || u > 320) continue;
-        if (Math.abs(b.y - v.y) > 34 + b.r) continue;
+        // the two lanes are 89px apart and a car is 56 tall, so a vehicle in the other lane is traffic
+        // going past, not something to stop for. People still block from 50px off the centre line.
+        if (Math.abs(b.y - v.y) > (b.veh ? 70 : 34 + b.r)) continue;
         const room = u - (62 + b.r);
         if (room < nearest) nearest = room;
       }
@@ -323,23 +348,27 @@
       // line goes on rather than stopping in the crossing. The light and the traffic read one clock.
       let hold = 1e9;
       const L = CITY && CITY.light ? CITY.light() : null;
-      if (L && L.stopX != null && v.x < L.stopX) {
-        const d = L.stopX - v.x;
-        if (d < 320 && (L.phase === 'red' || (L.phase === 'amber' && d > 45))) hold = d;
+      if (L && L.stopX != null) {
+        const stopAt = v.dir > 0 ? STOP_E : STOP_W;
+        const approaching = v.dir > 0 ? v.x < stopAt : v.x > stopAt;
+        if (approaching) {
+          const d = Math.abs(stopAt - v.x);
+          if (d < 320 && (L.phase === 'red' || (L.phase === 'amber' && d > 45))) hold = d;
+        }
       }
       let target = cruise;
       if (nearest < 1e9) target = nearest < 8 ? 0 : cruise * Math.min(1, nearest / 140);
       if (hold < 1e9) target = Math.min(target, hold < 8 ? 0 : cruise * Math.min(1, hold / 140));
       if (v.speed < target) v.speed = Math.min(target, v.speed + TX_ACC * dt);
       else v.speed = Math.max(target, v.speed - TX_DEC * dt);
-      v.x += v.speed * dt;
-      v.y = LANE_Y;
-      v.ang = 0;
+      v.x += v.speed * dt * v.dir;
+      v.y = v.dir > 0 ? LANE_Y : LANE_Y_W;
+      v.ang = v.dir > 0 ? 0 : Math.PI;
       v.frame = Math.floor(performance.now() / 220) % 2;
       // it fades in at the west end and out at the east one, so a car never pops into being in front of
       // somebody standing at the end of the street
       v.fade = Math.max(0, Math.min(1, Math.min((v.x - WEST_X) / 150, (EAST_X - v.x) / 150)));
-      if (v.x >= EAST_X - 1) { v.gap = 3 + 5 * dark; v.speed = 0; }
+      if (v.dir > 0 ? v.x >= EAST_X - 1 : v.x <= WEST_X + 1) { v.gap = 3 + 5 * dark; v.speed = 0; }
       placeEl(v);
       paint(v);
       if (v.el) v.el.style.opacity = v.fade >= 1 ? '' : String(+v.fade.toFixed(2));
@@ -1651,7 +1680,7 @@
     train: train,
     // the cars driving the street: what a test watches to see them move, stop and pull round
     traffic: function () {
-      return TRAFFIC.map((v) => ({ id: v.spec.id, x: Math.round(v.x), y: Math.round(v.y), angle: +v.ang.toFixed(3), speed: Math.round(v.speed), fade: +v.fade.toFixed(2), waiting: v.gap > 0 }));
+      return TRAFFIC.map((v) => ({ id: v.spec.id, dir: v.dir, x: Math.round(v.x), y: Math.round(v.y), angle: +v.ang.toFixed(3), speed: Math.round(v.speed), fade: +v.fade.toFixed(2), waiting: v.gap > 0 }));
     },
     driving: function () { return DRIVE ? DRIVE : null; },
     riding: function () { return !!TR.riding; },
