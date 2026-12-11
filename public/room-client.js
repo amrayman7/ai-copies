@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-121';
+  const BUILD = '2026-12-13-122';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1788,7 +1788,9 @@
     const k = 'vh' + i + '-';
     const rooms = {
       hall: {
-        name: 'مدخل البيت', w: 620, h: 420, floor: p.wall, floor2: p.wall2,
+        // the hall is signed with the family's name, so a player who walks in off the avenue can see
+        // whose house he is standing in without opening a door or talking to anyone
+        name: 'مدخل ' + p.fam, w: 620, h: 420, floor: p.wall, floor2: p.wall2,
         doors: [
           { side: 's', at: 0.5 },
           { side: 'n', at: 0.5, to: 'living', label: 'الصالة' },
