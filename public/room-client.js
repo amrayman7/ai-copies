@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-149';
+  const BUILD = '2026-12-13-150';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -343,7 +343,7 @@
     'سمير': 'ماشي مع المدام، مش فاضي دلوقتي.',
     'هانم': 'إحنا مستعجلين شوية، سلام.',
     'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.',
-    'عم صابر': 'أنا قاعد هنا كل يوم بعد المغرب، الحوش ده أهدى حتة في الحي.',
+    'الحاج عبده': 'أنا قاعد هنا كل يوم بعد المغرب، الحوش ده أهدى حتة في الحي.',
     'عم رشدي': 'بغسل العربية قبل ما الشمس تحمي، الحي ده مافيهوش زحمة.',
     'أم ياسر': 'راجعة من السوق، لو ناقصك حاجة من هناك قولي.',
     'حسن الفران': 'العيش لسه سخن، خد واحدة قبل ما تبرد.',
@@ -356,7 +356,7 @@
     'عم جابر': 'أنا مستني الميكروباص، بيعدي كل شوية من هنا.',
     'الحاج محمود': 'الطماطم النهاردة حلوة، خد كيلو وجرب.',
     'أسطى سامي': 'التوك توك بياخد اتنين ورا، لو رايح بعيد قولي.',
-    'عم صابر': 'الفول على النار من بدري، والطعمية لسه طالعة من الزيت.',
+    'الحاج عبده': 'الفول على النار من بدري، والطعمية لسه طالعة من الزيت.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -992,7 +992,7 @@
       name: 'سوق النور',
       rooms: ['الصالة', 'المخزن'],
       people: [
-        { name: 'عم صابر', job: 'صاحب السوق', room: 'الصالة', line: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+        { name: 'الحاج عبده', job: 'صاحب السوق', room: 'الصالة', line: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
         { name: 'وليد', job: 'عامل المخزن', room: 'المخزن', line: 'الكرتونة اللي وصلت النهاردة لسه بتتفك، خد منها براحتك.' },
       ],
       shelves: [
@@ -1208,7 +1208,7 @@
             { kind: 'plant', x: 536, y: 300, w: 34, h: 40 },
           ],
           people: [
-            { name: 'عم صابر', job: 'صاحب السوق', x: 375, y: 244, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
+            { name: 'الحاج عبده', job: 'صاحب السوق', x: 375, y: 244, say: 'أهلاً يا فندم، نورت السوق. اللي تحتاجه هتلاقيه على الرفوف.' },
             { name: 'أم خليل', job: 'زبونة', x: 105, y: 190, say: 'محتاجة بسكوتة للعيال، الرف اللي ورايا فيه بسكوت وشاي.' },
           ],
         },
@@ -2572,7 +2572,7 @@
     // the court between the fifth and sixth plots had a lit bench and nobody on it. He holds the bench
     // by the fountain all evening; a person who keeps one spot is what makes a small square a place
     // people use rather than paving between two walls
-    { name: 'عم صابر', job: 'قاعد على الدكة', speed: 24, stand: { x: 768, y: -1682 } },
+    { name: 'الحاج عبده', job: 'قاعد على الدكة', speed: 24, stand: { x: 768, y: -1682 } },
     // and two people on the avenue itself, which was the one street in the city where nobody was ever
     // outside. They hold their spots in the daytime the way the bench does in the evening: a man with a
     // bucket at his gate and a woman coming back from the market.
@@ -2600,7 +2600,7 @@
     { name: 'أسطى سامي', job: 'واقف جنب التوك توك', speed: 24, stand: { x: 972, y: -1968 } },
     // and the فول cart's own man, in front of his counter. A cart of hot food with nobody behind it is a
     // stove somebody left on the pavement
-    { name: 'عم صابر', job: 'واقف على الفول', speed: 24, stand: { x: 84, y: -1966 } },
+    { name: 'الحاج عبده', job: 'واقف على عربية الفول', speed: 24, stand: { x: 84, y: -1966 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
@@ -4120,7 +4120,7 @@
       const spx = (sp && isFinite(sp.x)) ? sp.x : null, spy = (sp && isFinite(sp.y)) ? sp.y : null;
       // Every surface keeps its own list. One flat list of the room's things is what let كريم stand a
       // water bottle on a bare table, د. ماجدة put the cash drawer's فكة and ورقة on the table beside her,
-      // and عم صابر sell biscuits a shop does not stock: the items were all real, the surface was not.
+      // and الحاج عبده sell biscuits a shop does not stock: the items were all real, the surface was not.
       // A surface with nothing on it is handed over as empty, so a character has nothing to say about it.
       const surfaces = [];
       for (const f of (rm.furn || [])) {
