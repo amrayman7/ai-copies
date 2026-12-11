@@ -302,8 +302,17 @@
         const room = u - (62 + b.r);
         if (room < nearest) nearest = room;
       }
+      // the crossing's light. A car that can still stop at the line does, and one that is already on the
+      // line goes on rather than stopping in the crossing. The light and the traffic read one clock.
+      let hold = 1e9;
+      const L = CITY && CITY.light ? CITY.light() : null;
+      if (L && L.stopX != null && v.x < L.stopX) {
+        const d = L.stopX - v.x;
+        if (d < 320 && (L.phase === 'red' || (L.phase === 'amber' && d > 45))) hold = d;
+      }
       let target = TX_CRUISE;
       if (nearest < 1e9) target = nearest < 8 ? 0 : TX_CRUISE * Math.min(1, nearest / 140);
+      if (hold < 1e9) target = Math.min(target, hold < 8 ? 0 : TX_CRUISE * Math.min(1, hold / 140));
       if (v.speed < target) v.speed = Math.min(target, v.speed + TX_ACC * dt);
       else v.speed = Math.max(target, v.speed - TX_DEC * dt);
       v.x += v.speed * dt;

@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-111';
+  const BUILD = '2026-12-13-112';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -477,6 +477,26 @@
       if (el.style.visibility !== v) el.style.visibility = v;
     }
   }
+  // ---- the traffic light at the crossing ----------------------------------------------------------
+  // The head is painted with all three lamps lit, and the only thing that ever moved was a highlight
+  // running down it. It is a real light now: red, green, amber on one clock, and the cars that drive the
+  // street read the same clock, so the light and the traffic can never disagree about which colour is
+  // showing. The stop line is the near edge of the crossing, so a car waiting on red leaves the crossing
+  // clear instead of standing on it.
+  const LIGHT = { x: 355, stopX: 95, red: 9, green: 9, amber: 2 };
+  const LIGHT_CYCLE = LIGHT.red + LIGHT.green + LIGHT.amber;
+  function lightPhase(now) {
+    const t = ((now == null ? performance.now() : now) / 1000) % LIGHT_CYCLE;
+    if (t < LIGHT.red) return 'red';
+    if (t < LIGHT.red + LIGHT.green) return 'green';
+    return 'amber';
+  }
+  // the painted order down the head: red, amber, green
+  function lightLamp(now) {
+    const p = lightPhase(now);
+    return p === 'red' ? 0 : p === 'amber' ? 1 : 2;
+  }
+
   function liveTick(now) {
     const cv = liveLayer(); if (!cv) return;
     const g = liveCtx, PX = window.ART_PX || 6;
@@ -552,10 +572,17 @@
       } else if (it.k === 'light') {
         // the three lamps are a third of the head each, measured in the same units as X and Y. They used
         // to be drawn 10px and 7px apart in CANVAS pixels while everything else here is world/PX, so the
-        // highlight ran three lamps' worth down the pole and read as a white slab standing on the kerb
-        const idx = [0, 2, 1][Math.floor(t / 3) % 3];
-        g.fillStyle = 'rgba(255,255,255,.45)';
-        g.fillRect(X, Y + idx * (H / 3), W, H / 3);
+        // highlight ran three lamps' worth down the pole and read as a white slab standing on the kerb.
+        // The lamp that is on is now the one left alone and the other two are put out: a white wash on a
+        // painted lamp reads as a pale bar, and all three painted lamps are lit at once.
+        const on = lightLamp();
+        for (let i = 0; i < 3; i++) {
+          if (i === on) continue;
+          g.fillStyle = 'rgba(16,18,20,.66)';
+          g.fillRect(X, Y + i * (H / 3), W, H / 3);
+        }
+        g.fillStyle = 'rgba(255,255,255,.14)';
+        g.fillRect(X, Y + on * (H / 3), W, H / 3);
       } else if (it.k === 'vend') {
         const p2 = (t * 15) % (H + 8);
         g.fillStyle = 'rgba(255,255,255,.18)';
@@ -4114,6 +4141,8 @@
     // where the people on the pavement stand this frame, so the street's own traffic can stop for them
     // instead of driving through them
     people: () => PEDS.map((q) => ({ x: q.x, y: q.y })),
+    // the crossing's light, so a car driving the lane stops on red and goes on green
+    light: () => ({ phase: lightPhase(), x: LIGHT.x, stopX: LIGHT.stopX }),
     bubble: (text, ms) => { const e = els.get('me'); if (e) bubble(e, text, ms); },
     sfxAt: (name, x, y, o) => { if (window.Props && Props.sfxAt) Props.sfxAt(name, x, y, o); },
     // a car that reaches a walker shoves him clear and he flinches. Nobody is driven through: the push
@@ -4326,7 +4355,7 @@
     at: (x, y) => hits(x, y),
   };
 
-  window.__room = { build: BUILD, wallet: (n) => { if (typeof n === 'number') { WALLET.n = n; saveWallet(); } return walletN(); }, shop: () => shopHere(), price: (n) => priceOf(n), hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, light: () => lightPhase(), wallet: (n) => { if (typeof n === 'number') { WALLET.n = n; saveWallet(); } return walletN(); }, shop: () => shopHere(), price: (n) => priceOf(n), hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
