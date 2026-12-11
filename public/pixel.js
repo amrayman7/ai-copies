@@ -1339,6 +1339,42 @@ function drawScene(cv, sheet, sheet2) {
         R(kx3 + 88, ky3 + 3, 14, 6, '#e6c04a');                 // its little sign board on the roof
         R(kx3 + 90, ky3 + 4, 10, 4, '#23272b');
       }
+      // a fruit-and-veg barrow in the long gap between بيت فتحي and بيت سليم, the hand cart that turns up
+      // on every street in this city in the morning and stays till the light goes. The west stretch of the
+      // avenue had nothing on it but two parked cars and a wall, and a barrow of tomatoes is the cheapest
+      // way to make that stretch somewhere to stop. The first cut was a long thin deck with two wheels and
+      // read as a bench with boxes on it; this one is shorter and rides on the single big wheel a كارو
+      // actually has, with the load stacked higher than the deck.
+      {
+        const vx3 = -1186, vy3 = -2098;
+        const disc4 = (cx, cy, r, col) => {
+          for (let i = -r; i <= r; i++) {
+            const hw = Math.round(Math.sqrt(Math.max(0, r * r - i * i)));
+            if (hw > 0) R(cx - hw, cy + i, hw * 2, 1, col);
+          }
+        };
+        R(vx3 + 6, vy3 + 46, 104, 4, 'rgba(16,12,8,.26)');       // its shadow on the kerb
+        disc4(vx3 + 54, vy3 + 32, 14, '#2a2f33');                // the one big wheel
+        disc4(vx3 + 54, vy3 + 32, 6, '#8d949a');
+        disc4(vx3 + 54, vy3 + 32, 2, '#2a2f33');
+        R(vx3 - 12, vy3 + 20, 24, 5, '#8a6a44');                 // the handles, where he pulls it
+        R(vx3 + 4, vy3 + 16, 104, 9, '#9a7748');                 // the deck
+        R(vx3 + 4, vy3 + 16, 104, 3, 'rgba(255,255,255,.22)');
+        R(vx3 + 4, vy3 + 22, 104, 3, '#6d5333');
+        R(vx3 + 46, vy3 + 24, 16, 10, '#6d5333');                // the fork down to the wheel
+        // the morning's load: three crates and a sack, stacked above the deck
+        const cr = (cx, cy2, w, fruit) => {
+          R(cx, cy2, w, 17, '#b98f63'); R(cx + 1, cy2 + 1, w - 2, 15, '#c79a66');
+          for (let fx = cx + 3; fx < cx + w - 3; fx += 5) {
+            R(fx, cy2 + 2, 3, 5, fruit); R(fx + 1, cy2 + 9, 3, 5, fruit);
+          }
+          R(cx, cy2, w, 2, 'rgba(255,255,255,.18)');
+        };
+        cr(vx3 + 8, vy3 - 1, 30, '#c2452f');                     // tomatoes
+        cr(vx3 + 41, vy3 - 1, 30, '#6f9b3f');                    // greens
+        cr(vx3 + 74, vy3 - 1, 30, '#e08a2e');                    // oranges
+        R(vx3 + 6, vy3 + 14, 100, 2, 'rgba(24,16,10,.18)');      // the crates' shade on the deck
+      }
       // a palm, for the avenue's pavement. The back-garden tree() is drawn from above and comes out as a
       // flat green block at street level; a palm is a trunk and a ragged fan of fronds, which reads as a
       // tree from across the road at phone size. py is the ground point at the foot of the trunk.
