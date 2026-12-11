@@ -2130,7 +2130,21 @@ function drawScene(cv, sheet, sheet2) {
   // the bakery: a red awning, a tray of bread in the window, a vent on the roof
   shopfront(-220, 1650, 170, 190, {
     wall: '#e6d7bd', sign: '#7a4a33', lit: '#f2d9a6', awn: '#c0503f', door: '#7c5a43', plinth: '#c9b79b',
-    roofExtra: (x, G) => { R(x + 116, G + 40, 34, 30, '#9aa3a2'); R(x + 120, G + 44, 26, 22, '#b6bdbb'); R(x + 120, G + 44, 26, 3, 'rgba(255,255,255,.20)'); },
+    roofExtra: (x, G) => {
+      R(x + 116, G + 40, 34, 30, '#9aa3a2'); R(x + 120, G + 44, 26, 22, '#b6bdbb'); R(x + 120, G + 44, 26, 3, 'rgba(255,255,255,.20)');
+      // the roof is the biggest surface in the bottom of the frame when the player walks out of the
+      // office, and it was a grey field. Every roof on this street carries the same three things: a
+      // water tank, a dish, and washing - so the near roofs get them, drawn here where the roof is
+      R(x + 26, G + 78, 40, 6, 'rgba(40,36,28,.16)');            // the tank's shade
+      R(x + 28, G + 34, 36, 46, '#cfd3cf');                      // the tank
+      R(x + 28, G + 34, 36, 5, '#e2e6e2');
+      R(x + 28, G + 52, 36, 4, '#b3b8b3'); R(x + 28, G + 68, 36, 4, '#b3b8b3');
+      R(x + 28, G + 34, 6, 46, 'rgba(255,255,255,.24)');
+      R(x + 40, G + 26, 12, 8, '#a6a49a');                       // its lid and pipe
+      R(x + 84, G + 60, 4, 18, '#8d8674');                       // the dish's pole
+      for (let i = 0; i < 5; i++) R(x + 74 + i, G + 44 + i * 3, 26 - i * 4, 3, '#d8d6ca');   // the dish
+      R(x + 84, G + 56, 6, 5, '#8f8d84');
+    },
     extra: (x, G, w, h, T2, ww, dx) => {
       R(x + 14, T2 + 66, ww - 12, 38, C.out2); R(x + 18, T2 + 70, ww - 20, 30, '#dcb27e');
       for (let i = 0; i < 3; i++) R(x + 22 + i * 15, T2 + 76, 11, 8, '#e8c48a');
@@ -2158,7 +2172,24 @@ function drawScene(cv, sheet, sheet2) {
   // the pharmacy: a green cross on the wall beside the door, a dish on the roof
   shopfront(-480, 1650, 170, 190, {
     wall: '#e9e9e2', sign: '#2f4a3a', lit: '#cfe8d0', door: '#6f8fa6', plinth: '#c3c7c2',
-    roofExtra: (x, G) => { R(x + 28, G + 56, 26, 18, '#8f8d84'); R(x + 120, G + 30, 12, 34, '#9aa3a2'); R(x + 108, G + 26, 36, 6, '#b6bdbb'); },
+    roofExtra: (x, G) => {
+      R(x + 28, G + 56, 26, 18, '#8f8d84'); R(x + 120, G + 30, 12, 34, '#9aa3a2'); R(x + 108, G + 26, 36, 6, '#b6bdbb');
+      // a pigeon coop: the one thing on a roof in this city that reads at a glance from the street, a
+      // lattice box up on legs with a bird or two on the shelf outside it
+      R(x + 60, G + 70, 56, 5, 'rgba(40,36,28,.18)');
+      R(x + 64, G + 62, 4, 12, '#8d8674'); R(x + 106, G + 62, 4, 12, '#8d8674');
+      R(x + 60, G + 26, 56, 38, '#a97e58');
+      R(x + 60, G + 26, 56, 4, '#c9a06f');
+      for (let i = 0; i < 5; i++) R(x + 63 + i * 11, G + 30, 3, 32, 'rgba(60,40,20,.34)');
+      for (let i = 0; i < 3; i++) R(x + 60, G + 36 + i * 10, 56, 2, 'rgba(60,40,20,.28)');
+      R(x + 56, G + 20, 64, 7, '#8f8d84');                       // the coop's tin lid
+      R(x + 56, G + 20, 64, 2, 'rgba(255,255,255,.26)');
+      R(x + 120, G + 58, 9, 7, '#e8e3d6'); R(x + 122, G + 58, 5, 3, '#8f8d84');   // a bird on the shelf
+      R(x + 74, G + 58, 8, 6, '#cfc9bb');
+      R(x + 30, G + 96, 2, 26, '#8d8674'); R(x + 140, G + 96, 2, 26, '#8d8674');  // the washing line
+      R(x + 30, G + 96, 112, 2, '#b9b2a5');
+      for (let k = 0; k < 4; k++) R(x + 40 + k * 24, G + 98, 15, 20, k % 2 ? '#f2e7cf' : '#b9c2c0');
+    },
     extra: (x, G, w, h, T2) => {
       R(x + w - 68, T2 + 56, 26, 26, C.out); R(x + w - 63, T2 + 61, 16, 16, '#5f9a63');
       R(x + w - 58, T2 + 64, 6, 10, '#f2e7cf'); R(x + w - 61, T2 + 67, 12, 4, '#f2e7cf');
@@ -2167,7 +2198,18 @@ function drawScene(cv, sheet, sheet2) {
   // the cafe: a green awning and two stools out on the pavement
   shopfront(-740, 1650, 170, 190, {
     wall: '#e8ddc6', sign: '#3d4548', lit: '#e0b64a', awn: '#8b9a6b', door: '#7c5a43', plinth: '#cbb99b',
-    roofExtra: (x, G) => { R(x + 40, G + 46, 52, 40, '#9aa3a2'); R(x + 44, G + 50, 44, 32, '#b6bdbb'); R(x + 44, G + 50, 44, 4, 'rgba(255,255,255,.18)'); },
+    roofExtra: (x, G) => {
+      R(x + 40, G + 46, 52, 40, '#9aa3a2'); R(x + 44, G + 50, 44, 32, '#b6bdbb'); R(x + 44, G + 50, 44, 4, 'rgba(255,255,255,.18)');
+      R(x + 104, G + 84, 42, 6, 'rgba(40,36,28,.16)');
+      R(x + 106, G + 40, 38, 46, '#d8d6ca');                     // the tank
+      R(x + 106, G + 40, 38, 5, '#e8e6dc');
+      R(x + 106, G + 58, 38, 4, '#b9b7ac'); R(x + 106, G + 74, 38, 4, '#b9b7ac');
+      R(x + 106, G + 40, 6, 46, 'rgba(255,255,255,.26)');
+      R(x + 118, G + 32, 12, 8, '#a6a49a');
+      R(x + 24, G + 74, 4, 20, '#8d8674');                       // a dish on a pole, tilted up
+      for (let i = 0; i < 5; i++) R(x + 14 + i, G + 58 + i * 3, 26 - i * 4, 3, '#e8e3d6');
+      R(x + 24, G + 70, 6, 5, '#8f8d84');
+    },
     extra: (x, G, w) => {
       for (const sx3 of [x + 18, x + w - 46]) {
         R(sx3, G + 12, 20, 5, '#8f9694'); R(sx3 + 5, G + 17, 10, 26, '#5b5f5e');
