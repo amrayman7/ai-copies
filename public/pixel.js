@@ -2253,7 +2253,7 @@ function drawScene(cv, sheet, sheet2) {
       const wash = ['#c0503f', '#f2e7cf', '#3f6b8c', '#e8c48a'];
       for (let k = 0; k < 4; k++) { R(x + 40 + k * 24, G + 96, 16, 22, wash[k]); R(x + 40 + k * 24, G + 96, 16, 2, 'rgba(255,255,255,.34)'); }
     },
-    extra: (x, G, w, h, T2, ww, dx) => {
+    extra: (x, G, w, h, T2, ww, dx, dw) => {
       R(x + w - 68, T2 + 56, 26, 26, C.out); R(x + w - 63, T2 + 61, 16, 16, '#5f9a63');
       R(x + w - 58, T2 + 64, 6, 10, '#f2e7cf'); R(x + w - 61, T2 + 67, 12, 4, '#f2e7cf');
       // the pharmacy's own pavement after dark: a bin, cartons of stock waiting to go in, a plastic
