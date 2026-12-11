@@ -1162,6 +1162,34 @@ function drawScene(cv, sheet, sheet2) {
         LIVE.push({ k: 'lamp', x: kx + 9, y: ky + 9, w: 34, h: 18, py: ky + 48, pw: 150, ph: 60 });
         LIVE.push({ k: 'lamp', x: kx + 45, y: ky + 5, w: 7, h: 12, py: ky + 48, pw: 110, ph: 46 });
       }
+      // a fruit stall beside the kiosk, in the hundred units the gap leaves between the kiosk's stock
+      // boxes and بيت رفعت's wall. It stands on the same kerb band as the kiosk, for the same reason the
+      // kiosk and the cars do: the pavement band is painted over by the plots, the kerb band is not.
+      // A street where the only thing to buy is a bottle of water is half a street.
+      {
+        const sx = 1450, sy = -2098;
+        R(sx + 2, sy + 44, 86, 5, 'rgba(16,12,8,.26)');            // its shadow on the kerb
+        R(sx + 6, sy + 20, 5, 26, '#6d5333');                      // two legs
+        R(sx + 76, sy + 20, 5, 26, '#6d5333');
+        R(sx + 2, sy + 16, 82, 7, '#9a7748');                      // the trestle top
+        R(sx + 2, sy + 16, 82, 2, 'rgba(255,255,255,.18)');
+        const crate2 = (cx, cy2, w, fruit) => {                    // three crates, one fruit each
+          R(cx, cy2, w, 12, '#b98f63'); R(cx + 1, cy2 + 1, w - 2, 10, '#c79a66');
+          for (let fx = cx + 3; fx < cx + w - 3; fx += 5) {
+            R(fx, cy2 + 2, 3, 3, fruit); R(fx + 1, cy2 + 6, 3, 3, fruit);
+          }
+        };
+        crate2(sx + 5, sy + 2, 24, '#e08a2e');                     // oranges
+        crate2(sx + 31, sy + 2, 24, '#c2452f');                    // tomatoes
+        crate2(sx + 57, sy + 2, 24, '#6f9b3f');                    // greens
+        R(sx - 2, sy - 20, 4, 36, '#6d5333'); R(sx + 86, sy - 20, 4, 36, '#6d5333');  // the awning's poles
+        for (let ax2 = sx - 6, si = 0; ax2 < sx + 92; ax2 += 12, si++) {
+          R(ax2, sy - 22, 12, 12, si % 2 ? '#f2ece0' : '#b8452f');  // red and white in turns
+        }
+        R(sx - 6, sy - 10, 98, 3, 'rgba(24,16,10,.24)');            // its shade on the crates
+        // the bulb under the awning is its own live light, so the stall still glows after the night wash
+        LIVE.push({ k: 'lamp', x: sx + 20, y: sy - 10, w: 48, h: 10, py: sy + 30, pw: 150, ph: 56 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.
