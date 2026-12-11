@@ -1301,7 +1301,18 @@ function drawScene(cv, sheet, sheet2) {
   R(ux, uy + 30, 1000, 230, C.out); R(ux + 6, uy + 36, 988, 218, '#e3d5bd');
   R(ux - 12, uy + 12, 1024, 30, C.out); R(ux - 6, uy + 18, 1012, 18, '#a35f4d');
   R(ux + 380, uy - 54, 240, 70, C.out); R(ux + 386, uy - 48, 228, 58, '#d9c7a4'); R(ux + 440, uy - 110, 120, 60, C.out); R(ux + 446, uy - 104, 108, 48, '#a35f4d');
-  for (let i = 0; i < 12; i++) { const wx = ux + 40 + i * 78 + (i > 5 ? 120 : 0); if (wx > ux + 380 && wx < ux + 610) continue; winRect(ctx, ax, ay, wx, uy + 72, 46, 66); winRect(ctx, ax, ay, wx, uy + 170, 46, 56); }
+  for (let i = 0; i < 12; i++) {
+    const wx = ux + 40 + i * 78 + (i > 5 ? 120 : 0);
+    if (wx > ux + 380 && wx < ux + 610) continue;
+    winRect(ctx, ax, ay, wx, uy + 72, 46, 66); winRect(ctx, ax, ay, wx, uy + 170, 46, 56);
+    // the university works late: two rows of windows that keep a light in them after dark. Not every
+    // one of them: a wall of identical lit windows reads as a texture, so one in five is a room
+    // somebody switched off, and the two rows are on different patterns
+    const litTop = ((i * 37) % 5) === 0 ? 0.12 : 1;
+    const litLow = ((i * 53 + 2) % 5) === 0 ? 0.12 : 1;
+    LIVE.push({ k: 'window', x: wx + 2, y: uy + 74, w: 42, h: 62, b: litTop });
+    LIVE.push({ k: 'window', x: wx + 2, y: uy + 172, w: 42, h: 52, b: litLow });
+  }
   R(ux + 440, uy + 150, 120, 110, C.out); R(ux + 446, uy + 156, 108, 98, '#7c5a43'); R(ux + 494, uy + 160, 6, 100, C.out);
   for (let i = 0; i < 4; i++) { R(ux + 410 + i * 56, uy + 36, 14, 130, '#f1e8d3'); R(ux + 410 + i * 56, uy + 36, 14, 6, C.out); }
   // the trees stay where they were, at the kerb where he liked them; the green they stood on is gone
@@ -1335,6 +1346,9 @@ function drawScene(cv, sheet, sheet2) {
     R(wx + 2, wy + 2, ww - 4, 3, 'rgba(255,255,255,.34)');
     R(wx + Math.round(ww / 2) - 2, wy, 4, wh, C.out2);
     R(wx - 8, wy + wh + 4, ww + 16, 6, '#cec2a8');
+    // the glass keeps a light in it after dark. Only a shop that is open: a shuttered front with a lit
+    // window in it is a shop with its lights on behind a steel door
+    if (!o.shut) LIVE.push({ k: 'window', x: wx + 2, y: wy + 2, w: ww - 4, h: wh - 4 });
     // the sign band over the window
     R(x + 8, T + 14, w - 16, 28, C.out); R(x + 12, T + 18, w - 24, 20, o.sign);
     R(x + 18, T + 22, w - 60, 5, o.lit); R(x + 18, T + 29, w - 84, 4, o.lit2 || o.lit);

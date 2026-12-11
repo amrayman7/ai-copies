@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-113';
+  const BUILD = '2026-12-13-114';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -545,9 +545,10 @@
     }
     if (cv.style.visibility === 'hidden') cv.style.visibility = '';
     if (nightEl && nightEl.style.display === 'none') nightEl.style.display = '';
+    // one read of the clock for the whole frame: the wash and the windows are the same darkness
+    const dark = nightAmt(clockNowMin());
     if (nightEl) {
-      const amt = nightAmt(clockNowMin());
-      const op = (amt * 0.58).toFixed(3);
+      const op = (dark * 0.58).toFixed(3);
       if (nightEl.dataset.op !== op) { nightEl.dataset.op = op; nightEl.style.opacity = op; }
     }
     const k = cam.k || 1;
@@ -615,6 +616,16 @@
             g.fillRect(bX - bW * 0.55, bY + bH * 0.58, bW * 0.42, 1);
             g.fillRect(bX - bW * 0.95, bY + bH * 0.66, bW * 0.34, 1);
           }
+        }
+      } else if (it.k === 'window') {
+        // a window is glass in the day and a light in it at night. The strength comes from the same
+        // number the wash uses, so a window can never be lit on a street the sun is still on
+        const bb = dark * (it.b == null ? 1 : it.b);
+        if (bb > 0.02) {
+          g.fillStyle = 'rgba(255,212,138,' + (0.40 * bb).toFixed(3) + ')';
+          g.fillRect(X, Y, W, H);
+          g.fillStyle = 'rgba(255,240,198,' + (0.28 * bb).toFixed(3) + ')';
+          g.fillRect(X, Y, W, Math.max(1, Math.round(H * 0.2)));
         }
       } else if (it.k === 'light') {
         // the three lamps are a third of the head each, measured in the same units as X and Y. They used
