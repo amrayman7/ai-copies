@@ -1054,6 +1054,23 @@ function drawScene(cv, sheet, sheet2) {
         R(x + w - 100, RF0 + 65, 38, 4, 'rgba(28,18,10,.24)');
         R(x + Math.round(w / 2) - 20, RF0 + RF - 42, 40, 32, '#b6b0a1');
         R(x + Math.round(w / 2) - 20, RF0 + RF - 42, 40, 4, 'rgba(255,255,255,.16)');
+        // a line of washing across the front yard, which is what the front yard of a house on this
+        // street is for. The roof was the first place I tried and it does not read from the road: the
+        // clothes sit a few pixels tall at the far edge of the tiles and nobody sees them. In the yard
+        // they hang at eye level, over the drive, in front of the wall, where the street looks.
+        if (o.wash) {
+          const lx0 = x + 46, lx1 = x + w - 46, ly0 = -2076;
+          R(lx0, ly0, 4, 26, '#8d8577'); R(lx1 - 4, ly0, 4, 26, '#8d8577');
+          R(lx0, ly0 + 4, lx1 - lx0, 2, 'rgba(40,34,26,.55)');
+          const CLOTH = ['#e8e0cb', '#c2452f', '#4a7fb5', '#e6c04a', '#6f9b3f', '#8a6fae'];
+          for (let i = 0, cx3 = lx0 + 12; cx3 < lx1 - 16; cx3 += 26, i++) {
+            const cw2 = 18 + (i % 3) * 4, ch2 = 18 + (i % 2) * 9;
+            R(cx3, ly0 + 6, cw2, ch2, CLOTH[i % CLOTH.length]);
+            R(cx3, ly0 + 6, cw2, 2, 'rgba(255,255,255,.25)');
+            R(cx3, ly0 + 6 + ch2, cw2, 2, 'rgba(28,18,10,.22)');
+          }
+
+        }
       };
       // one walled plot: wall and gate on the avenue, drive, forecourt, villa, back garden
       const plot = (x, w, o) => {
@@ -1128,11 +1145,11 @@ function drawScene(cv, sheet, sheet2) {
         [-2014, 414, { house: 'بيت عبد الرحمن', garage: 'w', wall: '#e6dcc6', roof: TERRA, car: '#8d9aa8' }],                  // drive on the -1890 path
         [-1558, 414, { house: 'بيت فتحي', garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true, bin: true }],   // on the -1266 path
         [-856, 242, { house: 'بيت سليم', wall: '#e6dcc6', roof: WEATH, one: true, car: '#a9705a' }],                     // the bungalow
-        [-386, 442, { house: 'بيت كمال', garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2, car: '#5c6f7a' }],
+        [-386, 442, { house: 'بيت كمال', garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2, car: '#5c6f7a', wash: true }],
         [344, 366, { house: 'بيت منصور', garage: 'w', wall: '#ded3bb', roof: SLATE, wins: 2 }],
-        [890, 366, { house: 'بيت شاكر', garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true, car: '#c9c3b4' }],
+        [890, 366, { house: 'بيت شاكر', garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true, car: '#c9c3b4', wash: true }],
         [1544, 342, { house: 'بيت رفعت', garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e', bin: true }],        // on the 1641 path
-        [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
+        [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2, wash: true }],
       ];
       for (const [px, pw, o] of PLOTS) plot(px, pw, o);
       // a kiosk on the kerb, in the gap the two plots leave between x 1256 and 1544. The avenue had
