@@ -1242,14 +1242,36 @@ function drawScene(cv, sheet, sheet2) {
           LIVE.push({ k: 'lamp', x: lx - 10, y: ly - 104, w: 20, h: 8, py: ly + 6, pw: 210, ph: 66 });
         }
       }
+      // a palm, for the avenue's pavement. The back-garden tree() is drawn from above and comes out as a
+      // flat green block at street level; a palm is a trunk and a ragged fan of fronds, which reads as a
+      // tree from across the road at phone size. py is the ground point at the foot of the trunk.
+      const palm = (px, py, sz) => {
+        const h = Math.round(sz * 2);
+        R(px - sz * 0.5, py - 3, sz, 6, 'rgba(50,60,40,.16)');
+        for (let t = 0; t < h; t += 4) {
+          const lean = Math.round((t / h) * (t / h) * 7);
+          R(px - 4 + lean, py - t - 4, 7, 5, t % 8 ? '#8a7355' : '#7d6749');
+        }
+        const cx2 = px + 3 + 7, cy2 = py - h - 4;
+        for (let f = 0; f < 9; f++) {
+          const a = (f / 9) * Math.PI * 2 + 0.3;
+          const len = sz * (0.85 + ((f * 7) % 3) * 0.12);
+          for (let t = 2; t < len; t += 3) {
+            const fx2 = cx2 + Math.cos(a) * t;
+            const fy2 = cy2 + Math.sin(a) * t * 0.5 - (t / len) * 5;
+            R(fx2 - 1, fy2 - 1, 3, 3, t < len * 0.4 ? '#4f8a52' : '#3f6638');
+          }
+        }
+        R(cx2 - 3, cy2 - 2, 7, 6, '#6b4a33');
+        R(cx2 - 2, cy2 + 3, 4, 4, '#8a5a2e');
+      };
       // a line of trees on the pavement, one every other lamp. The avenue was walls, kerb and road with
       // nothing green anywhere along it: the pavement between the plots is the one band left to plant,
       // and a canopy over the kerb is what makes a street feel lived in rather than drawn. They stand
       // clear of the kiosk, the stall and the shop, and clear of every lamp.
-      for (let tx2 = -1882; tx2 < 2500; tx2 += 432) {
-        if (tx2 > 1220 && tx2 < 2110) continue;
-        tree(tx2, -2073, 88);
-      }
+      [-1882, -1450, -1018, -586, -154, 278, 710, 1142, 2206, 2438].forEach((tx2, i) => {
+        if (i % 3 === 1) tree(tx2, -2073, 88); else palm(tx2, -2006, 38);
+      });
       // the avenue's lamps: the pavement's own, and the court's
       const rqLamp = (x, y) => {
         R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
