@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-108';
+  const BUILD = '2026-12-13-109';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2418,6 +2418,12 @@
     { id: 'n-rest3',   kind: 'rest',   x: -200, y: 1600, name: 'في الضل' },
     { id: 'n-people',  kind: 'people', x: 400,  y: 1600, name: 'نص السوق' },
     { id: 'n-people2', kind: 'people', x: 900,  y: 1600, name: 'آخر السوق' },
+    // a street of ten people with two places to drink sends five of them to one counter, which reads as
+    // a queue at a café and not as a city: every need keeps more than one place to go to
+    { id: 'n-food3',   kind: 'food',   x: -820, y: 1600, name: 'طرف السوق' },
+    { id: 'n-drink3',  kind: 'drink',  x: 760,  y: 1600, name: 'الرصيف الشرقي' },
+    { id: 'n-rest4',   kind: 'rest',   x: -292, y: 1620, name: 'قعدة المخبز' },
+    { id: 'n-people3', kind: 'people', x: -67,  y: 1588, name: 'قدام المحل' },
   ];
   let NEED_SEATS_OK = null;
   function needSeats() {

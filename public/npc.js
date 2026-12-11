@@ -1076,7 +1076,7 @@
         if (best && !(n.at === best.id && bd < NEED_ARRIVE)) {
           n.asked = now;
           if (n.at !== best.id) n.routeAt = now;
-          if (call('route', c.id, best)) n.at = best.id;
+          if (call('route', c.id, best)) { n.at = best.id; taken.add(best.id); }
         }
       } else if (top.v < 0.22 && n.at && now - n.asked > 6000) {
         n.asked = now;
