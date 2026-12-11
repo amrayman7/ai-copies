@@ -431,6 +431,43 @@ function drawScene(cv, sheet, sheet2) {
     // hedge, which is where RG stops, so a player standing out there can see the field end
     R(RG.x0, RG.y0, RG.x1 - RG.x0, 6, 'rgba(60,80,50,.10)');
 
+    // ---------- the fence along the railway ----------
+    // The ring is level with the ground, so a player walks over the rails as if they were open grass and
+    // the track read as a grey strip lying in a field. A fence runs along the city side of the deck,
+    // broken only where a street meets it, so every crossing the city already had is still there and the
+    // rails read as something you keep off. It is drawn here, on the ground, because the track itself is
+    // vehicles.js's: this file owns the fence, ART_RING stays the one rectangle both of them read.
+    {
+      const D = RING.deck;
+      const IX0 = CRING.x + D, IY0 = CRING.y + D;
+      const IX1 = CRING.x + CRING.w - D, IY1 = CRING.y + CRING.h - D;
+      const MOUTH = 130;              // half a street plus its two pavements: the gap a mouth needs
+      const gapNS = [-1000, 200, 1400, 2600, 3800].map((c) => [c - MOUTH, c + MOUTH]);
+      const gapEW = [-2750, -1870, -990, -110, 770, 1650, 2530, 3410].map((c) => [c - MOUTH, c + MOUTH]);
+      const runs = (a, b, gaps) => {
+        const out = []; let at = a;
+        for (const [g0, g1] of gaps.slice().sort((p2, q2) => p2[0] - q2[0])) {
+          if (g1 <= at) continue;
+          if (g0 > at) out.push([at, Math.min(g0, b)]);
+          at = Math.max(at, g1);
+          if (at >= b) break;
+        }
+        if (at < b) out.push([at, b]);
+        return out;
+      };
+      const post = (x, y) => { R(x - 4, y - 5, 9, 12, '#6b5a48'); R(x - 4, y - 5, 9, 3, '#8d8674'); };
+      const railH = (y, x0, x1) => { R(x0, y, x1 - x0, 5, '#4a4a46'); R(x0, y, x1 - x0, 2, 'rgba(255,255,255,.20)'); };
+      const railV = (x, y0, y1) => { R(x, y0, 5, y1 - y0, '#4a4a46'); R(x, y0, 2, y1 - y0, 'rgba(255,255,255,.20)'); };
+      for (const [a, b] of runs(IX0, IX1, gapNS)) {
+        railH(IY0, a, b); for (let x = a + 40; x < b - 10; x += 120) post(x, IY0);
+        railH(IY1 - 5, a, b); for (let x = a + 40; x < b - 10; x += 120) post(x, IY1 - 5);
+      }
+      for (const [a, b] of runs(IY0, IY1, gapEW)) {
+        railV(IX0, a, b); for (let y = a + 40; y < b - 10; y += 120) post(IX0, y);
+        railV(IX1 - 5, a, b); for (let y = a + 40; y < b - 10; y += 120) post(IX1 - 5, y);
+      }
+    }
+
     // ---------- the market quarter: the west end of الحي الشعبي ----------
     // The popular band's west end, and the frontage the new محطة السوق will face. Six plots: the market
     // hall (open, walkable, no walls), two workshops, three shops, a back-row warehouse and four
