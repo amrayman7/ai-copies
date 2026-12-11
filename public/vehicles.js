@@ -202,7 +202,7 @@
   // Where each one starts, and what it is. A car is 21 art px long — the same as the parked cars the
   // street is already drawn with — so a car you can drive sits in the bay like the ones that cannot.
   const SPECS = {
-    'car-a': { id: 'car-a', kind: 'car', paint: 'red', len: 22, wid: 12, x: 1180, y: 1475, ang: 0 },
+    'car-a': { id: 'car-a', kind: 'car', paint: 'red', len: 22, wid: 12, x: 1180, y: 1600, ang: 0 },
     'car-b': { id: 'car-b', kind: 'car', paint: 'yellow', len: 22, wid: 12, x: 2620, y: 950, ang: -Math.PI / 2 },
     'amb': { id: 'amb', kind: 'ambulance', paint: 'white', len: 24, wid: 12, x: 2620, y: 300, ang: -Math.PI / 2, boxy: true, stripe: true, cross: true, siren: true },
   };
@@ -222,6 +222,7 @@
     if (el && el !== LAYER) {
       LAYER = el;
       for (const v of VEH.values()) if (v.el && v.el.parentNode !== LAYER) LAYER.append(v.el);
+      for (const v of TRAFFIC) if (v.el && v.el.parentNode !== LAYER) LAYER.append(v.el);
       for (const T of TRAINS) for (const t of T.els) if (t && t.parentNode !== LAYER) LAYER.append(t);
       if (TRACK_EL && TRACK_EL.parentNode !== LAYER) LAYER.append(TRACK_EL);
       if (PATHS_EL && PATHS_EL.parentNode !== LAYER) LAYER.append(PATHS_EL);
@@ -241,6 +242,83 @@
   // the sprite's last row is the car's wheels, and those stand on the ground a little in front of the
   // footprint's centre: the same idea as a person's feet being the bottom row of their sprite
   const GROUND = 30;
+
+  // ---- traffic: the cars that drive the street on their own ---------------------------------------
+  // Every car on this street was parked art, and two of them could be driven by hand. These are the
+  // ones that move by themselves: they take the lane the parked rows leave open and they stop for
+  // whoever is standing in it. Same sprite cache, same stage, same depth sort as the drivable cars -
+  // not a second car system.
+  const TSPECS = [
+    { id: 'tx-1', kind: 'car', paint: 'teal', len: 22, wid: 12 },
+    { id: 'tx-2', kind: 'car', paint: 'yellow', len: 22, wid: 12 },
+    { id: 'tx-3', kind: 'car', paint: 'red', len: 22, wid: 12 },
+  ];
+  // The lane. The two rows of parked cars leave a band of clear asphalt around the centre line: their
+  // drawn bodies end at 1464 on the north side and start again at 1512 on the south. A car's body is 56
+  // tall on the screen, so 1489 is the one line where it sits in that band instead of across a parked
+  // car - four pixels of it either way, which reads as passing close in a narrow street.
+  const LANE_Y = 1489;
+  const TX_CRUISE = 130;                           // px a second, about twice a walker
+  const TX_ACC = 150, TX_DEC = 420;
+  const WEST_X = -1460, EAST_X = 4400;             // where a car comes into the street and where it has left
+  const TRAFFIC = TSPECS.map((s, i) => ({ spec: s, x: WEST_X + 140 + i * 1900, y: LANE_Y, ang: 0, speed: 0, el: null, cv: null, bucket: -1, frame: 0, fade: 1, gap: 0 }));
+  let TX_PLAYER = null;                            // where the player stands this frame
+
+  // what is in the lane: the player, the people on the street, every vehicle that is not this one
+  function trafficAround() {
+    const out = [];
+    if (TX_PLAYER && TX_PLAYER.x != null) out.push({ x: TX_PLAYER.x, y: TX_PLAYER.y, r: 20 });
+    if (CITY && CITY.people) { try { for (const q of CITY.people()) out.push({ x: q.x, y: q.y, r: 16 }); } catch (e) {} }
+    for (const o of VEH.values()) out.push({ x: o.x, y: o.y, r: 52, veh: o });
+    for (const o of TRAFFIC) out.push({ x: o.x, y: o.y, r: 52, veh: o });
+    return out;
+  }
+
+  // one frame of traffic. The street runs one way: a car comes in at the west end, drives the lane and
+  // leaves at the east end, and the next one follows it in. Nothing here touches the driving car.
+  function stepTraffic(dt, p) {
+    TX_PLAYER = p || null;
+    const around = trafficAround();
+    for (const v of TRAFFIC) {
+      if (v.gap > 0) {
+        v.gap -= dt;
+        if (v.gap > 0) continue;
+        let clear = true;
+        for (const o of TRAFFIC) if (o !== v && o.x - WEST_X < 520) clear = false;
+        if (!clear) { v.gap = 1.2; continue; }
+        v.x = WEST_X; v.y = LANE_Y; v.ang = 0; v.speed = 0; v.fade = 0;
+      }
+      // what is in the lane ahead of it. The lane is one car wide between the two parked rows - there
+      // is no room to pull out and pass, and a car that tried to would be drawn across the parked ones -
+      // so anything standing in it stops the traffic instead of being driven through or driven round.
+      let nearest = 1e9;
+      for (const b of around) {
+        if (b.veh === v) continue;
+        const u = b.x - v.x;
+        // ahead, or right against the nose. A car behind it is not in its way: counting those stopped
+        // every car in the queue at once, each one held by the one behind it
+        if (u < -20 || u > 320) continue;
+        if (Math.abs(b.y - v.y) > 34 + b.r) continue;
+        const room = u - (62 + b.r);
+        if (room < nearest) nearest = room;
+      }
+      let target = TX_CRUISE;
+      if (nearest < 1e9) target = nearest < 8 ? 0 : TX_CRUISE * Math.min(1, nearest / 140);
+      if (v.speed < target) v.speed = Math.min(target, v.speed + TX_ACC * dt);
+      else v.speed = Math.max(target, v.speed - TX_DEC * dt);
+      v.x += v.speed * dt;
+      v.y = LANE_Y;
+      v.ang = 0;
+      v.frame = Math.floor(performance.now() / 220) % 2;
+      // it fades in at the west end and out at the east one, so a car never pops into being in front of
+      // somebody standing at the end of the street
+      v.fade = Math.max(0, Math.min(1, Math.min((v.x - WEST_X) / 150, (EAST_X - v.x) / 150)));
+      if (v.x >= EAST_X - 1) { v.gap = 3; v.speed = 0; }
+      placeEl(v);
+      paint(v);
+      if (v.el) v.el.style.opacity = v.fade >= 1 ? '' : String(+v.fade.toFixed(2));
+    }
+  }
 
   function elFor(v) {
     if (v.el && v.el.isConnected) return v.el;
@@ -1428,6 +1506,7 @@
     if (on === SHOWN) return;
     SHOWN = on;
     for (const v of VEH.values()) if (v.el) v.el.style.visibility = on ? '' : 'hidden';
+    for (const v of TRAFFIC) if (v.el) v.el.style.visibility = on ? '' : 'hidden';
     for (const T of TRAINS) for (const d of T.els) if (d) d.style.visibility = on ? '' : 'hidden';
     if (TRACK_EL) TRACK_EL.style.visibility = on ? '' : 'hidden';
   }
@@ -1459,6 +1538,8 @@
     }
     if (TRAIN_ON && TR.riding) return stepRide();
     if (TRAIN_ON) platformHint(now, p);
+    // the street's own traffic drives whether or not the player is sitting in a car: he should meet it
+    stepTraffic(Math.min(dt || 0.016, 0.05), p || { x: 0, y: 0 });
     if (DRIVE) return stepDrive(dt || 0.016, p || { x: 0, y: 0, jx: 0, jy: 0 });
     for (const v of VEH.values()) { placeEl(v); paint(v); }
     return null;
@@ -1471,6 +1552,14 @@
     // The tighter footprint is only for this car's own movement, so it can thread the parked row
     for (const v of VEH.values()) {
       if (IGNORE && v.spec.id === IGNORE) continue;
+      const ca = Math.cos(v.ang), sa = Math.sin(v.ang);
+      const dx = x - v.x, dy = y - v.y;
+      const u = dx * ca + dy * sa, w = -dx * sa + dy * ca;
+      if (Math.abs(u) <= v.spec.len * ART / 2 + pad && Math.abs(w) <= v.spec.wid * ART / 2 + pad) return true;
+    }
+    // a car that is driving the street is as solid as a parked one: nobody walks through it
+    for (const v of TRAFFIC) {
+      if (v.fade < 0.4) continue;
       const ca = Math.cos(v.ang), sa = Math.sin(v.ang);
       const dx = x - v.x, dy = y - v.y;
       const u = dx * ca + dy * sa, w = -dx * sa + dy * ca;
@@ -1530,6 +1619,10 @@
     tick: tick,
     hit: hit,
     train: train,
+    // the cars driving the street: what a test watches to see them move, stop and pull round
+    traffic: function () {
+      return TRAFFIC.map((v) => ({ id: v.spec.id, x: Math.round(v.x), y: Math.round(v.y), angle: +v.ang.toFixed(3), speed: Math.round(v.speed), fade: +v.fade.toFixed(2), waiting: v.gap > 0 }));
+    },
     driving: function () { return DRIVE ? DRIVE : null; },
     riding: function () { return !!TR.riding; },
     // every consist, not just the one being ridden: a test holds all three against the same schedule

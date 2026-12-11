@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-110';
+  const BUILD = '2026-12-13-111';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -4111,6 +4111,9 @@
     inCity: () => inCity(),
     bounds: () => bounds(),
     playerEl: () => els.get('me') || null,
+    // where the people on the pavement stand this frame, so the street's own traffic can stop for them
+    // instead of driving through them
+    people: () => PEDS.map((q) => ({ x: q.x, y: q.y })),
     bubble: (text, ms) => { const e = els.get('me'); if (e) bubble(e, text, ms); },
     sfxAt: (name, x, y, o) => { if (window.Props && Props.sfxAt) Props.sfxAt(name, x, y, o); },
     // a car that reaches a walker shoves him clear and he flinches. Nobody is driven through: the push
