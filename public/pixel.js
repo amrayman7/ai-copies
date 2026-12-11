@@ -837,6 +837,7 @@ function drawScene(cv, sheet, sheet2) {
         R(x - 16, y - 104, 32, 16, '#3b3f3e');
         R(x - 12, y - 100, 24, 8, '#f2e6bd');
         R(x - 3, y - 6, 6, 8, '#2c2f2e');
+        LIVE.push({ k: 'lamp', x: x - 12, y: y - 100, w: 24, h: 8, py: y + 8, pw: 210, ph: 66 });
       };
       qLamp(-1710, 3012); qLamp(-760, 3012); qLamp(-260, 3012);   // the first sits on a sign piece, not in a way in
       // both bins stand on pavement, not in a street: the first on the workshops' front walk, the
@@ -1065,6 +1066,7 @@ function drawScene(cv, sheet, sheet2) {
         R(x - 16, y - 104, 32, 16, '#3b3f3e');
         R(x - 12, y - 100, 24, 8, '#f2e6bd');
         R(x - 3, y - 6, 6, 8, '#2c2f2e');
+        LIVE.push({ k: 'lamp', x: x - 12, y: y - 100, w: 24, h: 8, py: y + 8, pw: 210, ph: 66 });
       };
       rqLamp(-1990, S0 + 12); rqLamp(620, S0 + 12); rqLamp(1520, S0 + 12); rqLamp(2330, S0 + 12);
       // ---- the north row: 243 of depth, so no villa. A garden wall on the avenue with gates, and
@@ -1438,7 +1440,7 @@ function drawScene(cv, sheet, sheet2) {
   for (let i = 0; i < 4; i++) R(fx - 40 + i * 26, fy - 62, 8, 124, 'rgba(255,255,255,.12)');
   const bench = (x, y) => { reg('sofa', x, y, 68, 22); R(x - 34, y - 10, 68, 22, C.out); R(x - 30, y - 6, 60, 14, '#b98f63'); R(x - 30, y - 6, 60, 4, '#cfa87b'); R(x - 26, y + 12, 8, 8, C.out); R(x + 18, y + 12, 8, 8, C.out); R(x - 34, y - 22, 68, 10, C.out); R(x - 30, y - 18, 60, 6, '#a87f55'); };
   bench(-236, 400); bench(-236, 720); bench(-84, 400); bench(-84, 720);
-  const lamp = (x, y) => { R(x - 4, y - 96, 8, 96, '#5b5f5e'); R(x - 14, y - 108, 28, 14, '#6f7574'); R(x - 10, y - 104, 20, 8, '#ffe9b0'); R(x - 12, y - 2, 24, 6, 'rgba(60,40,20,.18)'); };
+  const lamp = (x, y) => { R(x - 4, y - 96, 8, 96, '#5b5f5e'); R(x - 14, y - 108, 28, 14, '#6f7574'); R(x - 10, y - 104, 20, 8, '#ffe9b0'); R(x - 12, y - 2, 24, 6, 'rgba(60,40,20,.18)'); LIVE.push({ k: 'lamp', x: x - 10, y: y - 104, w: 20, h: 8, py: y + 6, pw: 210, ph: 66 }); };
   lamp(-268, 340); lamp(-268, 880); lamp(-52, 340); lamp(-52, 880);
   for (const [ttx, tty] of [[-240, 500], [-70, 620], [-240, 620], [-70, 500]]) spr(257, 129, 14, 30, ttx, tty);
 
@@ -2840,7 +2842,7 @@ function groundScene(cv, rect, kind) {
   const bollard = (x, y) => { R(x - 8, y - 26, 16, 26, '#3b3f3e'); R(x - 11, y - 33, 22, 9, '#55595a'); R(x - 5, y - 24, 4, 16, 'rgba(255,255,255,.16)'); R(x - 13, y - 1, 26, 4, '#2c2f2e'); };
   const crate = (x, y, s) => { R(x, y, s, s, '#a87f52'); R(x + 3, y + 3, s - 6, s - 6, '#c79a66'); R(x, y + s / 2 - 2, s, 4, '#8d6942'); R(x + s / 2 - 2, y, 4, s, '#8d6942'); };
   const netPile = (x, y, w) => { R(x, y, w, w * 0.45, '#5e6b58'); for (let i = 0; i < 7; i++) R(x + 4 + i * (w - 8) / 7, y - 5, 3, w * 0.55, 'rgba(226,226,206,.34)'); R(x + 8, y + w * 0.36, w - 16, 6, '#4c5850'); };
-  const lampPost = (x, y) => { R(x - 4, y - 96, 8, 96, '#4a4f4e'); R(x - 18, y - 112, 36, 18, '#3b3f3e'); R(x - 13, y - 107, 26, 9, '#f2e6bd'); R(x - 6, y - 4, 12, 6, '#2c2f2e'); };
+  const lampPost = (x, y) => { R(x - 4, y - 96, 8, 96, '#4a4f4e'); R(x - 18, y - 112, 36, 18, '#3b3f3e'); R(x - 13, y - 107, 26, 9, '#f2e6bd'); R(x - 6, y - 4, 12, 6, '#2c2f2e'); LIVE.push({ k: 'lamp', x: x - 13, y: y - 107, w: 26, h: 9, py: y + 8, pw: 230, ph: 70 }); };
   const slipway = (x, y, w, h) => { R(x, y, w, h, '#c2bba8'); for (let i = 0; i < h; i += 44) R(x, y + i, w, 3, 'rgba(90,84,70,.30)'); R(x, y, 9, h, C.walkD); R(x + w - 9, y, 9, h, C.walkD); };
   const reeds = (x, y, n) => { for (let i = 0; i < n; i++) { const px = x + (rnd() - 0.5) * 44, py = y + (rnd() - 0.5) * 34; R(px, py - 20, 3, 20, '#5e8449'); R(px - 2, py - 26, 7, 8, '#8a9a5e'); } };
   const benchP = (x, y) => { R(x, y - 2, 62, 9, '#b48a5c'); R(x, y + 7, 62, 6, '#9a7448'); R(x + 5, y + 13, 6, 12, '#5a4430'); R(x + 51, y + 13, 6, 12, '#5a4430'); };
