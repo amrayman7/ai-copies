@@ -1073,13 +1073,6 @@ function drawScene(cv, sheet, sheet2) {
         const pcx = Math.round((o.garage ? (bayX === vx ? vx + bayW + (vw - bayW) / 2 : vx + (vw - bayW) / 2) : vx + vw / 2));
         R(pcx - 17, S0 + 22, 34, 40, C.walk); R(pcx - 17, S0 + 22, 34, 4, C.walkD);
         R(x + 24, S0 + 30, 26, 16, '#6f9b58'); R(x + w - 58, S0 + 30, 26, 16, '#6f9b58');
-        // the kerb is painted white and black in turns, the way every street in the country marks its
-        // edge. It goes in the road band rather than on the pavement, because the pavement band is
-        // painted over by this plot's own drawing and the kerb band is not - the same reason the cars
-        // stand at the kerb and not in the forecourt
-        for (let kx2 = x; kx2 < x + w - 20; kx2 += 60) {
-          R(kx2, -2070, 58, 8, (((kx2 / 60) | 0) % 2) ? '#e8e0cb' : '#3f4248');
-        }
         // whose house you are standing at, read off the drive: the eight forecourts were eight copies of
         // one drawing - same paving, same two shrubs, nothing parked - so a car in some drives and a bin
         // out on others is the cheapest way to stop the avenue looking like eight prints of one house
