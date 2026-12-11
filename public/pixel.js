@@ -2138,21 +2138,21 @@ function drawScene(cv, sheet, sheet2) {
       // the bakery's rack of عيش out on the pavement, on the same line the cafe's stools take: a bakery
       // with its bread inside the window sells bread to nobody walking past at night, and the rack is the
       // one thing on this front that says the oven is still going
-      const rk = dx - 60;
-      R(rk - 4, G + 8, 56, 4, '#8d8674');                        // the top rail
-      R(rk - 4, G + 8, 4, 40, '#8d8674'); R(rk + 48, G + 8, 4, 40, '#8d8674');
-      R(rk - 4, G + 44, 56, 4, '#6f6759');
+      const rk = x + 8, rb = G - 4;                              // its feet on the pavement, at the wall
+      R(rk - 4, rb - 44, 56, 4, '#8d8674');                      // the top rail
+      R(rk - 4, rb - 44, 4, 44, '#8d8674'); R(rk + 48, rb - 44, 4, 44, '#8d8674');
+      R(rk - 4, rb - 8, 56, 4, '#6f6759');
       for (let i = 0; i < 3; i++) {
-        const ty = G + 14 + i * 11;
+        const ty = rb - 40 + i * 12;
         R(rk - 2, ty, 52, 5, '#b9b2a5');                        // a tray
         R(rk - 2, ty, 52, 2, 'rgba(255,255,255,.30)');
         for (let bx2 = rk + 1; bx2 < rk + 47; bx2 += 10) {       // the loaves on it
-          R(bx2, ty - 3, 8, 4, '#e2c58f'); R(bx2 + 1, ty - 4, 6, 2, '#efd7a8');
+          R(bx2, ty - 4, 8, 4, '#e2c58f'); R(bx2 + 1, ty - 5, 6, 2, '#efd7a8');
         }
       }
-      R(rk - 8, G + 48, 64, 4, 'rgba(30,36,54,.20)');            // its shadow on the pavement
+      R(rk - 8, rb, 64, 4, 'rgba(30,36,54,.20)');                // its shadow on the pavement
       // and the empty trays stacked by the door, the way they are at closing time
-      R(dx + 4, G + 40, 30, 4, '#b9b2a5'); R(dx + 6, G + 36, 26, 4, '#a6a49a'); R(dx + 8, G + 32, 22, 4, '#b9b2a5');
+      R(dx + 6, rb - 8, 30, 4, '#b9b2a5'); R(dx + 8, rb - 12, 26, 4, '#a6a49a'); R(dx + 10, rb - 16, 22, 4, '#b9b2a5');
     },
   });
   // the pharmacy: a green cross on the wall beside the door, a dish on the roof
