@@ -1382,6 +1382,14 @@ function drawScene(cv, sheet, sheet2) {
       R(dx - 10, G - 2, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 6, dw + 20, 3, 'rgba(24,28,44,.28)');
     }
     R(x + w - 6, T + 6, 10, H - 24, '#8d8674');                              // a downpipe at the joint
+    // a lamp bracket under the sign at the east joint, one to a bay. It was two brackets on a row of
+    // eleven fronts, painted but unregistered: the far side went black at night above the road while
+    // the near side lit up, so the street had light on one side only. Registered now, with the pool
+    // falling on the road below the kerb, which is what a wall lamp on a shopfront actually lights.
+    const lxp = x + w - 14;
+    R(lxp - 11, G - 124, 22, 8, '#8f9694');
+    R(lxp - 7, G - 126, 14, 4, '#ffe9b0');
+    LIVE.push({ k: 'lamp', x: lxp - 7, y: G - 126, w: 14, h: 4, py: G + 46, pw: 220, ph: 70 });
     if (o.poster) { R(x + 18, G - 128, 26, 34, '#e8dcc2'); R(x + 21, G - 125, 20, 28, '#f4ecd8'); R(x + 24, G - 121, 14, 4, '#a35f4d'); R(x + 24, G - 114, 10, 2, '#8a8170'); R(x + 24, G - 110, 14, 2, '#8a8170'); }
   };
   const FAR_WALL = ['#cfd3cf', '#e2d6c2', '#d8d2c4', '#e6ddc8', '#d4d6d0', '#c9cdc9'];
@@ -1416,8 +1424,7 @@ function drawScene(cv, sheet, sheet2) {
   });
   // and the street furniture that side would have: a bin by the crossing, two lamp brackets, an AC box
   R(96, 1290, 26, 40, '#9aa3a2'); R(100, 1296, 18, 26, '#b9c2c0');
-  R(560, 1200, 22, 8, '#8f9694'); R(564, 1198, 14, 4, '#ffe9b0');
-  R(1290, 1204, 22, 8, '#8f9694'); R(1294, 1202, 14, 4, '#ffe9b0');
+  // the two brackets that used to stand here are one to a bay now, placed by the bay itself
   R(700, 1258, 40, 22, '#9aa3a2'); R(704, 1262, 32, 14, '#b6bdbb');
   R(1500, 1288, 26, 40, '#9aa3a2'); R(1504, 1294, 18, 26, '#b9c2c0');
 
