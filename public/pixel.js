@@ -1609,6 +1609,9 @@ function drawScene(cv, sheet, sheet2) {
     R(x + 10, T2 + 54, ww, 56, C.out2); R(x + 14, T2 + 58, ww - 8, 48, 'rgba(200,224,228,.55)');
     R(x + 14 + Math.round((ww - 8) / 2) - 2, T2 + 58, 4, 48, C.out2);
     R(x + 18, T2 + 60, 12, 10, 'rgba(255,255,255,.35)');
+    // and the glass keeps a light in it after dark, the same as the far side of the street: a shop that
+    // is open shows its window from the pavement, not a black rectangle with a lit sign over it
+    LIVE.push({ k: 'window', x: x + 16, y: T2 + 60, w: ww - 12, h: 44 });
     R(x + 6, T2 + 50, ww + 8, 5, '#cec2a8');
     if (o.awn) {
       for (let i = 0; i < Math.floor((ww + 4) / 16); i++) R(x + 8 + i * 16, T2 + 44, 16, 12, i % 2 ? o.awn : '#f2e7cf');
@@ -1620,6 +1623,15 @@ function drawScene(cv, sheet, sheet2) {
     R(dx + dw - 20, G - 60, 5, 12, C.metalL);
     R(dx - 10, G, dw + 20, 8, '#cec2a8'); R(dx - 10, G + 8, dw + 20, 3, 'rgba(24,28,44,.30)');
     R(dx + 4, G - 6, dw - 8, 6, '#8b6b4f');
+    // a bracket lamp under the sign, over the door. The street had no light of its own: the wash came in
+    // and the wall went black while the window burned, which reads as a lit room behind a dark front
+    // instead of a shop with its light on outside as well. The head is registered so the live layer can
+    // put a pool of it on the pavement; the art alone is a bright rectangle on a dark wall.
+    const lx = dx + Math.round(dw / 2);
+    R(lx - 2, T2 + 55, 4, 14, '#4a4f4e');
+    R(lx - 13, T2 + 44, 26, 11, '#3b3f3e');
+    R(lx - 10, T2 + 47, 20, 5, '#ffe9b0');
+    LIVE.push({ k: 'lamp', x: lx - 10, y: T2 + 47, w: 20, h: 5, py: G - 26, pw: 180, ph: 52 });
     if (o.extra) o.extra(x, G, w, h, T2, ww, dx, dw);
   };
   // the bakery: a red awning, a tray of bread in the window, a vent on the roof

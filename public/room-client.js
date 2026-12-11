@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-114';
+  const BUILD = '2026-12-13-115';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -626,6 +626,23 @@
           g.fillRect(X, Y, W, H);
           g.fillStyle = 'rgba(255,240,198,' + (0.28 * bb).toFixed(3) + ')';
           g.fillRect(X, Y, W, Math.max(1, Math.round(H * 0.2)));
+        }
+      } else if (it.k === 'lamp') {
+        // a lamp on a wall is a light on the street, not a bright rectangle: the head glows and the
+        // pavement under it catches a pool. Three ellipses rather than a gradient, because this layer
+        // snaps to the art grid and a gradient would come out as a smooth smear in a pixel street.
+        const lv = dark * (it.b == null ? 1 : it.b);
+        if (lv > 0.02) {
+          const PY = (it.py == null ? it.y + 120 : it.py - oy) / PX;
+          const PW = (it.pw || 200) / PX, PH = (it.ph || 62) / PX;
+          const cx = X + W / 2;
+          for (let i = 3; i >= 1; i--) {
+            const f = i / 3;
+            g.fillStyle = 'rgba(255,206,128,' + (0.40 * lv * (1 - f * 0.6)).toFixed(3) + ')';
+            g.beginPath(); g.ellipse(cx, PY, PW * 0.5 * f, PH * 0.5 * f, 0, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = 'rgba(255,232,172,' + (0.42 * lv).toFixed(3) + ')';
+          g.fillRect(X - 1, Y - 1, W + 2, H + 2);
         }
       } else if (it.k === 'light') {
         // the three lamps are a third of the head each, measured in the same units as X and Y. They used
