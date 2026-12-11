@@ -2051,6 +2051,31 @@ function drawScene(cv, sheet, sheet2) {
   R(tx + 396, T - 34, 34, 26, '#9aa3a2'); R(tx + 406, T - 28, 22, 9, '#6f7a79');
   R(tx + 108, B - 132, 30, 16, '#cfc6ad'); R(tx + 111, B - 129, 24, 10, '#b9ae92');
   R(tx + 116, B - 126, 14, 4, '#6d6450');
+  // the market's own stock out on the pavement: drinks crates stacked by the windows, two cardboard
+  // boxes and a hand truck leaning on the wall. A shop that sells bottles has bottles outside it on the
+  // street after dark, and the pavement in front of this wall was bare from the door to the kiosk
+  {
+    const pv = ty - 2;                                     // the pavement line in front of the wall
+    R(tx + 316, pv + 1, 44, 4, 'rgba(30,26,20,.26)');      // the shade they sit in
+    for (let i = 0; i < 3; i++) {                          // three blue crates of bottles
+      const cy = pv - i * 13;
+      R(tx + 320, cy - 13, 36, 13, '#1b4f8f');
+      R(tx + 320, cy - 13, 36, 3, '#3b7ecb');
+      for (let b = 0; b < 4; b++) R(tx + 323 + b * 9, cy - 10, 6, 7, 'rgba(180,214,226,.55)');
+      R(tx + 320, cy - 3, 36, 2, '#123a6b');
+    }
+    for (let i = 0; i < 2; i++) {                          // and two boxes beside them
+      const cy = pv - i * 15;
+      R(tx + 362, cy - 15, 32, 15, '#b98f63');
+      R(tx + 362, cy - 15, 32, 3, '#cfa87b');
+      R(tx + 376, cy - 12, 4, 9, 'rgba(60,40,20,.28)');
+    }
+    // the hand truck, leaning: two wheels, a frame and its handle
+    R(tx + 404, pv - 4, 10, 10, '#3a3f42'); R(tx + 402, pv - 6, 14, 3, '#5b6a70');
+    R(tx + 406, pv - 44, 4, 40, '#6f7574');
+    R(tx + 402, pv - 46, 12, 4, '#8f9694');
+    R(tx + 396, pv - 30, 12, 4, '#8f9694');
+  }
   window.ART_DOORS = [{ id: 'shop-noor', name: 'سوق النور', x: tx + 226, y: ty + 10, r: 130 }];
   for (const d of RQ_D) window.ART_DOORS.push(d);        // the villa district's gates, published here
   // a kiosk beside the tower, open and lit
