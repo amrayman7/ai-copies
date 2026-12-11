@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-128';
+  const BUILD = '2026-12-13-129';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -344,6 +344,8 @@
     'هانم': 'إحنا مستعجلين شوية، سلام.',
     'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.',
     'عم صابر': 'أنا قاعد هنا كل يوم بعد المغرب، الحوش ده أهدى حتة في الحي.',
+    'عم رشدي': 'بغسل العربية قبل ما الشمس تحمي، الحي ده مافيهوش زحمة.',
+    'أم ياسر': 'راجعة من السوق، لو ناقصك حاجة من هناك قولي.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2560,6 +2562,11 @@
     // by the fountain all evening; a person who keeps one spot is what makes a small square a place
     // people use rather than paving between two walls
     { name: 'عم صابر', job: 'قاعد على الدكة', speed: 24, stand: { x: 768, y: -1682 } },
+    // and two people on the avenue itself, which was the one street in the city where nobody was ever
+    // outside. They hold their spots in the daytime the way the bench does in the evening: a man with a
+    // bucket at his gate and a woman coming back from the market.
+    { name: 'عم رشدي', job: 'بيغسل العربية', speed: 24, stand: { x: 470, y: -1970 } },
+    { name: 'أم ياسر', job: 'رجّاعة من السوق', speed: 26, stand: { x: 1622, y: -1964 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
