@@ -1190,6 +1190,45 @@ function drawScene(cv, sheet, sheet2) {
         // the bulb under the awning is its own live light, so the stall still glows after the night wash
         LIVE.push({ k: 'lamp', x: sx + 20, y: sy - 10, w: 48, h: 10, py: sy + 30, pw: 150, ph: 56 });
       }
+      // a corner shop (بقالة) at the east end of the avenue, in the gap the two last plots leave between
+      // x 1886 and 2114. The east end had eight front doors and nothing else; a street where you can buy
+      // a bottle of water at one end and nothing at the other is only half a street. Same kerb band and
+      // the same 44 depth as the kiosk, so it stands in the road edge and not in the road.
+      {
+        const gx2 = 1896, gy = -2098, gw = 180, gh = 44;
+        R(gx2 + 2, gy + 46, gw, 5, 'rgba(16,12,8,.26)');
+        R(gx2, gy, gw, gh, '#d8cdb4');                            // the shop wall
+        R(gx2, gy, gw, 4, 'rgba(255,255,255,.20)');
+        R(gx2, gy + gh - 6, gw, 6, '#b7ab92');                    // its base course
+        R(gx2 + 8, gy + 8, 124, 30, '#3a3f42');                   // the open front
+        R(gx2 + 11, gy + 11, 118, 24, '#f0dcb4');                 // the lit inside
+        // three shelves of tins and packets, the only thing that says "shop" from across the road
+        const shelf = (yy, cols) => {
+          R(gx2 + 13, yy, 114, 3, '#a98a5e');
+          for (let i = 0, bx2 = gx2 + 15; bx2 < gx2 + 124; bx2 += 9, i++) {
+            R(bx2, yy - 6, 7, 6, cols[i % cols.length]);
+          }
+        };
+        shelf(gy + 18, ['#c2452f', '#e08a2e', '#4a7fb5', '#6f9b3f']);
+        shelf(gy + 28, ['#6f9b3f', '#e6c04a', '#c2452f', '#8a6fae']);
+        R(gx2 + 8, gy + 38, 124, 3, '#9c8e7c');                   // the counter lip
+        R(gx2 + 140, gy + 8, 32, 34, '#6d5333');                  // the door on the far side
+        R(gx2 + 144, gy + 12, 24, 26, '#5b6a70');
+        R(gx2 + 148, gy + 14, 16, 12, 'rgba(198,222,228,.42)');
+        R(gx2 + 150, gy + 30, 4, 4, '#e8e0cb');                   // its handle
+        // the awning: red and white in turns, the way a shop on this street shades its front
+        for (let ax2 = gx2 - 6, si = 0; ax2 < gx2 + gw + 8; ax2 += 12, si++) {
+          R(ax2, gy - 12, 12, 11, si % 2 ? '#f2ece0' : '#b8452f');
+        }
+        R(gx2 - 6, gy - 1, gw + 14, 3, 'rgba(24,16,10,.26)');
+        // crates stacked at the near corner, and a bin beside them
+        R(gx2 - 22, gy + 26, 18, 14, '#b98f63'); R(gx2 - 19, gy + 29, 12, 8, '#c79a66');
+        R(gx2 - 22, gy + 12, 18, 14, '#a97e58'); R(gx2 - 19, gy + 15, 12, 8, '#b98f63');
+        R(gx2 - 20, gy + 42, 16, 3, 'rgba(16,12,8,.24)');
+        // the lit inside and a bulb under the awning are live lights, so the shop still reads at night
+        LIVE.push({ k: 'lamp', x: gx2 + 11, y: gy + 11, w: 118, h: 24, py: gy + 46, pw: 230, ph: 76 });
+        LIVE.push({ k: 'lamp', x: gx2 + 60, y: gy - 8, w: 10, h: 6, py: gy + 46, pw: 150, ph: 54 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.
