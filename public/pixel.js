@@ -1246,6 +1246,34 @@ function drawScene(cv, sheet, sheet2) {
         LIVE.push({ k: 'lamp', x: gx2 + 11, y: gy + 11, w: 118, h: 24, py: gy + 46, pw: 230, ph: 76 });
         LIVE.push({ k: 'lamp', x: gx2 + 60, y: gy - 8, w: 10, h: 6, py: gy + 46, pw: 150, ph: 54 });
       }
+      // a tea cart at the west end of the avenue, in the gap the first two plots leave between x -614 and
+      // x -386. The street had shops to buy from and nowhere to stand: a cart, an umbrella, a kettle and
+      // two stools is the cheapest way to make a stretch of kerb into a place people use.
+      {
+        const tx3 = -400, ty3 = -2098;
+        R(tx3 + 2, ty3 + 46, 142, 5, 'rgba(16,12,8,.24)');
+        R(tx3 + 8, ty3 + 16, 84, 26, '#8a6a44');                    // the cart body
+        R(tx3 + 8, ty3 + 16, 84, 3, 'rgba(255,255,255,.18)');
+        R(tx3 + 8, ty3 + 30, 84, 3, 'rgba(24,16,10,.22)');
+        R(tx3 + 12, ty3 + 42, 14, 12, '#3a3f42'); R(tx3 + 12, ty3 + 42, 14, 3, '#5b6a70');   // the wheels
+        R(tx3 + 74, ty3 + 42, 14, 12, '#3a3f42'); R(tx3 + 74, ty3 + 42, 14, 3, '#5b6a70');
+        R(tx3 + 16, ty3 + 4, 20, 14, '#9aa3a2'); R(tx3 + 18, ty3 + 2, 16, 4, '#b6bdbb');     // the kettle
+        R(tx3 + 24, ty3 - 4, 4, 8, '#7d8584');
+        for (let gx3 = tx3 + 44; gx3 < tx3 + 82; gx3 += 9) {                                  // the glasses
+          R(gx3, ty3 + 6, 6, 10, 'rgba(226,236,238,.75)');
+          R(gx3, ty3 + 6, 6, 2, 'rgba(255,255,255,.5)');
+        }
+        R(tx3 + 46, ty3 - 46, 5, 62, '#6d5333');                    // the umbrella pole
+        for (let i = 0; i < 6; i++) {                               // its canopy, in bands, so it domes
+          const ww3 = 96 - i * 14;
+          R(tx3 + 48 - ww3 / 2, ty3 - 58 + i * 5, ww3, 5, i < 2 ? '#c2452f' : '#b8452f');
+        }
+        R(tx3 + 42, ty3 - 62, 12, 4, '#e8e0cb');
+        // two stools beside it
+        R(tx3 + 100, ty3 + 26, 16, 4, '#b98f63'); R(tx3 + 102, ty3 + 30, 3, 14, '#8a6a44'); R(tx3 + 112, ty3 + 30, 3, 14, '#8a6a44');
+        R(tx3 + 122, ty3 + 26, 16, 4, '#b98f63'); R(tx3 + 124, ty3 + 30, 3, 14, '#8a6a44'); R(tx3 + 134, ty3 + 30, 3, 14, '#8a6a44');
+        LIVE.push({ k: 'lamp', x: tx3 + 24, y: ty3 - 2, w: 60, h: 16, py: ty3 + 40, pw: 160, ph: 60 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.
