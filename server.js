@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 const providers = require('./providers');
 const { Room, defaultStore } = require('./room');
-const BUILD = '2026-12-13-165';
+const BUILD = '2026-12-13-166';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // hosts need 0.0.0.0; local use: HOST=127.0.0.1

@@ -2273,12 +2273,15 @@ function drawScene(cv, sheet, sheet2) {
       R(x + 74, pv2 - 24, 24, 4, '#d4675a');
       R(x + 74, pv2 - 6, 4, 8, '#a8402f'); R(x + 94, pv2 - 6, 4, 8, '#a8402f');
       R(x + 70, pv2 - 40, 32, 18, '#c0503f'); R(x + 70, pv2 - 40, 32, 3, '#d4675a');
-      // the cat, sitting on the step by the door
-      R(dx - 26, pv2 - 16, 14, 16, '#3a3630');
-      R(dx - 24, pv2 - 28, 12, 13, '#3a3630');
-      R(dx - 24, pv2 - 31, 4, 4, '#3a3630'); R(dx - 16, pv2 - 31, 4, 4, '#3a3630');
-      R(dx - 22, pv2 - 24, 3, 3, '#e0c25a'); R(dx - 17, pv2 - 24, 3, 3, '#e0c25a');
-      R(dx - 28, pv2 - 10, 6, 3, '#3a3630');
+      // the cat, sitting on the east end of the door step: the first cut put it behind the chair and the
+      // chair hid it completely, which is a cat nobody will ever see
+      const cx2 = dx + dw - 12;
+      R(cx2 - 9, pv2 - 18, 18, 18, '#2e2a25');
+      R(cx2 - 6, pv2 - 32, 14, 15, '#2e2a25');
+      R(cx2 - 6, pv2 - 36, 5, 5, '#2e2a25'); R(cx2 + 3, pv2 - 36, 5, 5, '#2e2a25');
+      R(cx2 - 4, pv2 - 27, 4, 4, '#e8cc62'); R(cx2 + 2, pv2 - 27, 4, 4, '#e8cc62');
+      R(cx2 - 3, pv2 - 21, 9, 3, 'rgba(255,255,255,.16)');
+      R(cx2 + 9, pv2 - 8, 9, 3, '#2e2a25');                      // the tail, round its feet
     },
   });
   // the cafe: a green awning and two stools out on the pavement
