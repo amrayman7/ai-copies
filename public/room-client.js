@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-154';
+  const BUILD = '2026-12-13-155';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -361,6 +361,8 @@
     'عم قنديل': 'مستني دوري، الراجل بيجيب كل حاجة من ورا.',
     'عم بشير': 'أنا مش بغش، الطاولة اللي جنبي هي اللي بتلعب وحش.',
     'الحاج عوض': 'خدت منه امبارح تلات جيم، النهاردة هاخد أربعة.',
+    'عم رزق': 'أنا قاعد أستريح شوية، الشارع ده مشواره طويل.',
+    'أم خالد': 'رجعت من السوق وشايلة كل حاجة، خلصت الفلوس قبل ما أخلص المشاوير.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2613,6 +2615,10 @@
     // a طاولة board at its north end, where the pavement walks past it
     { name: 'عم بشير', job: 'بيلعب طاولة', speed: 22, stand: { x: 745, y: -1858 } },
     { name: 'الحاج عوض', job: 'مستني دوره في الطاولة', speed: 22, stand: { x: 855, y: -1858 } },
+    // the two ends of the avenue that still had nobody in them: the stretch west of the tea cart, and the
+    // pavement by بيت شاكر where the walk from the shop to the court is the longest empty bit of the street
+    { name: 'عم رزق', job: 'قاعد يستريح', speed: 22, stand: { x: -460, y: -1966 } },
+    { name: 'أم خالد', job: 'رجّاعة بالسوق', speed: 26, stand: { x: 1200, y: -1968 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
