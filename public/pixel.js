@@ -1028,6 +1028,26 @@ function drawScene(cv, sheet, sheet2) {
         const pcx = Math.round((o.garage ? (bayX === vx ? vx + bayW + (vw - bayW) / 2 : vx + (vw - bayW) / 2) : vx + vw / 2));
         R(pcx - 17, S0 + 22, 34, 40, C.walk); R(pcx - 17, S0 + 22, 34, 4, C.walkD);
         R(x + 24, S0 + 30, 26, 16, '#6f9b58'); R(x + w - 58, S0 + 30, 26, 16, '#6f9b58');
+        // whose house you are standing at, read off the drive: the eight forecourts were eight copies of
+        // one drawing - same paving, same two shrubs, nothing parked - so a car in some drives and a bin
+        // out on others is the cheapest way to stop the avenue looking like eight prints of one house
+        // a car at the kerb in front of the gate. The forecourt behind the wall is only 40 units deep in
+        // this art, which is not enough for a parked car to read as one - it comes out as a strip of
+        // colour under the roof edge. The avenue's kerb is the widest band the player ever looks along,
+        // so that is where the cars go, and which plots have one is the same per-plot data.
+        if (o.car) {
+          const kx = Math.round(x + w / 2 - 28), ky = -2098;
+          R(kx, ky, 56, 28, o.car);
+          R(kx + 3, ky + 3, 50, 22, 'rgba(255,255,255,.12)');
+          R(kx + 10, ky + 4, 14, 20, '#39434d');
+          R(kx + 33, ky + 4, 13, 20, '#39434d');
+          R(kx + 6, ky + 6, 44, 6, 'rgba(255,255,255,.30)');
+          R(kx, ky, 56, 3, 'rgba(255,255,255,.34)');
+          R(kx, ky + 25, 56, 3, 'rgba(24,16,10,.34)');
+          R(kx + 2, ky + 28, 52, 4, 'rgba(16,12,8,.28)');
+          R(kx - 3, ky + 3, 3, 8, '#2a2f33'); R(kx + 56, ky + 3, 3, 8, '#2a2f33');
+          R(kx - 3, ky + 17, 3, 8, '#2a2f33'); R(kx + 56, ky + 17, 3, 8, '#2a2f33');
+        }
         // collision: a plot is private property, walled all round, and the villa inside it is solid
         RQ_H.push([S0, x, x + w], [S0 + 22, x, x + w], [T, vx, vx + vw], [T + 300, vx, vx + vw]);
         // the back edge: a plot is walled on all four sides, so it reads as one from the boulevard too.
@@ -1055,13 +1075,13 @@ function drawScene(cv, sheet, sheet2) {
         // a plot carries the name of the family behind its gate: eight gates all called «فيلا الحي
         // الراقي» told the player nothing about which door he was standing at, and the names have to
         // match VILLA_PLOTS in room-client.js, which is what is actually behind the door
-        [-2014, 414, { house: 'بيت عبد الرحمن', garage: 'w', wall: '#e6dcc6', roof: TERRA }],                  // drive on the -1890 path
-        [-1558, 414, { house: 'بيت فتحي', garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true }],   // on the -1266 path
-        [-856, 242, { house: 'بيت سليم', wall: '#e6dcc6', roof: WEATH, one: true }],                     // the bungalow
-        [-386, 442, { house: 'بيت كمال', garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2 }],
+        [-2014, 414, { house: 'بيت عبد الرحمن', garage: 'w', wall: '#e6dcc6', roof: TERRA, car: '#8d9aa8' }],                  // drive on the -1890 path
+        [-1558, 414, { house: 'بيت فتحي', garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true, bin: true }],   // on the -1266 path
+        [-856, 242, { house: 'بيت سليم', wall: '#e6dcc6', roof: WEATH, one: true, car: '#a9705a' }],                     // the bungalow
+        [-386, 442, { house: 'بيت كمال', garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2, car: '#5c6f7a' }],
         [344, 366, { house: 'بيت منصور', garage: 'w', wall: '#ded3bb', roof: SLATE, wins: 2 }],
-        [890, 366, { house: 'بيت شاكر', garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true }],
-        [1544, 342, { house: 'بيت رفعت', garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e' }],        // on the 1641 path
+        [890, 366, { house: 'بيت شاكر', garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true, car: '#c9c3b4' }],
+        [1544, 342, { house: 'بيت رفعت', garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e', bin: true }],        // on the 1641 path
         [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
       ];
       for (const [px, pw, o] of PLOTS) plot(px, pw, o);
