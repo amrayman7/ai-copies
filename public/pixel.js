@@ -884,6 +884,9 @@ function drawScene(cv, sheet, sheet2) {
         for (const px of [gx - 20, gx + gw]) {               // the piers, standing inside the plot
           R(px, gy - 2, 20, 40, WALL); R(px, gy - 2, 20, 4, '#efe7d4');
           R(px + 5, gy - 10, 10, 9, IRON);
+          // every gate pier already carried a lamp head drawn on it; after dark it was a dark blob on a
+          // wall while the avenue had four lamps to a kilometre. The pier lamps light the gate they flank.
+          LIVE.push({ k: 'lamp', x: px + 5, y: gy - 10, w: 10, h: 9, py: gy + 30, pw: 108, ph: 40 });
         }
         R(gx + gw - 14, gy + 24, 26, 6, '#8f8d84');          // the nameplate on the far pier
       };
@@ -1142,6 +1145,9 @@ function drawScene(cv, sheet, sheet2) {
         if (gate) {
           R(gate[0] - 22, -2446, 22, 44, WALL); R(gate[0] - 22, -2446, 22, 4, '#efe7d4');
           R(gate[1], -2446, 22, 44, WALL); R(gate[1], -2446, 22, 4, '#efe7d4');
+          // and the same lamp heads on the far side's gate piers, so the avenue is lit from both walls
+          LIVE.push({ k: 'lamp', x: gate[0] - 17, y: -2454, w: 10, h: 9, py: -2364, pw: 150, ph: 52 });
+          LIVE.push({ k: 'lamp', x: gate[1] + 5, y: -2454, w: 10, h: 9, py: -2364, pw: 150, ph: 52 });
           R(gate[0], -2430, gate[1] - gate[0], 26, C.walk);
           R(gate[0], -2430, gate[1] - gate[0], 3, C.walkD);
           R(gate[0], -2426, gate[1] - gate[0], 3, IRON);
