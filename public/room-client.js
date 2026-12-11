@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-125';
+  const BUILD = '2026-12-13-126';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -343,6 +343,7 @@
     'سمير': 'ماشي مع المدام، مش فاضي دلوقتي.',
     'هانم': 'إحنا مستعجلين شوية، سلام.',
     'فؤاد': 'أنا واقف هنا كل يوم، لو محتاج حاجة قولي.',
+    'عم صابر': 'أنا قاعد هنا كل يوم بعد المغرب، الحوش ده أهدى حتة في الحي.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2555,6 +2556,10 @@
     // the pitch was a field with nobody on it: a park that talks about football needs someone standing on
     // the grass. The coach holds the centre circle, the kid walks the touchline with a ball, and both are
     // kept off the street's path grid on purpose - that grid is the pavement, and it does not reach here
+    // the court between the fifth and sixth plots had a lit bench and nobody on it. He holds the bench
+    // by the fountain all evening; a person who keeps one spot is what makes a small square a place
+    // people use rather than paving between two walls
+    { name: 'عم صابر', job: 'قاعد على الدكة', speed: 24, stand: { x: 768, y: -1682 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
