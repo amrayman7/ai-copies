@@ -1022,7 +1022,7 @@ function drawScene(cv, sheet, sheet2) {
         villa(vx, vw, T, o);
         // the gate is the plot's one door: the button takes the player straight inside the house, so a
         // villa is entered from the avenue and not through a forecourt he has to walk round twice
-        RQ_D.push({ id: 'villa-gate-' + x, name: 'فيلا الحي الراقي', x: gx + 42, y: S0 + 11, r: 120 });
+        RQ_D.push({ id: 'villa-gate-' + x, name: o.house || 'فيلا الحي الراقي', x: gx + 42, y: S0 + 11, r: 120 });
         // the back garden behind the roof
         const bg = T + 300;
         R(x + 12, bg, w - 24, S1 - bg, '#8fbd74');
@@ -1035,14 +1035,17 @@ function drawScene(cv, sheet, sheet2) {
       // the row, plot by plot, in the blocks the streets and the two alleys leave
       const WEATH = '#8a6a4e';
       const PLOTS = [
-        [-2014, 414, { garage: 'w', wall: '#e6dcc6', roof: TERRA }],                  // drive on the -1890 path
-        [-1558, 414, { garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true }],   // on the -1266 path
-        [-856, 242, { wall: '#e6dcc6', roof: WEATH, one: true }],                     // the bungalow
-        [-386, 442, { garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2 }],
-        [344, 366, { garage: 'w', wall: '#ded3bb', roof: SLATE, wins: 2 }],
-        [890, 366, { garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true }],
-        [1544, 342, { garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e' }],        // on the 1641 path
-        [2114, 342, { garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
+        // a plot carries the name of the family behind its gate: eight gates all called «فيلا الحي
+        // الراقي» told the player nothing about which door he was standing at, and the names have to
+        // match VILLA_PLOTS in room-client.js, which is what is actually behind the door
+        [-2014, 414, { house: 'بيت عبد الرحمن', garage: 'w', wall: '#e6dcc6', roof: TERRA }],                  // drive on the -1890 path
+        [-1558, 414, { house: 'بيت فتحي', garage: 'e', wall: '#ded3bb', roof: SLATE, balcony: true }],   // on the -1266 path
+        [-856, 242, { house: 'بيت سليم', wall: '#e6dcc6', roof: WEATH, one: true }],                     // the bungalow
+        [-386, 442, { house: 'بيت كمال', garage: 'e', wall: '#e2d8c2', roof: TERRA, proj: 'w', wins: 2 }],
+        [344, 366, { house: 'بيت منصور', garage: 'w', wall: '#ded3bb', roof: SLATE, wins: 2 }],
+        [890, 366, { house: 'بيت شاكر', garage: 'e', wall: '#e6dcc6', roof: WEATH, balcony: true }],
+        [1544, 342, { house: 'بيت رفعت', garage: 'w', wall: '#e2d8c2', roof: TERRA, proj: 'e' }],        // on the 1641 path
+        [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
       ];
       for (const [px, pw, o] of PLOTS) plot(px, pw, o);
       // the court the ground pass left between the fifth and sixth plots: kerbed paving, a fountain,

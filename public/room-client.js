@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-120';
+  const BUILD = '2026-12-13-121';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -1775,13 +1775,13 @@
   // of data, because the layout belongs in one place and what makes two houses on the same avenue
   // different is a name, a trade, a colour, and what is actually in the shelf when you open it.
   const VILLA_PLOTS = [
-    { x: -2014, fam: 'عيلة عبد الرحمن', who: 'أ. عبد الرحمن', job: 'محاسب', say: 'اتفضل، البيت بيتك. الحي هادي بعد المغرب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'بسكوتة'], study: true, second: false, kid: null },
-    { x: -1558, fam: 'عيلة فتحي', who: 'أ. فتحي', job: 'مدرس', say: 'الولاد في الجنينة ورا، لو شفتهم قولهم ينزلوا.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'سكر'], study: false, second: true, kid: 'ياسين' },
+    { x: -2014, fam: 'بيت عبد الرحمن', who: 'أ. عبد الرحمن', job: 'محاسب', say: 'اتفضل، البيت بيتك. الحي هادي بعد المغرب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'بسكوتة'], study: true, second: false, kid: null },
+    { x: -1558, fam: 'بيت فتحي', who: 'أ. فتحي', job: 'مدرس', say: 'الولاد في الجنينة ورا، لو شفتهم قولهم ينزلوا.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'سكر'], study: false, second: true, kid: 'ياسين' },
     { x: -856, fam: 'بيت سليم', who: 'م. سليم', job: 'مهندس', say: 'أنا لسه راجع من الشغل، سيبلي دقيقة.', wall: '#eceee9', wall2: '#dde2dc', pantry: ['عيش', 'جبنة'], study: true, second: false, kid: null },
-    { x: -386, fam: 'عيلة كمال', who: 'د. كمال', job: 'طبيب', say: 'لو حد في الحي تعبان قول له يعدي عليّا.', wall: '#f2ece6', wall2: '#e5dbd1', pantry: ['لبن', 'تمر'], study: false, second: true, kid: 'مريم' },
-    { x: 344, fam: 'عيلة منصور', who: 'أ. منصور', job: 'تاجر', say: 'السوق شغال من الصبح، تعال شوف المحل وقت ما تحب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'نعناع'], study: true, second: false, kid: null },
-    { x: 890, fam: 'عيلة شاكر', who: 'أ. شاكر', job: 'موظف', say: 'الحي ده أحسن حاجة فيه إنه ساكت بالليل.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'حلاوة'], study: false, second: false, kid: null },
-    { x: 1544, fam: 'عيلة رفعت', who: 'كابتن رفعت', job: 'مدرب كورة', say: 'الملعب قريب، أنا رايح بعد شوية، تحب تيجي؟', wall: '#eceee9', wall2: '#dde2dc', pantry: ['عصير', 'بسكوتة'], study: false, second: true, kid: 'حمادة' },
+    { x: -386, fam: 'بيت كمال', who: 'د. كمال', job: 'طبيب', say: 'لو حد في الحي تعبان قول له يعدي عليّا.', wall: '#f2ece6', wall2: '#e5dbd1', pantry: ['لبن', 'تمر'], study: false, second: true, kid: 'مريم' },
+    { x: 344, fam: 'بيت منصور', who: 'أ. منصور', job: 'تاجر', say: 'السوق شغال من الصبح، تعال شوف المحل وقت ما تحب.', wall: '#efe7dc', wall2: '#e2d6c6', pantry: ['شاي', 'نعناع'], study: true, second: false, kid: null },
+    { x: 890, fam: 'بيت شاكر', who: 'أ. شاكر', job: 'موظف', say: 'الحي ده أحسن حاجة فيه إنه ساكت بالليل.', wall: '#f0eae0', wall2: '#e3d9c9', pantry: ['قهوة', 'حلاوة'], study: false, second: false, kid: null },
+    { x: 1544, fam: 'بيت رفعت', who: 'كابتن رفعت', job: 'مدرب كورة', say: 'الملعب قريب، أنا رايح بعد شوية، تحب تيجي؟', wall: '#eceee9', wall2: '#dde2dc', pantry: ['عصير', 'بسكوتة'], study: false, second: true, kid: 'حمادة' },
     { x: 2114, fam: 'بيت نبيل', who: 'أ. نبيل', job: 'صاحب ورشة', say: 'الورشة على أول الشارع، أي حاجة بايظة هاتها.', wall: '#f2ece6', wall2: '#e5dbd1', pantry: ['مياه', 'تمر'], study: true, second: false, kid: null },
   ];
   const villaPlan = (p, i) => {
