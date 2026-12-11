@@ -818,6 +818,9 @@ function drawScene(cv, sheet, sheet2) {
         shopBack(bx, bw2, 3444, 192, {
           wall: EWALL[i], sign: ESIGN[i], lit: ELIT[i], door: EDOOR[i], win: 54, rows: 2, cols: 2,
           stair: true, stairX: bx + 6, roof: '#a8a69c', d: 78,
+          // two of the four walk-ups put an awning out in the morning, so the row does not read as four
+          // closed shutters: the shop that is open is the one you notice walking up the street
+          awn: i === 0 ? '#9c6b4a' : (i === 2 ? '#4a6b5c' : undefined),
           roofExtra: (x, ry, w) => {
             R(x + 12, ry + 18, 30, 26, '#9aa3a2'); R(x + 15, ry + 21, 24, 20, '#b6bdbb');
             R(x + 15, ry + 21, 24, 4, 'rgba(255,255,255,.18)');
@@ -829,6 +832,11 @@ function drawScene(cv, sheet, sheet2) {
       MKT_H.push([3444, -852, 52], [3636, -852, 52]);
       MKT_V.push([-852, 3444, 3636], [52, 3444, 3636]);
       for (const gx of [-620, -408, -180]) R(gx, 3444, 4, 192, 'rgba(30,24,16,.45)');
+      // the stock out on the pavement in front of the two open ones: crates stacked by the door, and a
+      // chair someone pulled out to sit on between customers
+      crate(-832, 3408, 26, 22, '#b98f63'); crate(-802, 3410, 24, 20, '#a97e58'); crate(-830, 3430, 26, 20, '#c2a179');
+      crate(-394, 3412, 26, 22, '#b98f63'); crate(-366, 3430, 24, 20, '#a97e58');
+      R(-300, 3418, 22, 6, '#8d8674'); R(-300, 3424, 4, 16, '#6b5a48'); R(-284, 3424, 4, 16, '#6b5a48'); R(-296, 3420, 16, 8, '#9c6b4a');
       // the street furniture the quarter needs to read as lived in: two lamps on the avenue's north
       // pavement, a bin, and a board on the pavement by the market's middle way in
       const qLamp = (x, y) => {
