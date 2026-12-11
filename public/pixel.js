@@ -1994,9 +1994,45 @@ function drawScene(cv, sheet, sheet2) {
   R(tx, ty + 288, 466, 42, '#94928a'); R(tx, ty + 288, 466, 5, '#b0aea4');   // the parapet at the far edge
   R(tx + 60, B + 40, 76, 58, '#8f8d84'); R(tx + 64, B + 44, 68, 50, '#a6a49a');  // a stair bulkhead
   R(tx + 68, B + 46, 60, 6, 'rgba(255,255,255,.18)');
-  R(tx + 320, B + 60, 54, 44, '#9aa3a2'); R(tx + 324, B + 64, 46, 36, '#b6bdbb');  // a water tank
-  for (let i = 0; i < 3; i++) R(tx + 326, B + 70 + i * 11, 42, 2, 'rgba(70,74,72,.30)');
+  // the water tank, in blue: a grey tank on a grey roof is nothing at all at this zoom, and this roof is
+  // the biggest surface in the bottom of the frame when the player walks out of the office
+  R(tx + 318, B + 66, 58, 6, 'rgba(30,28,22,.28)');
+  R(tx + 320, B + 30, 54, 44, '#2f4a5c');
+  R(tx + 320, B + 30, 54, 5, '#456a80');
+  for (let i = 0; i < 2; i++) R(tx + 320, B + 46 + i * 16, 54, 3, '#20323f');
+  R(tx + 320, B + 30, 8, 44, 'rgba(180,214,226,.28)');
+  R(tx + 334, B + 24, 26, 7, '#20323f');
   R(tx + 220, B + 120, 26, 18, '#8f8d84');                                        // a vent
+  // a room built up on the roof, with its light on: every block in this city has one, and a lit window
+  // up there is what says the roof is a place and not the back of a wall
+  R(tx + 344, B + 196, 104, 8, 'rgba(30,28,22,.26)');
+  R(tx + 340, B + 120, 100, 78, '#b9b2a5');                                       // the room
+  R(tx + 340, B + 120, 100, 8, '#cec7b8');
+  R(tx + 340, B + 120, 6, 78, 'rgba(120,124,120,.20)');
+  R(tx + 434, B + 120, 6, 78, 'rgba(120,124,120,.26)');
+  R(tx + 352, B + 140, 34, 30, '#39454a'); R(tx + 355, B + 143, 28, 24, '#ffe9b0');
+  R(tx + 352, B + 140, 34, 3, '#6d7574'); R(tx + 368, B + 140, 3, 30, '#6d7574');
+  LIVE.push({ k: 'window', x: tx + 355, y: B + 143, w: 28, h: 24 });
+  R(tx + 400, B + 144, 26, 46, '#7c5a43');                                        // its door
+  R(tx + 400, B + 144, 26, 4, 'rgba(255,255,255,.18)');
+  R(tx + 418, B + 166, 4, 8, '#cfd4d3');
+  // a pigeon coop up on legs, in dark timber
+  R(tx + 168, B + 246, 62, 6, 'rgba(30,28,22,.30)');
+  R(tx + 172, B + 236, 5, 12, '#4a3a2a'); R(tx + 220, B + 236, 5, 12, '#4a3a2a');
+  R(tx + 168, B + 196, 62, 42, '#3a2a1e');
+  R(tx + 171, B + 199, 56, 36, '#8a5f3c');
+  for (let i = 0; i < 5; i++) R(tx + 174 + i * 11, B + 199, 3, 36, 'rgba(30,18,10,.55)');
+  for (let i = 0; i < 3; i++) R(tx + 171, B + 206 + i * 11, 56, 2, 'rgba(30,18,10,.45)');
+  R(tx + 164, B + 190, 70, 7, '#5b5f5e');
+  R(tx + 164, B + 190, 70, 2, 'rgba(255,255,255,.30)');
+  R(tx + 232, B + 232, 10, 8, '#f2ece0'); R(tx + 234, B + 231, 6, 3, '#cfc9bb');
+  // and washing out across the middle of the roof
+  R(tx + 262, B + 250, 3, 30, '#5b5f5e'); R(tx + 336, B + 250, 3, 30, '#5b5f5e');
+  R(tx + 262, B + 250, 76, 2, '#8d8674');
+  {
+    const wash2 = ['#3f6b8c', '#f2e7cf', '#c0503f', '#e8c48a'];
+    for (let k = 0; k < 4; k++) { R(tx + 268 + k * 18, B + 252, 13, 20, wash2[k]); R(tx + 268 + k * 18, B + 252, 13, 2, 'rgba(255,255,255,.34)'); }
+  }
   // the wall: lit top edge, a body, and a darker base course so it has thickness at the foot
   R(tx - 6, T - 8, 478, 12, '#8f8d84');
   R(tx - 4, T, 474, B - T, '#cfd3cf');
