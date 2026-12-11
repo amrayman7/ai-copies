@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-155';
+  const BUILD = '2026-12-13-156';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -363,6 +363,8 @@
     'الحاج عوض': 'خدت منه امبارح تلات جيم، النهاردة هاخد أربعة.',
     'عم رزق': 'أنا قاعد أستريح شوية، الشارع ده مشواره طويل.',
     'أم خالد': 'رجعت من السوق وشايلة كل حاجة، خلصت الفلوس قبل ما أخلص المشاوير.',
+    'عم فوزي': 'قعدة العربية دي أحسن من البيت، الشاي هنا على أصوله.',
+    'حسنين': 'أنا بشرب حاجة واحدة وبمشي، أصل الشغل مستنيني.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2619,6 +2621,11 @@
     // pavement by بيت شاكر where the walk from the shop to the court is the longest empty bit of the street
     { name: 'عم رزق', job: 'قاعد يستريح', speed: 22, stand: { x: -460, y: -1966 } },
     { name: 'أم خالد', job: 'رجّاعة بالسوق', speed: 26, stand: { x: 1200, y: -1968 } },
+    // the tea cart had two stools and nobody sitting on them, which reads as furniture left out. The two
+    // regulars stand at it with a شيشة by their feet, and they are the only thing on that stretch at night
+    // that is not a cart
+    { name: 'عم فوزي', job: 'واقف على عربية الشاي', speed: 22, stand: { x: -300, y: -1966 } },
+    { name: 'حسنين', job: 'واقف يشرب شاي', speed: 22, stand: { x: -238, y: -1966 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];

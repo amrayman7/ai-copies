@@ -1273,6 +1273,26 @@ function drawScene(cv, sheet, sheet2) {
         R(tx3 + 100, ty3 + 26, 16, 4, '#b98f63'); R(tx3 + 102, ty3 + 30, 3, 14, '#8a6a44'); R(tx3 + 112, ty3 + 30, 3, 14, '#8a6a44');
         R(tx3 + 122, ty3 + 26, 16, 4, '#b98f63'); R(tx3 + 124, ty3 + 30, 3, 14, '#8a6a44'); R(tx3 + 134, ty3 + 30, 3, 14, '#8a6a44');
         LIVE.push({ k: 'lamp', x: tx3 + 24, y: ty3 - 2, w: 60, h: 16, py: ty3 + 40, pw: 160, ph: 60 });
+        // a شيشة standing by the stools. The cart had tea and no habit: at this size a water pipe is a
+        // bulb, a stem and a bowl, and the hose is what makes the shape unmistakable, so the hose is drawn
+        // in segments down onto the kerb instead of a line. Its coal is a live light, so the one red point
+        // on that end of the street keeps its colour after the night wash greys the cart
+        const hx = tx3 + 124, hy = ty3 + 26;
+        R(hx - 9, hy + 2, 20, 3, 'rgba(16,12,8,.26)');
+        R(hx - 6, hy - 10, 13, 11, '#7a2f28');                      // the bulb
+        R(hx - 5, hy - 9, 4, 8, 'rgba(255,255,255,.22)');
+        R(hx - 6, hy - 10, 13, 2, '#c9a24a');                       // its brass collar
+        R(hx - 2, hy - 28, 4, 19, '#c9a24a');                       // the stem
+        R(hx - 5, hy - 30, 10, 3, '#b08d3e');                       // the tray
+        R(hx - 6, hy - 37, 12, 7, '#3f4b45');                       // the bowl
+        R(hx - 6, hy - 37, 12, 2, '#8a6a44');
+        R(hx - 2, hy - 39, 5, 3, '#d94a2a');                        // the coal
+        R(hx + 4, hy - 26, 3, 9, '#2b2b2b');                        // the hose, down in segments
+        R(hx + 6, hy - 18, 6, 3, '#2b2b2b');
+        R(hx + 11, hy - 17, 3, 9, '#2b2b2b');
+        R(hx + 9, hy - 9, 7, 3, '#2b2b2b');
+        R(hx + 15, hy - 8, 5, 3, '#8a6a44');                        // the mouthpiece
+        LIVE.push({ k: 'lamp', x: hx - 4, y: hy - 40, w: 9, h: 6, py: hy + 4, pw: 74, ph: 38 });
       }
       // a فول وطعمية cart on the stretch of kerb between the parked car and the microbus stop. The tea
       // cart gave the west end a place to stand; the middle of the avenue was still a road you walked
