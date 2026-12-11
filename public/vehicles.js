@@ -264,6 +264,19 @@
   const TRAFFIC = TSPECS.map((s, i) => ({ spec: s, x: WEST_X + 140 + i * 1900, y: LANE_Y, ang: 0, speed: 0, el: null, cv: null, bucket: -1, frame: 0, fade: 1, gap: 0 }));
   let TX_PLAYER = null;                            // where the player stands this frame
 
+  // after dark a car carries its lights. The sprite's lamps are painted warm already, so what a night
+  // needs is the light they throw: a cone off the nose, fading out, that turns on with the wash.
+  function headlight(v) {
+    if (v.glow) return v.glow;
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;left:' + (SIZE_W / 2 + 34) + 'px;top:' + Math.round(SIZE_H * 0.58) +
+      'px;width:96px;height:22px;pointer-events:none;opacity:0;border-radius:11px;' +
+      'background:linear-gradient(90deg,rgba(255,238,186,.50),rgba(255,238,186,.10) 60%,rgba(255,238,186,0));';
+    elFor(v).append(d);
+    v.glow = d;
+    return d;
+  }
+
   // what is in the lane: the player, the people on the street, every vehicle that is not this one
   function trafficAround() {
     const out = [];
@@ -278,6 +291,10 @@
   // leaves at the east end, and the next one follows it in. Nothing here touches the driving car.
   function stepTraffic(dt, p) {
     TX_PLAYER = p || null;
+    // the street at night: the same cars, driving slower and further apart, with their lights on. The
+    // clock is the city's own session clock, not the device's - the same one the people go home on.
+    const dark = CITY && CITY.night ? CITY.night() : 0;
+    const cruise = TX_CRUISE * (1 - 0.34 * dark);
     const around = trafficAround();
     for (const v of TRAFFIC) {
       if (v.gap > 0) {
@@ -285,7 +302,7 @@
         if (v.gap > 0) continue;
         let clear = true;
         for (const o of TRAFFIC) if (o !== v && o.x - WEST_X < 520) clear = false;
-        if (!clear) { v.gap = 1.2; continue; }
+        if (!clear) { v.gap = 1.2 + 4 * dark; continue; }
         v.x = WEST_X; v.y = LANE_Y; v.ang = 0; v.speed = 0; v.fade = 0;
       }
       // what is in the lane ahead of it. The lane is one car wide between the two parked rows - there
@@ -310,9 +327,9 @@
         const d = L.stopX - v.x;
         if (d < 320 && (L.phase === 'red' || (L.phase === 'amber' && d > 45))) hold = d;
       }
-      let target = TX_CRUISE;
-      if (nearest < 1e9) target = nearest < 8 ? 0 : TX_CRUISE * Math.min(1, nearest / 140);
-      if (hold < 1e9) target = Math.min(target, hold < 8 ? 0 : TX_CRUISE * Math.min(1, hold / 140));
+      let target = cruise;
+      if (nearest < 1e9) target = nearest < 8 ? 0 : cruise * Math.min(1, nearest / 140);
+      if (hold < 1e9) target = Math.min(target, hold < 8 ? 0 : cruise * Math.min(1, hold / 140));
       if (v.speed < target) v.speed = Math.min(target, v.speed + TX_ACC * dt);
       else v.speed = Math.max(target, v.speed - TX_DEC * dt);
       v.x += v.speed * dt;
@@ -322,10 +339,14 @@
       // it fades in at the west end and out at the east one, so a car never pops into being in front of
       // somebody standing at the end of the street
       v.fade = Math.max(0, Math.min(1, Math.min((v.x - WEST_X) / 150, (EAST_X - v.x) / 150)));
-      if (v.x >= EAST_X - 1) { v.gap = 3; v.speed = 0; }
+      if (v.x >= EAST_X - 1) { v.gap = 3 + 5 * dark; v.speed = 0; }
       placeEl(v);
       paint(v);
       if (v.el) v.el.style.opacity = v.fade >= 1 ? '' : String(+v.fade.toFixed(2));
+      if (dark > 0.25) {
+        const gl = headlight(v);
+        gl.style.opacity = String(Math.min(1, dark * 1.4).toFixed(2));
+      } else if (v.glow) v.glow.style.opacity = '0';
     }
   }
 

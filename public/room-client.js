@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-112';
+  const BUILD = '2026-12-13-113';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -455,6 +455,24 @@
     // above every chunk of the ground, below anything the room appends later
     const chunks = plan.parentNode.querySelectorAll('.plan');
     plan.parentNode.insertBefore(cv, chunks[chunks.length - 1].nextSibling);
+    // the night wash goes under the lights: it covers the ground and the wash of the live layer's
+    // windows and lamps stays on top of it
+    if (!nightEl) {
+      const all = plan.parentNode.querySelectorAll('.plan:not(.rplan)');
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const el of all) {
+        const l = parseFloat(el.style.left) || 0, t = parseFloat(el.style.top) || 0;
+        const w = parseFloat(el.style.width) || 0, hh = parseFloat(el.style.height) || 0;
+        x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, l + w); y1 = Math.max(y1, t + hh);
+      }
+      if (x1 > x0 && y1 > y0) {
+        nightEl = document.createElement('div');
+        nightEl.className = 'night';
+        nightEl.style.cssText = 'position:absolute;pointer-events:none;background:#0d1a33;opacity:0;' +
+          'left:' + x0 + 'px;top:' + y0 + 'px;width:' + (x1 - x0) + 'px;height:' + (y1 - y0) + 'px';
+        plan.parentNode.insertBefore(nightEl, cv);
+      }
+    }
     liveCv = cv; liveCtx = cv.getContext('2d');
     return cv;
   }
@@ -477,6 +495,25 @@
       if (el.style.visibility !== v) el.style.visibility = v;
     }
   }
+  // ---- night --------------------------------------------------------------------------------------
+  // The city had no evening at all: the session clock was already running (NPC.clock, 09:00 at the start
+  // of a visit, a game minute a second) and only the people answered it. This is the street's own answer:
+  // one flat wash over the ground that comes in at dusk and goes at dawn. It sits above the ground and
+  // below the lights that keep burning - the windows, the screens and the crossing's lamp - so a shop at
+  // night reads as lit rather than as a dark rectangle with a bright patch in it.
+  let nightEl = null;
+  function nightAmt(cm) {
+    if (cm == null || !isFinite(cm)) return 0;
+    const m = ((cm % 1440) + 1440) % 1440;
+    if (m >= 360 && m < 1140) return 0;                 // 06:00 - 19:00 the sun is up
+    if (m >= 1140 && m < 1260) return (m - 1140) / 120; // dusk
+    if (m >= 1260 || m < 240) return 1;                 // 21:00 - 04:00
+    return 1 - (m - 240) / 120;                         // dawn
+  }
+  function clockNowMin() {
+    try { return (window.NPC && NPC.clock) ? NPC.clock() : null; } catch (e) { return null; }
+  }
+
   // ---- the traffic light at the crossing ----------------------------------------------------------
   // The head is painted with all three lamps lit, and the only thing that ever moved was a highlight
   // running down it. It is a real light now: red, green, amber on one clock, and the cars that drive the
@@ -501,8 +538,18 @@
     const cv = liveLayer(); if (!cv) return;
     const g = liveCtx, PX = window.ART_PX || 6;
     // indoors the city is not on screen, so nothing moving in it is either
-    if (!inCity()) { if (cv.style.visibility !== 'hidden') cv.style.visibility = 'hidden'; return; }
+    if (!inCity()) {
+      if (cv.style.visibility !== 'hidden') cv.style.visibility = 'hidden';
+      if (nightEl && nightEl.style.display !== 'none') nightEl.style.display = 'none';
+      return;
+    }
     if (cv.style.visibility === 'hidden') cv.style.visibility = '';
+    if (nightEl && nightEl.style.display === 'none') nightEl.style.display = '';
+    if (nightEl) {
+      const amt = nightAmt(clockNowMin());
+      const op = (amt * 0.58).toFixed(3);
+      if (nightEl.dataset.op !== op) { nightEl.dataset.op = op; nightEl.style.opacity = op; }
+    }
     const k = cam.k || 1;
     const [vw, vh] = view$();
     // the viewport in world units, plus two art pixels of margin a side so an item straddling the edge
@@ -4143,6 +4190,9 @@
     people: () => PEDS.map((q) => ({ x: q.x, y: q.y })),
     // the crossing's light, so a car driving the lane stops on red and goes on green
     light: () => ({ phase: lightPhase(), x: LIGHT.x, stopX: LIGHT.stopX }),
+    // how dark it is, 0 in daylight and 1 in the middle of the night, so the traffic can thin out and
+    // put its headlights on
+    night: () => nightAmt(clockNowMin()),
     bubble: (text, ms) => { const e = els.get('me'); if (e) bubble(e, text, ms); },
     sfxAt: (name, x, y, o) => { if (window.Props && Props.sfxAt) Props.sfxAt(name, x, y, o); },
     // a car that reaches a walker shoves him clear and he flinches. Nobody is driven through: the push
@@ -4355,7 +4405,7 @@
     at: (x, y) => hits(x, y),
   };
 
-  window.__room = { build: BUILD, light: () => lightPhase(), wallet: (n) => { if (typeof n === 'number') { WALLET.n = n; saveWallet(); } return walletN(); }, shop: () => shopHere(), price: (n) => priceOf(n), hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
+  window.__room = { build: BUILD, light: () => lightPhase(), night: () => nightAmt(clockNowMin()), clock: () => clockNowMin(), wallet: (n) => { if (typeof n === 'number') { WALLET.n = n; saveWallet(); } return walletN(); }, shop: () => shopHere(), price: (n) => priceOf(n), hit: (x, y) => hits(x, y), inner: () => roomInner(activeScene()), nwalls: () => sceneWalls().length, facts: () => aiFacts(), scene: () => { const sc = activeScene(); return { kind: sc.kind, bid: sc.bid || null, rid: sc.rid || null, depth: STACK.length, w: sc.w || null, h: sc.h || null }; }, tgt: () => activeScene().targets().map((f) => ({ id: f.id, kind: f.kind, x: Math.round(f.x), y: Math.round(f.y), label: f.label, to: f.to || null })), walls: () => wallsAll().length, wallList: () => wallsAll(), net: () => { const g = NET.gaps.slice(-400); const s = g.slice().sort((a, b) => a - b); const avg = g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0; return { n: NET.n, samples: g.length, avgMs: Math.round(avg), p95Ms: s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : 0, worstMs: s.length ? Math.round(s[s.length - 1]) : 0, ratePerSec: avg ? +(1000 / avg).toFixed(1) : 0, snaps: NET.lastSnap, remotes: RT.remote.size }; }, tp: (x, y) => { if (pos) { pos.x = x; pos.y = y; const e = els.get('me'); if (e) place(e, x, y); } }, step: (dx, dy) => { if (pos) stepTo(pos.x + dx, pos.y + dy); }, act: () => actBtn && actBtn.click(), rt: () => ({ ready: RT.ready, sent: RT.seq, remotes: [...RT.remote.entries()].map(([k, v]) => ({ id: k, age: Date.now() - v.t, tx: v.tx, ty: v.ty, x: v.x, y: v.y })) }), me: () => me, pos: () => pos, cam: () => ({ x: Math.round(cam.x), y: Math.round(cam.y), k: +cam.k.toFixed(3) }) };
 
   // desktop only: keys for the log and the composer. A phone keeps its buttons and gains nothing here.
   if (matchMedia('(pointer: fine)').matches && !('ontouchstart' in window)) {
