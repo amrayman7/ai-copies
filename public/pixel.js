@@ -1281,7 +1281,7 @@ function drawScene(cv, sheet, sheet2) {
         // between the two stools and the two men standing at the cart hid it completely, which left the
         // street with a red box in it. Bigger, and out where nothing stands in front of it, the bulb, the
         // stem and the bowl read as one shape and the hose coming down to the kerb finishes it
-        const hx = tx3 + 152, hy = ty3 + 26;
+        const hx = tx3 - 34, hy = ty3 + 26;
         R(hx - 12, hy + 2, 26, 4, 'rgba(16,12,8,.26)');
         R(hx - 8, hy - 13, 17, 14, '#7a2f28');                      // the bulb
         R(hx - 7, hy - 12, 5, 10, 'rgba(255,255,255,.22)');
