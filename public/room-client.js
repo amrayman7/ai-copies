@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-130';
+  const BUILD = '2026-12-13-131';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -346,6 +346,9 @@
     'عم صابر': 'أنا قاعد هنا كل يوم بعد المغرب، الحوش ده أهدى حتة في الحي.',
     'عم رشدي': 'بغسل العربية قبل ما الشمس تحمي، الحي ده مافيهوش زحمة.',
     'أم ياسر': 'راجعة من السوق، لو ناقصك حاجة من هناك قولي.',
+    'حسن الفران': 'العيش لسه سخن، خد واحدة قبل ما تبرد.',
+    'سلمى': 'أنا مستنية صحبتي، بنروح المدرسة مع بعض.',
+    'عم زكي': 'بسقي الزرع قبل ما الحر يشتد، شمس البلد دي مش بترحم.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2567,6 +2570,11 @@
     // bucket at his gate and a woman coming back from the market.
     { name: 'عم رشدي', job: 'بيغسل العربية', speed: 24, stand: { x: 470, y: -1970 } },
     { name: 'أم ياسر', job: 'رجّاعة من السوق', speed: 26, stand: { x: 1622, y: -1964 } },
+    // three more along the avenue, spread out so no stretch of it is empty. The avenue is the longest
+    // straight the player walks, and two people on it only covered the middle
+    { name: 'حسن الفران', job: 'راجع من الفرن', speed: 24, stand: { x: -1120, y: -1968 } },
+    { name: 'سلمى', job: 'مستنية صحبتها', speed: 26, stand: { x: -190, y: -1966 } },
+    { name: 'عم زكي', job: 'بيسقي الزرع', speed: 22, stand: { x: 1080, y: -1968 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
