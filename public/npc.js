@@ -68,6 +68,12 @@
     cross: ['طيب أنا ماشي، سلام.', 'أنا مش هستنى أكتر.', 'خلاص، هروح من هنا.'],
     ignored: ['ماشي.', 'زي ما تحب.'],
     doorway: ['أنا واقف على الباب، لو سمحت.', 'ممكن أخرج؟ أنا مستعجل.'],
+    // the four need lines. They are moods, not conversations: a hungry man mutters them to nobody, so
+    // they never go through say() and never spend a model call (see needsTick).
+    hungry: ['جعان والله، هعدي على المخبز.', 'ريحة العيش وصلت لحد هنا.'],
+    thirsty: ['عايز حاجة أشربها.', 'الحر ده، محتاج مية.'],
+    tired: ['أنا خلاص، رجليّا بتوجعني.', 'محتاج أقعد شوية.'],
+    lonely: ['مفيش حد هنا النهاردة.', 'الشارع فاضي كده ليه؟'],
     counter: ['أنا ورا الكاشير، مش هقدر أتحرك.', 'لو خلصت طلبك قولي.'],
   };
   const pick = (list) => (list && list.length ? list[Math.floor(Math.random() * list.length)] : '');
@@ -711,6 +717,7 @@
     if (!USED) return false;
     dt = Math.min(Math.max(+dt || 0, 0.001), 0.1);
     adopt();
+    needsTick(dt);
     const p = trackPlayer(dt);
     const here = sceneKey();
     const now = nowMs();
@@ -959,6 +966,145 @@
     return true;
   }
 
+  // ---- the needs layer: a clock, four appetites, and the place each one points at ----------------
+  // A hungry body does not appear somewhere else: this layer picks a destination and asks the host to
+  // walk him, and the host's own walker does the gliding. Nothing here writes a position. If the host
+  // has no places to offer, or cannot route, the need still shows in what he says, and the body keeps
+  // his post: a person standing where he stands with a stomach is still a person.
+  //
+  // Ported from the other Instinct's slice 5 and corrected against our own review of it. Four things
+  // were wrong there and are fixed here, each marked FIX below.
+  const NEED = {
+    hunger:  { rise: 1 / 260, spot: 'food',   line: 'hungry' },
+    thirst:  { rise: 1 / 190, spot: 'drink',  line: 'thirsty' },
+    tired:   { rise: 1 / 380, spot: 'rest',   line: 'tired' },
+    company: { rise: 1 / 320, spot: 'people', line: 'lonely' },
+  };
+  const NEED_KEYS = Object.keys(NEED);
+  // what standing at a place answers. FIX: a kind this table does not name answers nothing. The old
+  // rule was `find(...) || 'hunger'`, so every place without a need of its own fed the man's stomach:
+  // a body that went to bed at midnight had dinner instead of sleep and never got tired again.
+  const NEED_AT = { food: 'hunger', drink: 'thirst', rest: 'tired', people: 'company', home: 'tired' };
+  const NEED_ARRIVE = 46;        // close enough to a place to be standing at it, in world px
+  const NEEDS = new Map();
+  let NEEDS_ON = true;
+  // The city's own day, and it starts in the morning. A clock read off the device put anyone who opened
+  // the game at 4am in a city where every body was already tired and heading home to bed, and it made
+  // the city a different place depending on when he happened to look at it. The day belongs to the
+  // session now: 09:00 when he arrives, one game minute a second, so a 24-minute visit is a full day.
+  const CLOCK_START = 9 * 60;
+  const CLOCK_PER_SEC = 1;
+  let CLOCK_MIN = null;
+  let CLOCK_LAST = 0;
+
+  function needOf(c) {
+    let n = NEEDS.get(c.id);
+    if (!n) {
+      // a person starts the day with whatever he already carries, and not everyone the same. FIX: the
+      // seed was `c.id.length`, which gave every name of the same length the same four appetites; it is
+      // the id's hash now, so حسن and منى are not hungry at the same minute.
+      const seed = 0.10 + (hashOf(c.id) % 17) / 100;
+      n = { v: { hunger: seed, thirst: seed * 0.8, tired: seed * 0.6, company: seed * 0.5 }, at: null, asked: 0, said: 0 };
+      NEEDS.set(c.id, n);
+    }
+    return n;
+  }
+  function clockMin() { if (CLOCK_MIN == null) CLOCK_MIN = CLOCK_START; return CLOCK_MIN; }
+  function needSpots() {
+    const s = call('spots');
+    return Array.isArray(s) && s.length ? s : null;
+  }
+  function dominantNeed(n) {
+    let k = null, v = -1;
+    for (const key of NEED_KEYS) if (n.v[key] > v) { v = n.v[key]; k = key; }
+    return { key: k, v: v };
+  }
+
+  function needsTick(dt) {
+    if (!NEEDS_ON) return;
+    const now = nowMs();
+    if (CLOCK_LAST) CLOCK_MIN = (clockMin() + (now - CLOCK_LAST) / 1000 * CLOCK_PER_SEC) % 1440;
+    CLOCK_LAST = now;
+    const cm = clockMin();
+    const night = cm >= 1320 || cm < 330;
+    // FIX: the places and the taken seats are built once a tick, not once a tick per body. The old
+    // version rebuilt the whole spots array and a Set per character every frame, ten bodies deep.
+    const spots = needSpots();
+    const taken = new Set();
+    for (const id2 of ORDER) { const o = NEEDS.get(id2); if (o && o.at) taken.add(o.at); }
+    for (let i = 0; i < ORDER.length; i++) {
+      const c = CHAR.get(ORDER[i]);
+      if (!c) continue;
+      const n = needOf(c);
+      for (const key of NEED_KEYS) {
+        const rate = NEED[key].rise * (key === 'tired' && night ? 2.6 : 1);
+        n.v[key] = Math.min(1, n.v[key] + rate * dt);
+      }
+      // standing at the place that answers a need answers it
+      if (n.at && spots) {
+        const s = spots.find((x) => x.id === n.at);
+        if (s && Math.hypot(bodyX(c) - s.x, bodyY(c) - s.y) < NEED_ARRIVE) {
+          const k2 = NEED_AT[s.kind];
+          if (k2) n.v[k2] = Math.max(0, n.v[k2] - dt * 0.22);
+        }
+      }
+      const top = dominantNeed(n);
+      // where this need points. A place can belong to one body (his own door), so a spot that names
+      // someone else is not on this person's list, and a seat another body already took is not either.
+      const want = spots ? spots.filter((s) => {
+        if (s.for && s.for !== c.id) return false;
+        if (s.id === n.avoid && now < (n.avoidUntil || 0)) return false;
+        if (!(NEED[top.key].spot === s.kind || (night && top.key === 'tired' && s.kind === 'home'))) return false;
+        if (s.id !== n.at && taken.has(s.id)) return false;
+        return true;
+      }) : [];
+      // at night a tired body goes home to bed, not to the bench he sat on all afternoon
+      if (night && top.key === 'tired') { const homes = want.filter((s) => s.kind === 'home'); if (homes.length) want = homes; }
+      // a route that never arrives is not a route: after a while he gives up, goes back to his own
+      // post, and that place is not offered to him again for a minute. He is not left at a wall.
+      if (n.at && now - (n.routeAt || n.asked || now) > 22000) {
+        const sp0 = spots ? spots.find((x) => x.id === n.at) : null;
+        if (!sp0 || Math.hypot(bodyX(c) - sp0.x, bodyY(c) - sp0.y) > NEED_ARRIVE) {
+          n.avoid = n.at; n.avoidUntil = now + 60000; n.at = null; n.asked = now; n.routeAt = 0;
+          call('post', c.id);
+        }
+      }
+      if (top.v > 0.62 && want.length && now - n.asked > 6000) {
+        // the nearest place that answers it, so a hungry man goes to the bakery he is standing beside
+        let best = null, bd = 1e9;
+        for (const s of want) { const d = Math.hypot(s.x - c.x, s.y - c.y); if (d < bd) { bd = d; best = s; } }
+        if (best && !(n.at === best.id && bd < NEED_ARRIVE)) {
+          n.asked = now;
+          if (n.at !== best.id) n.routeAt = now;
+          if (call('route', c.id, best)) n.at = best.id;
+        }
+      } else if (top.v < 0.22 && n.at && now - n.asked > 6000) {
+        n.asked = now;
+        if (call('post', c.id)) { n.at = null; n.routeAt = 0; }
+      }
+      // the need is worn, not hidden: he mutters it now and then. FIX: this went through say(), which
+      // counted the line as something said TO the player and bumped c.lastLine, so a hungry man's
+      // muttering could swallow the greeting the player was about to get, and it handed the line to the
+      // model ladder, which would have billed a request every fourteen seconds for the whole session.
+      if (top.v > 0.7 && now - (n.said || 0) > 14000) {
+        n.said = now;
+        speak(c, pick(SAY[NEED[top.key].line]), 3600);
+      }
+    }
+  }
+  function needsSnapshot() {
+    const out = { on: NEEDS_ON, clock: Math.round(clockMin()), chars: [] };
+    for (const id of ORDER) {
+      const c = CHAR.get(id); if (!c) continue;
+      const n = NEEDS.get(c.id); if (!n) continue;
+      const top = dominantNeed(n);
+      out.chars.push({ id: c.id, x: Math.round(bodyX(c)), y: Math.round(bodyY(c)), at: n.at,
+        hunger: +n.v.hunger.toFixed(2), thirst: +n.v.thirst.toFixed(2), tired: +n.v.tired.toFixed(2), company: +n.v.company.toFixed(2),
+        top: top.key, topV: +top.v.toFixed(2) });
+    }
+    return out;
+  }
+
   window.NPC = {
     use: use,
     spawn: spawn,
@@ -1010,8 +1156,15 @@
 
     // a couple of small things the city is allowed to ask about the same people, kept separate from
     // the frozen seven so nothing above has to grow a shape it does not need
+    // the needs layer's own handles: read it, set the clock to measure a time of day, seed an appetite
+    // to measure a destination rule, and turn the whole thing off to compare against the city without it
+    needs: () => needsSnapshot(),
+    clock: (m) => { if (typeof m === 'number' && isFinite(m)) { CLOCK_MIN = ((m % 1440) + 1440) % 1440; CLOCK_LAST = nowMs(); } return Math.round(clockMin()); },
+    seed: (id, obj) => { const c = CHAR.get(String(id)); if (!c || !obj) return false; const n = needOf(c); for (const k of NEED_KEYS) if (typeof obj[k] === 'number') n.v[k] = Math.max(0, Math.min(1, obj[k])); n.asked = 0; return true; },
+    needsOff: () => { NEEDS_ON = false; return true; },
+    needsOn: () => { NEEDS_ON = true; CLOCK_LAST = nowMs(); return true; },
     has: (id) => CHAR.has(String(id)),
     count: () => ORDER.length,
-    reset: function () { CHAR.clear(); ORDER.length = 0; BODIES = []; BODIES_STALE = true; },
+    reset: function () { CHAR.clear(); ORDER.length = 0; BODIES = []; BODIES_STALE = true; NEEDS.clear(); CLOCK_MIN = null; CLOCK_LAST = 0; },
   };
 })();

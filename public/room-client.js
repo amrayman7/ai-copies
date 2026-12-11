@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-107';
+  const BUILD = '2026-12-13-108';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -2396,9 +2396,103 @@
     for (const q of PEDS) if (q !== p && Math.hypot(q.x - s.x, q.y - s.y) < 46) return false;
     return true;
   }
+  // ---- the needs layer's map of the street -------------------------------------------------------
+  // The character layer never reads this map: it asks for the places that mean something to a need and
+  // for the one way to get there, and the walking stays here. A route is a destination plus the path
+  // this city already knows how to walk; nothing here is a position written onto a body mid-step.
+  //
+  // Ported from the other Instinct's slice 5, corrected in three places, each marked FIX.
+  const NEED_ARRIVE = 46;        // the same number npc.js counts as standing at a place
+  // Every place a need points at is a point these walkers already use, so the route to it is a route
+  // the street knows how to walk. FIX: the old drink point was (646,1684), inside the kiosk's own
+  // footprint, and its second company point was a tile the market's cleaner never leaves. Both are off
+  // the pavement line now, and every seat is checked against the same pedFree the walkers use before it
+  // is ever offered, so a place inside a wall can never become a destination.
+  const NEED_SEATS = [
+    { id: 'n-food',    kind: 'food',   x: -135, y: 1634, name: 'باب المخبز' },
+    { id: 'n-food2',   kind: 'food',   x: -395, y: 1634, name: 'جنب المخبز' },
+    { id: 'n-drink',   kind: 'drink',  x: 700,  y: 1608, name: 'قدام كشك عم سيد' },
+    { id: 'n-drink2',  kind: 'drink',  x: -655, y: 1634, name: 'قهوة النور' },
+    { id: 'n-rest',    kind: 'rest',   x: 235,  y: 1560, name: 'قعدة السوق' },
+    { id: 'n-rest2',   kind: 'rest',   x: 60,   y: 1600, name: 'قعدة جنب السوق' },
+    { id: 'n-rest3',   kind: 'rest',   x: -200, y: 1600, name: 'في الضل' },
+    { id: 'n-people',  kind: 'people', x: 400,  y: 1600, name: 'نص السوق' },
+    { id: 'n-people2', kind: 'people', x: 900,  y: 1600, name: 'آخر السوق' },
+  ];
+  let NEED_SEATS_OK = null;
+  function needSeats() {
+    if (!NEED_SEATS_OK) {
+      NEED_SEATS_OK = NEED_SEATS.filter((s) => pedFree(s.x, s.y)).map((s) => ({ id: s.id, kind: s.kind, x: s.x, y: s.y, name: s.name, scene: 'city' }));
+      // a filter that removes every seat of one kind would leave that need with nowhere to go for the
+      // whole session: the kind keeps its first seat whatever the grid says, and the 22-second give-up
+      // in npc.js is what stops a body walking at it for ever
+      for (const kind of ['food', 'drink', 'rest', 'people']) {
+        if (NEED_SEATS_OK.some((s) => s.kind === kind)) continue;
+        const first = NEED_SEATS.find((s) => s.kind === kind);
+        if (first) NEED_SEATS_OK.push({ id: first.id, kind: first.kind, x: first.x, y: first.y, name: first.name, scene: 'city' });
+      }
+    }
+    return NEED_SEATS_OK;
+  }
+  // FIX: a person's own door is a place only he goes to, so the night sends each one home instead of to
+  // a bench. The old patch built this list and then never exposed it, so the night rule could not fire.
+  function needSpotsNow() {
+    const out = needSeats().map((s) => ({ id: s.id, kind: s.kind, x: s.x, y: s.y, name: s.name, scene: 'city' }));
+    for (const p of PEDS) {
+      if (p.pitch || !p.post) continue;
+      out.push({ id: 'home-' + p.name, kind: 'home', for: 'ped-' + p.name, x: p.post.x, y: p.post.y, name: 'بيته', scene: 'city' });
+    }
+    return out;
+  }
+  function pedById(id) {
+    const s = String(id);
+    const nm = s.indexOf('ped-') === 0 ? s.slice(4) : s;
+    for (const q of PEDS) if (q.name === nm) return q;
+    return null;
+  }
+  function routeTo(id, to) {
+    const p = pedById(id);
+    if (!p || !to || !isFinite(to.x) || !isFinite(to.y)) return false;
+    // the two on the pitch walk their own loop on grass that is not on this grid: routing one of them
+    // by the pavement path walked the coach off his own centre circle
+    if (p.pitch) return false;
+    p.needAt = to.id || null;
+    p.hold = { x: to.x, y: to.y };     // he stays where the need sent him instead of wandering off
+    if (Math.hypot(to.x - p.x, to.y - p.y) < NEED_ARRIVE) { p.path = []; p.pause = 1.2; p.waiting = false; return true; }
+    const path = pedPath(p.x, p.y, to.x, to.y);
+    if (!path || !path.length) { p.hold = null; p.needAt = null; return false; }
+    p.goal = { x: to.x, y: to.y };
+    p.path = path;
+    p.pause = 0; p.waiting = false; p.stuck = 0;
+    return true;
+  }
+  function backToPost(id) {
+    const p = pedById(id);
+    if (!p) return false;
+    const home = p.post || p.stand;
+    p.hold = null;                     // back to his own habits
+    p.needAt = null;
+    if (!home) return true;
+    if (Math.hypot(home.x - p.x, home.y - p.y) < NEED_ARRIVE) { p.path = []; p.pause = 1.2; p.waiting = false; return true; }
+    const path = pedPath(p.x, p.y, home.x, home.y);
+    if (!path || !path.length) return true;
+    p.goal = { x: home.x, y: home.y };
+    p.path = path;
+    p.pause = 0; p.waiting = false; p.stuck = 0;
+    return true;
+  }
+  // a walker who has reached the place a need sent him stands there: re-pathing at a spot he cannot
+  // stand exactly on is how a man ends up pacing at a wall for ever
+  function heldAtGoal(p) {
+    if (!p.hold) return false;
+    if (Math.hypot(p.hold.x - p.x, p.hold.y - p.y) > NEED_ARRIVE) return false;
+    p.path = []; p.pause = 1.2; return true;
+  }
   function pedLeg(p) {
+    if (heldAtGoal(p)) return;
     let spot;
-    if (p.stand) spot = p.stand;
+    if (p.hold) spot = p.hold;          // a need put him here; he does not drift off it
+    else if (p.stand) spot = p.stand;
     else if (p.follow) {
       const lead = PEDS.find((q) => q.name === p.follow);
       spot = lead ? { x: lead.x + 26, y: lead.y + 18 } : PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)];
@@ -2438,11 +2532,11 @@
       const h = HUES[i % HUES.length];
       const sa = SATS[i % SATS.length], br = BRIS[i % BRIS.length];
       if (wfig) wfig.style.filter = 'hue-rotate(' + h + 'deg) saturate(' + sa.toFixed(2) + ') brightness(' + br.toFixed(2) + ')';
-      const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, pitch: !!c.pitch, loop: c.loop || null, li: 0, path: [], pause: 0, x: 0, y: 0, stuck: 0 };
+      const p = { name: c.name, job: c.job, el: el, si: si, speed: c.speed, follow: c.follow, stand: c.stand, pitch: !!c.pitch, loop: c.loop || null, li: 0, path: [], pause: 0, x: 0, y: 0, stuck: 0, post: null, needAt: null, hold: null };
       let spot = c.stand || (c.loop ? c.loop[0] : null);
       for (let k = 0; !spot && k < 12; k++) { const s0 = PED_SPOTS[Math.floor(Math.random() * PED_SPOTS.length)]; if (spotFree(p, s0)) spot = s0; }
       spot = spot || PED_SPOTS[0];
-      p.x = spot.x; p.y = spot.y; place(el, p.x, p.y);
+      p.x = spot.x; p.y = spot.y; p.post = { x: spot.x, y: spot.y }; place(el, p.x, p.y);
       PEDS.push(p);
     });
   }
@@ -4158,6 +4252,13 @@
     faceToward: (el, p) => faceToward(el, p),
     readXY: (el) => readXY(el),
     place: (el, x, y) => place(el, x, y),
+    // ---- the needs layer's map of the street, and the only way a body is moved by it ----------
+    // A place that means something (an oven door, a kiosk, a bench, the middle of the market, and each
+    // body's own corner), and a route that is this city's own path. The layer picks the destination;
+    // the gliding stays here.
+    spots: () => needSpotsNow(),
+    route: (id, to) => routeTo(id, to),
+    post: (id) => backToPost(id),
     pose: (el, kind, d) => applyPose(el, kind, d),
     // what it may know: the facts the model already gets, the walls, the player, the scene
     facts: (sp) => aiFacts(sp),
