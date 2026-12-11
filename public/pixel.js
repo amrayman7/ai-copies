@@ -1498,6 +1498,22 @@ function drawScene(cv, sheet, sheet2) {
         R(mx - 6, my - 12, 12, 24, '#d8d2c4'); R(mx - 10, my - 4, 20, 6, '#d8d2c4');
         tree(mx, S0 + 64, 58); tree(mx, S1 - 74, 58);
         for (const by of [my - 74, my + 66]) { R(mx - 58, by, 52, 14, C.wood); R(mx - 58, by + 14, 6, 10, C.woodL); R(mx - 12, by + 14, 6, 10, C.woodL); }
+        // a طاولة table at the court's north end, where a player walking the pavement can see it: a crate
+        // with the board on it and a stool at each side. The district's one public piece was empty paving
+        // with a fountain in it - a square with nothing to sit at is a square nobody uses.
+        {
+          const tx = mx, ty = S0 + 96;
+          R(tx - 26, ty + 18, 52, 4, 'rgba(50,40,26,.20)');           // its shade on the paving
+          R(tx - 24, ty, 48, 18, '#9a7748'); R(tx - 24, ty, 48, 3, 'rgba(255,255,255,.22)');
+          R(tx - 22, ty + 14, 4, 10, '#6d5333'); R(tx + 18, ty + 14, 4, 10, '#6d5333');
+          R(tx - 18, ty + 3, 36, 11, '#e8e0cb');                      // the board
+          for (let i = 0; i < 6; i++) R(tx - 15 + i * 6, ty + 5, 3, 3, i % 2 ? '#b8452f' : '#2c2f2e');
+          for (let i = 0; i < 6; i++) R(tx - 15 + i * 6, ty + 10, 3, 3, i % 2 ? '#2c2f2e' : '#b8452f');
+          R(tx - 42, ty + 8, 14, 4, '#b98f63');                       // a stool at each side
+          R(tx - 40, ty + 12, 3, 12, '#8a6a44'); R(tx - 31, ty + 12, 3, 12, '#8a6a44');
+          R(tx + 28, ty + 8, 14, 4, '#b98f63');
+          R(tx + 30, ty + 12, 3, 12, '#8a6a44'); R(tx + 39, ty + 12, 3, 12, '#8a6a44');
+        }
         // the court's own light, which it never had: the district's one public piece was the one dark
         // patch left on the avenue after the plots and the street were lit. Two lamps on the paving and
         // the fountain catching both of them, so the water is not a grey hole in the middle of the light.

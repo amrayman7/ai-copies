@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-153';
+  const BUILD = '2026-12-13-154';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -359,6 +359,8 @@
     'عم متولي': 'الفول على النار من بدري، والطعمية لسه طالعة من الزيت.',
     'الحاج سليمان': 'باخد حاجة ساقعة وأنا راجع، الحر مش بيسيب حد يمشي.',
     'عم قنديل': 'مستني دوري، الراجل بيجيب كل حاجة من ورا.',
+    'عم بشير': 'أنا مش بغش، الطاولة اللي جنبي هي اللي بتلعب وحش.',
+    'الحاج عوض': 'خدت منه امبارح تلات جيم، النهاردة هاخد أربعة.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2607,6 +2609,10 @@
     // them, so the two of them read as lit boxes rather than as shops. One buying, one waiting his turn
     { name: 'الحاج سليمان', job: 'بيشتري من البقالة', speed: 24, stand: { x: 2024, y: -1966 } },
     { name: 'عم قنديل', job: 'مستني دوره على الكشك', speed: 26, stand: { x: 1408, y: -1968 } },
+    // the court between بيت منصور and بيت شاكر had a fountain, two benches and nobody in it. Two men over
+    // a طاولة board at its north end, where the pavement walks past it
+    { name: 'عم بشير', job: 'بيلعب طاولة', speed: 22, stand: { x: 745, y: -1858 } },
+    { name: 'الحاج عوض', job: 'مستني دوره في الطاولة', speed: 22, stand: { x: 855, y: -1858 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
