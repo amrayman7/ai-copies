@@ -1242,6 +1242,14 @@ function drawScene(cv, sheet, sheet2) {
           LIVE.push({ k: 'lamp', x: lx - 10, y: ly - 104, w: 20, h: 8, py: ly + 6, pw: 210, ph: 66 });
         }
       }
+      // a line of trees on the pavement, one every other lamp. The avenue was walls, kerb and road with
+      // nothing green anywhere along it: the pavement between the plots is the one band left to plant,
+      // and a canopy over the kerb is what makes a street feel lived in rather than drawn. They stand
+      // clear of the kiosk, the stall and the shop, and clear of every lamp.
+      for (let tx2 = -1882; tx2 < 2500; tx2 += 432) {
+        if (tx2 > 1220 && tx2 < 2110) continue;
+        tree(tx2, -2073, 88);
+      }
       // the avenue's lamps: the pavement's own, and the court's
       const rqLamp = (x, y) => {
         R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
