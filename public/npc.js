@@ -1051,7 +1051,7 @@
       const top = dominantNeed(n);
       // where this need points. A place can belong to one body (his own door), so a spot that names
       // someone else is not on this person's list, and a seat another body already took is not either.
-      const want = spots ? spots.filter((s) => {
+      let want = spots ? spots.filter((s) => {
         if (s.for && s.for !== c.id) return false;
         if (s.id === n.avoid && now < (n.avoidUntil || 0)) return false;
         if (!(NEED[top.key].spot === s.kind || (night && top.key === 'tired' && s.kind === 'home'))) return false;
