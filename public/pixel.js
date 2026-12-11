@@ -1114,6 +1114,11 @@ function drawScene(cv, sheet, sheet2) {
         R(x, G - FH, w, FH, '#d5cec0');
         R(x, G - FH, w, 3, 'rgba(255,255,255,.20)');
         R(x + 8, G - FH + 16, w - 16, FH - 26, '#b0a893');
+        // a bulkhead over the door and its pool on the court's paving. The courts behind the garden
+        // walls were the one part of the district with no light at all, and they are what you see
+        // through an open gate from the avenue
+        R(x + w / 2 - 6, G - FH + 5, 12, 5, '#ffe9b0');
+        LIVE.push({ k: 'lamp', x: x + w / 2 - 6, y: G - FH + 5, w: 12, h: 5, py: G + 26, pw: 132, ph: 46 });
         R(x + 8, G - FH + 16, w - 16, 4, 'rgba(40,34,26,.26)');
         R(x + 8, G - FH + 16 + Math.round((FH - 26) / 2), w - 16, 3, 'rgba(60,52,40,.28)');
         R(x, G - 130, w, D, '#8f8d84');
