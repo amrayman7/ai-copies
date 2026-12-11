@@ -1075,6 +1075,16 @@ function drawScene(cv, sheet, sheet2) {
           LIVE.push({ k: 'lamp', x: lx - 10, y: ly - 104, w: 20, h: 8, py: ly + 6, pw: 210, ph: 66 });
         }
       }
+      // the avenue's lamps: the pavement's own, and the court's
+      const rqLamp = (x, y) => {
+        R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
+        R(x - 4, y - 88, 8, 90, '#4a4f4e');
+        R(x - 16, y - 104, 32, 16, '#3b3f3e');
+        R(x - 12, y - 100, 24, 8, '#f2e6bd');
+        R(x - 3, y - 6, 6, 8, '#2c2f2e');
+        LIVE.push({ k: 'lamp', x: x - 12, y: y - 100, w: 24, h: 8, py: y + 8, pw: 210, ph: 66 });
+      };
+      rqLamp(-1990, S0 + 12); rqLamp(620, S0 + 12); rqLamp(1520, S0 + 12); rqLamp(2330, S0 + 12);
       // the court the ground pass left between the fifth and sixth plots: kerbed paving, a fountain,
       // two benches, a tree at each end. The district's one public piece, and no square of my own.
       {
@@ -1088,17 +1098,12 @@ function drawScene(cv, sheet, sheet2) {
         R(mx - 6, my - 12, 12, 24, '#d8d2c4'); R(mx - 10, my - 4, 20, 6, '#d8d2c4');
         tree(mx, S0 + 64, 58); tree(mx, S1 - 74, 58);
         for (const by of [my - 74, my + 66]) { R(mx - 58, by, 52, 14, C.wood); R(mx - 58, by + 14, 6, 10, C.woodL); R(mx - 12, by + 14, 6, 10, C.woodL); }
+        // the court's own light, which it never had: the district's one public piece was the one dark
+        // patch left on the avenue after the plots and the street were lit. Two lamps on the paving and
+        // the fountain catching both of them, so the water is not a grey hole in the middle of the light.
+        rqLamp(mx - 74, my + 26); rqLamp(mx + 74, my - 76);
+        LIVE.push({ k: 'lamp', x: mx - 30, y: my - 16, w: 60, h: 32, py: my + 4, pw: 96, ph: 40 });
       }
-      // lamps on the avenue's south pavement, and the court's own light
-      const rqLamp = (x, y) => {
-        R(x - 12, y + 2, 24, 6, 'rgba(60,40,20,.18)');
-        R(x - 4, y - 88, 8, 90, '#4a4f4e');
-        R(x - 16, y - 104, 32, 16, '#3b3f3e');
-        R(x - 12, y - 100, 24, 8, '#f2e6bd');
-        R(x - 3, y - 6, 6, 8, '#2c2f2e');
-        LIVE.push({ k: 'lamp', x: x - 12, y: y - 100, w: 24, h: 8, py: y + 8, pw: 210, ph: 66 });
-      };
-      rqLamp(-1990, S0 + 12); rqLamp(620, S0 + 12); rqLamp(1520, S0 + 12); rqLamp(2330, S0 + 12);
       // ---- the north row: 243 of depth, so no villa. A garden wall on the avenue with gates, and
       // garage courts behind it, which is what a district like this keeps its cars and its bins in.
       const garage = (x, w, G) => {                    // G is its south line: the door faces the avenue
