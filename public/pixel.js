@@ -891,6 +891,11 @@ function drawScene(cv, sheet, sheet2) {
       // runs back south inside the plot, the rule the market quarter's south row follows
       const villa = (x, w, T, o) => {
         const one = !!o.one;                                   // a bungalow
+        // which of this house's windows are lit after dark. A row of villas with every window lit looks
+        // like a show home, not like a street at night: each plot gets its own pattern from its own x, so
+        // one house is awake, the next has one room on, and the one after that is dark and asleep.
+        const seed = Math.abs(Math.round(x / 7)) % 5;
+        const lit = (i) => { const m = (i + seed) % 4; return m === 0 ? 0 : (m === 1 ? 0.55 : 1); };
         const EDGE = 11, FH = one ? 96 : 118, RF = 300 - FH;
         const wall = o.wall || '#e6dcc6', RC = o.roof || TERRA;
         const bayW = 116, bay = o.garage ? [o.garage === 'e' ? x + w - bayW : x, bayW] : null;
@@ -914,6 +919,8 @@ function drawScene(cv, sheet, sheet2) {
             const ww = 36, wx = Math.round(x + (i + 0.5) * (w / nUp) - ww / 2);
             R(wx - 3, F + 22, ww + 6, 30, '#d8cdb4');
             R(wx, F + 25, ww, 24, '#4a5560');
+            const bu = lit(i + 7);
+            if (bu > 0) LIVE.push({ k: 'window', x: wx, y: F + 25, w: ww, h: 24, b: bu });
             R(wx, F + 25, ww, 3, 'rgba(255,255,255,.26)');
             R(wx + ww / 2 - 1, F + 25, 2, 24, '#e8e0cb');
             R(wx - 3, F + 50, ww + 6, 4, C.walk);
@@ -926,6 +933,9 @@ function drawScene(cv, sheet, sheet2) {
         R(dx - 12, F + 44, dw + 24, 7, '#e8e0cb');              // the canopy over it
         R(dx - 12, F + 51, dw + 24, 4, 'rgba(60,44,26,.22)');
         R(dx + dw / 2 - 5, F + 36, 10, 8, '#f2e6bd');
+        // and the porch lamp over the door lights the step it hangs over once it is dark: a house with
+        // people in it has a light at the door, whatever the rooms behind it are doing
+        LIVE.push({ k: 'lamp', x: dx + dw / 2 - 5, y: F + 36, w: 10, h: 8, py: F + FH + 26, pw: 170, ph: 56 });
         R(dx - 4, F + FH - EDGE - 6, dw + 8, 6, C.walk);
         if (o.balcony && !one) {                                // a balcony over the door
           R(dx - 26, F + 12, dw + 52, 6, '#e8e0cb');
@@ -941,6 +951,8 @@ function drawScene(cv, sheet, sheet2) {
             const ww = 42, wx = Math.round(a + (k + 0.5) * (span / n) - ww / 2);
             R(wx - 4, F + 56, ww + 8, 46, '#d8cdb4');
             R(wx, F + 60, ww, 38, '#4a5560');
+            const bl = lit(k);
+            if (bl > 0) LIVE.push({ k: 'window', x: wx, y: F + 60, w: ww, h: 38, b: bl });
             R(wx, F + 60, ww, 3, 'rgba(255,255,255,.26)');
             R(wx + ww / 2 - 1, F + 60, 3, 38, '#e8e0cb');
             R(wx - 4, F + 101, ww + 8, 5, C.walk);
@@ -950,6 +962,8 @@ function drawScene(cv, sheet, sheet2) {
           const pw2 = 76, px2 = o.proj === 'e' ? x + w - pw2 - 14 : x + 14;
           R(px2 - 4, F - 12, pw2 + 8, 62, '#d8cdb4');
           R(px2, F - 8, pw2, 50, '#4a5560');
+          const bb2 = lit(11);
+          if (bb2 > 0) LIVE.push({ k: 'window', x: px2, y: F - 8, w: pw2, h: 50, b: bb2 });
           R(px2, F - 8, pw2, 3, 'rgba(255,255,255,.28)');
           R(px2 + pw2 / 2 - 1, F - 8, 3, 50, '#e8e0cb');
           R(px2 - 4, F - 14, pw2 + 8, 6, '#e8e0cb');
