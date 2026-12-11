@@ -1308,6 +1308,37 @@ function drawScene(cv, sheet, sheet2) {
         // the plate is its own live light, so it is still blue after the night wash greys everything
         LIVE.push({ k: 'lamp', x: sx4 - 32, y: sy4 - 116, w: 64, h: 28, py: sy4 + 6, pw: 150, ph: 70 });
       }
+      // a tuk-tuk parked at the kerb between بيت منصور and بيت شاكر, the three-wheeler every street in
+      // this city has. Two cuts went wrong the same way: the cab canopy was dark grey on a dark road, so
+      // only the red body showed and the whole thing read as a red plank. The canopy is green now and the
+      // wheels are lighter than the road, so the shape reads as a cab over a body at phone size.
+      {
+        const kx3 = 838, ky3 = -2098;
+        const disc3 = (cx, cy, r, col) => {
+          for (let i = -r; i <= r; i++) {
+            const hw = Math.round(Math.sqrt(Math.max(0, r * r - i * i)));
+            if (hw > 0) R(cx - hw, cy + i, hw * 2, 1, col);
+          }
+        };
+        R(kx3 + 4, ky3 + 52, 100, 4, 'rgba(16,12,8,.28)');      // its shadow on the kerb
+        disc3(kx3 + 24, ky3 + 40, 12, '#3f474d');               // the two wheels, lighter than the road
+        disc3(kx3 + 80, ky3 + 40, 12, '#3f474d');
+        disc3(kx3 + 24, ky3 + 40, 5, '#8d949a');                // their hubs
+        disc3(kx3 + 80, ky3 + 40, 5, '#8d949a');
+        R(kx3 + 6, ky3 + 22, 92, 22, '#b8452f');                // the body
+        R(kx3 + 6, ky3 + 22, 92, 4, 'rgba(255,255,255,.22)');
+        R(kx3 + 6, ky3 + 34, 92, 4, '#e6c04a');                 // the yellow stripe
+        R(kx3 + 6, ky3 + 40, 92, 4, '#8f3324');                 // the sill
+        R(kx3 + 2, ky3 + 8, 100, 16, '#2f7a4a');                // the canopy over the cab
+        R(kx3 + 2, ky3 + 8, 100, 3, 'rgba(255,255,255,.28)');
+        R(kx3 + 2, ky3 + 21, 100, 3, '#1f5232');
+        R(kx3 + 10, ky3 + 12, 34, 9, '#39434d');                // the rear window
+        R(kx3 + 12, ky3 + 13, 30, 7, 'rgba(198,222,228,.40)');
+        R(kx3 + 54, ky3 + 12, 38, 9, '#39434d');                // the front glass
+        R(kx3 + 56, ky3 + 13, 34, 7, 'rgba(198,222,228,.40)');
+        R(kx3 + 88, ky3 + 3, 14, 6, '#e6c04a');                 // its little sign board on the roof
+        R(kx3 + 90, ky3 + 4, 10, 4, '#23272b');
+      }
       // a palm, for the avenue's pavement. The back-garden tree() is drawn from above and comes out as a
       // flat green block at street level; a palm is a trunk and a ragged fan of fronds, which reads as a
       // tree from across the road at phone size. py is the ground point at the foot of the trunk.
