@@ -1274,6 +1274,55 @@ function drawScene(cv, sheet, sheet2) {
         R(tx3 + 122, ty3 + 26, 16, 4, '#b98f63'); R(tx3 + 124, ty3 + 30, 3, 14, '#8a6a44'); R(tx3 + 134, ty3 + 30, 3, 14, '#8a6a44');
         LIVE.push({ k: 'lamp', x: tx3 + 24, y: ty3 - 2, w: 60, h: 16, py: ty3 + 40, pw: 160, ph: 60 });
       }
+      // a فول وطعمية cart on the stretch of kerb between the parked car and the microbus stop. The tea
+      // cart gave the west end a place to stand; the middle of the avenue was still a road you walked
+      // past, and this is the other cart every street in this city has in the evening. The first cut had
+      // the pot as a box and the whole thing read as a bench with a crate on it: a pot is a dome, so it
+      // is drawn in rows, and it stands taller than the counter with steam over it, which is the only
+      // thing at this size that says the food is hot.
+      {
+        const fx = 22, fy = -2098;
+        const dome = (cx, base, w, h, c1, c2) => {
+          for (let i = 0; i < h; i++) {
+            const f = i / (h - 1);
+            const hw = Math.round((w / 2) * Math.cos(f * 1.32));
+            if (hw > 0) R(cx - hw, base - i, hw * 2, 1, f > 0.45 ? c2 : c1);
+          }
+        };
+        R(fx + 2, fy + 46, 130, 5, 'rgba(16,12,8,.26)');            // its shadow on the kerb
+        R(fx + 14, fy + 36, 18, 12, '#3a3f42'); R(fx + 14, fy + 36, 18, 3, '#5b6a70');   // the wheels
+        R(fx + 92, fy + 36, 18, 12, '#3a3f42'); R(fx + 92, fy + 36, 18, 3, '#5b6a70');
+        R(fx + 6, fy + 18, 118, 22, '#6d5333');                     // the cart body
+        R(fx + 6, fy + 18, 118, 3, 'rgba(255,255,255,.16)');
+        R(fx + 6, fy + 34, 118, 3, '#4f3c26');
+        R(fx + 2, fy + 12, 126, 7, '#9a7748');                      // the counter top
+        R(fx + 2, fy + 12, 126, 2, 'rgba(255,255,255,.24)');
+        dome(fx + 32, fy + 12, 46, 24, '#b8862f', '#cfa04a');       // the pot of فول, taller than the counter
+        R(fx + 12, fy + 10, 44, 3, '#8a6420');                      // its rim
+        R(fx + 22, fy - 8, 3, 16, 'rgba(255,238,200,.42)');         // the shine down one side, so it is round
+        R(fx + 26, fy - 18, 12, 5, '#c99a3a');                      // the lid
+        R(fx + 30, fy - 22, 4, 4, '#8a6420');                       // its knob
+        for (let i = 0; i < 4; i++) R(fx + 22 + i * 8, fy - 36 - (i % 2) * 6, 6, 5, 'rgba(244,244,236,.34)');  // steam
+        R(fx + 58, fy + 2, 40, 10, '#b98f63'); R(fx + 59, fy + 3, 38, 8, '#c79a66');    // the عيش basket
+        R(fx + 58, fy - 4, 40, 6, '#e8e0cb');                       // its cloth
+        for (let bx = fx + 61; bx < fx + 94; bx += 9) {              // the loaves, stacked above the rim
+          R(bx, fy - 12, 7, 5, '#e2c58f'); R(bx + 1, fy - 7, 6, 4, '#d9b87c');
+        }
+        R(fx + 100, fy + 2, 20, 10, '#5b6a70'); R(fx + 101, fy + 3, 18, 8, '#6f7d84');   // the طعمية tray
+        for (let i = 0; i < 3; i++) R(fx + 103 + i * 6, fy + 4, 4, 4, '#a8762e');
+        // the cart's own board, painted on its front: at phone size the words do not read, so it is a blue
+        // panel with two rows of white blocks, the way the bus stop's plate is lettered
+        R(fx + 28, fy + 21, 70, 13, '#1f5fa8');
+        R(fx + 28, fy + 21, 70, 2, 'rgba(255,255,255,.28)');
+        R(fx + 32, fy + 24, 34, 3, '#f2ece0'); R(fx + 32, fy + 29, 24, 2, '#cfe0f2');
+        R(fx + 70, fy + 24, 24, 6, '#f2ece0'); R(fx + 72, fy + 25, 8, 4, '#b8862f');
+        R(fx + 96, fy + 24, 12, 16, '#8c3b30');                     // the gas bottle under the far end
+        R(fx + 66, fy - 46, 4, 24, '#6d5333');                      // the bulb over the counter
+        R(fx + 60, fy - 50, 16, 8, '#ffe9b0');
+        // the bulb is its own live light: the night wash greys the cart with everything else, and a cart
+        // that sells hot food has to be the one thing on that stretch still lit after dark
+        LIVE.push({ k: 'lamp', x: fx + 58, y: fy - 52, w: 20, h: 12, py: fy + 36, pw: 200, ph: 76 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.

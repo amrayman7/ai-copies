@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-148';
+  const BUILD = '2026-12-13-149';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -356,6 +356,7 @@
     'عم جابر': 'أنا مستني الميكروباص، بيعدي كل شوية من هنا.',
     'الحاج محمود': 'الطماطم النهاردة حلوة، خد كيلو وجرب.',
     'أسطى سامي': 'التوك توك بياخد اتنين ورا، لو رايح بعيد قولي.',
+    'عم صابر': 'الفول على النار من بدري، والطعمية لسه طالعة من الزيت.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2597,6 +2598,9 @@
     // baker moves east a little so the barrow's own man has the space behind it
     { name: 'الحاج محمود', job: 'بيبيع الخضار', speed: 22, stand: { x: -1105, y: -1966 } },
     { name: 'أسطى سامي', job: 'واقف جنب التوك توك', speed: 24, stand: { x: 972, y: -1968 } },
+    // and the فول cart's own man, in front of his counter. A cart of hot food with nobody behind it is a
+    // stove somebody left on the pavement
+    { name: 'عم صابر', job: 'واقف على الفول', speed: 24, stand: { x: 84, y: -1966 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];
