@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-164';
+  const BUILD = '2026-12-13-165';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -368,6 +368,7 @@
     'أم إبراهيم': 'الفرن لسه طالع، أنا واقفة من بدري عشان العيش يسخن.',
     'عاطف': 'أنا واقف آخد عيش لأمي، وأنا أصلاً مستعجل.',
     'عم رمضان': 'أنا بنزّل الطلبيات، السوق لسه فاتح لحد الفجر.',
+    'أم مصطفى': 'مستنية الروشتة تتطلع، الدوا غالي والواحد مش عارف يعمل إيه.',
     'كابتن رجب': 'الملعب ده بياخد عشرين واحد، والكورة واحدة. جرب حظك.',
     'مروان': 'أنا بشوط هنا كل يوم بعد المدرسة، وبستنى حد يلعب معايا.'
   };
@@ -2635,6 +2636,8 @@
     { name: 'عاطف', job: 'واقف ياخد عيش', speed: 22, stand: { x: -88, y: 1600 } },
     // and the man taking the stock off the pavement in front of سوق النور, where the crates are stacked
     { name: 'عم رمضان', job: 'بينزّل الطلبيات', speed: 22, stand: { x: 528, y: 1602 } },
+    // and someone waiting at the pharmacy's door on the landing street, where the chair and the cat are
+    { name: 'أم مصطفى', job: 'مستنية الروشتة', speed: 22, stand: { x: -300, y: 1602 } },
     { name: 'كابتن رجب', job: 'مدرب الفريق', speed: 22, pitch: true, stand: { x: 3140, y: -150 } },
     { name: 'مروان', job: 'شايل الكورة', speed: 26, pitch: true, loop: [{ x: 2890, y: -200 }, { x: 3460, y: -200 }, { x: 3460, y: 40 }, { x: 2890, y: 40 }] },
   ];

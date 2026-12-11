@@ -2253,9 +2253,32 @@ function drawScene(cv, sheet, sheet2) {
       const wash = ['#c0503f', '#f2e7cf', '#3f6b8c', '#e8c48a'];
       for (let k = 0; k < 4; k++) { R(x + 40 + k * 24, G + 96, 16, 22, wash[k]); R(x + 40 + k * 24, G + 96, 16, 2, 'rgba(255,255,255,.34)'); }
     },
-    extra: (x, G, w, h, T2) => {
+    extra: (x, G, w, h, T2, ww, dx) => {
       R(x + w - 68, T2 + 56, 26, 26, C.out); R(x + w - 63, T2 + 61, 16, 16, '#5f9a63');
       R(x + w - 58, T2 + 64, 6, 10, '#f2e7cf'); R(x + w - 61, T2 + 67, 12, 4, '#f2e7cf');
+      // the pharmacy's own pavement after dark: a bin, cartons of stock waiting to go in, a plastic
+      // chair for whoever is waiting for a prescription, and the cat that every shop door in this city
+      // has. Drawn from the pavement line up, in front of the wall
+      const pv2 = G - 2;
+      R(x + 6, pv2 + 1, 26, 4, 'rgba(30,26,20,.26)');
+      R(x + 8, pv2 - 30, 22, 30, '#3f6b58');                     // the bin
+      R(x + 8, pv2 - 30, 22, 4, '#4f7f6a');
+      R(x + 12, pv2 - 34, 14, 5, '#2f4a3c');
+      R(x + 36, pv2 - 22, 30, 22, '#e8e3d6');                    // cartons of stock
+      R(x + 36, pv2 - 22, 30, 3, '#f4f0e6');
+      R(x + 47, pv2 - 18, 8, 8, '#c0503f'); R(x + 49, pv2 - 17, 4, 6, '#f2ece0');
+      R(x + 40, pv2 - 40, 22, 18, '#d8d2c4'); R(x + 40, pv2 - 40, 22, 3, '#e8e3d6');
+      R(x + 50, pv2 - 37, 3, 5, '#c0503f');
+      R(x + 74, pv2 - 24, 24, 24, '#c0503f');                    // the plastic chair
+      R(x + 74, pv2 - 24, 24, 4, '#d4675a');
+      R(x + 74, pv2 - 6, 4, 8, '#a8402f'); R(x + 94, pv2 - 6, 4, 8, '#a8402f');
+      R(x + 70, pv2 - 40, 32, 18, '#c0503f'); R(x + 70, pv2 - 40, 32, 3, '#d4675a');
+      // the cat, sitting on the step by the door
+      R(dx - 26, pv2 - 16, 14, 16, '#3a3630');
+      R(dx - 24, pv2 - 28, 12, 13, '#3a3630');
+      R(dx - 24, pv2 - 31, 4, 4, '#3a3630'); R(dx - 16, pv2 - 31, 4, 4, '#3a3630');
+      R(dx - 22, pv2 - 24, 3, 3, '#e0c25a'); R(dx - 17, pv2 - 24, 3, 3, '#e0c25a');
+      R(dx - 28, pv2 - 10, 6, 3, '#3a3630');
     },
   });
   // the cafe: a green awning and two stools out on the pavement
