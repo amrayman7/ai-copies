@@ -1323,6 +1323,27 @@ function drawScene(cv, sheet, sheet2) {
         // that sells hot food has to be the one thing on that stretch still lit after dark
         LIVE.push({ k: 'lamp', x: fx + 58, y: fy - 52, w: 20, h: 12, py: fy + 36, pw: 200, ph: 76 });
       }
+      // a pharmacy's sign on the wall between the fruit stall and the shop: a white plate with a green
+      // cross, on a bracket, in the gap the house's own name plate leaves east of it. The avenue's kerb
+      // is full now - every gap between the carts, the palms, the lamps and the house plates has
+      // something in it - so the next thing the street gets is on its walls, and a lit green cross is the
+      // one sign anybody in this city reads from the far end of the road at night. The first cut hung at
+      // head height and the cross came out as a green square behind somebody's head; this one rides above
+      // the heads and the cross is drawn thick enough to read as a cross.
+      {
+        const px = 1822, py = -2086, pw = 62, ph = 38;
+        R(px + pw, py + 16, 14, 5, '#5b6a70');                    // the bracket into the wall
+        R(px, py, pw, ph, '#f2ece0');                             // the plate
+        R(px, py, pw, 3, 'rgba(255,255,255,.6)');
+        R(px, py + ph - 4, pw, 4, '#cfc8b6');
+        R(px + pw / 2 - 6, py + 5, 12, ph - 10, '#2f9a5c');       // the cross, tall
+        R(px + pw / 2 - 17, py + 12, 34, 12, '#2f9a5c');          // and its arms
+        R(px + pw / 2 - 6, py + 5, 4, ph - 10, 'rgba(255,255,255,.24)');
+        R(px + pw / 2 - 17, py + 12, 34, 3, 'rgba(255,255,255,.18)');
+        // the cross is a live light, so it stays green and keeps a pool of green on the kerb after the
+        // night wash has greyed the wall it hangs on
+        LIVE.push({ k: 'lamp', x: px + 6, y: py + 5, w: pw - 12, h: ph - 10, py: py + 40, pw: 160, ph: 56 });
+      }
       // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
       // which reads as a row of houses with no road in front of them. One lamp on the pavement every
       // 216 units, the spacing the market quarter's street uses, so the two districts match.
