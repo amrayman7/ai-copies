@@ -1062,6 +1062,19 @@ function drawScene(cv, sheet, sheet2) {
         [2114, 342, { house: 'بيت نبيل', garage: 'e', wall: '#ded3bb', roof: SLATE, wins: 2 }],
       ];
       for (const [px, pw, o] of PLOTS) plot(px, pw, o);
+      // the avenue's own lamps. Every plot glowed at night and the street between them stayed black,
+      // which reads as a row of houses with no road in front of them. One lamp on the pavement every
+      // 216 units, the spacing the market quarter's street uses, so the two districts match.
+      {
+        const ly = -2002;
+        for (let lx = -1990; lx < 2500; lx += 216) {
+          R(lx - 4, ly - 96, 8, 96, '#5b5f5e');
+          R(lx - 14, ly - 108, 28, 14, '#6f7574');
+          R(lx - 10, ly - 104, 20, 8, '#ffe9b0');
+          R(lx - 12, ly - 2, 24, 6, 'rgba(60,40,20,.18)');
+          LIVE.push({ k: 'lamp', x: lx - 10, y: ly - 104, w: 20, h: 8, py: ly + 6, pw: 210, ph: 66 });
+        }
+      }
       // the court the ground pass left between the fifth and sixth plots: kerbed paving, a fountain,
       // two benches, a tree at each end. The district's one public piece, and no square of my own.
       {
