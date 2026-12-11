@@ -6,7 +6,7 @@
   // thing he sees, and the office is a place he walks into rather than the only place he can be
   const SPAWN = { x: 240, y: 1600 };
   const SPEED = 190, R = 15;
-  const BUILD = '2026-12-13-118';
+  const BUILD = '2026-12-13-119';
   const NET = { n: 0, gaps: [], last: 0, lastSnap: 0 };
   // wall boxes from the office plan (world.js); the gaps between them are the doors
   // collision is built from the same numbers the art draws the walls with, so the two cannot drift
@@ -651,6 +651,19 @@
         // The lamp that is on is now the one left alone and the other two are put out: a white wash on a
         // painted lamp reads as a pale bar, and all three painted lamps are lit at once.
         const on = lightLamp();
+        // and at night it throws its colour on the road. A crossing you see the light of before you see
+        // the head is what a street at night looks like; the pool is the same three colours the lamps
+        // are painted, so the road and the head can never disagree
+        if (dark > 0.05) {
+          const ph0 = lightPhase();
+          const col = ph0 === 'red' ? '216,69,58' : ph0 === 'amber' ? '224,121,63' : '95,154,99';
+          const py = (it.y + 140 - oy) / PX, pw = 240 / PX, phh = 84 / PX, cx = X + W / 2;
+          for (let i = 3; i >= 1; i--) {
+            const f = i / 3;
+            g.fillStyle = 'rgba(' + col + ',' + (0.22 * dark * (1 - f * 0.6)).toFixed(3) + ')';
+            g.beginPath(); g.ellipse(cx, py, pw * 0.5 * f, phh * 0.5 * f, 0, 0, Math.PI * 2); g.fill();
+          }
+        }
         for (let i = 0; i < 3; i++) {
           if (i === on) continue;
           g.fillStyle = 'rgba(16,18,20,.66)';
