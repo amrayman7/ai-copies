@@ -1047,6 +1047,11 @@ function drawScene(cv, sheet, sheet2) {
           R(kx + 2, ky + 28, 52, 4, 'rgba(16,12,8,.28)');
           R(kx - 3, ky + 3, 3, 8, '#2a2f33'); R(kx + 56, ky + 3, 3, 8, '#2a2f33');
           R(kx - 3, ky + 17, 3, 8, '#2a2f33'); R(kx + 56, ky + 17, 3, 8, '#2a2f33');
+          // the two tail lights, which are what you see of a parked car at night: they are registered as
+          // their own live light so the night wash does not flatten them with the body
+          R(kx + 2, ky + 2, 6, 4, '#8c3b30'); R(kx + 48, ky + 2, 6, 4, '#8c3b30');
+          LIVE.push({ k: 'lamp', x: kx + 1, y: ky + 1, w: 8, h: 6, py: ky + 34, pw: 86, ph: 34 });
+          LIVE.push({ k: 'lamp', x: kx + 47, y: ky + 1, w: 8, h: 6, py: ky + 34, pw: 86, ph: 34 });
         }
         // collision: a plot is private property, walled all round, and the villa inside it is solid
         RQ_H.push([S0, x, x + w], [S0 + 22, x, x + w], [T, vx, vx + vw], [T + 300, vx, vx + vw]);
